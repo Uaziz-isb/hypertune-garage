@@ -46,7 +46,7 @@ app.use((_req, res, next) => {
   res.setHeader("Strict-Transport-Security", "max-age=31536000");
   res.setHeader(
     "Content-Security-Policy-Report-Only",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.google.com https://*.googleapis.com; connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://wa.me https://api.whatsapp.com; frame-src 'self' https://www.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://images.dmca.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.google.com https://*.googleapis.com https://images.dmca.com; connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://wa.me https://api.whatsapp.com; frame-src 'self' https://www.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com;"
   );
   next();
 });
@@ -231,6 +231,7 @@ function createRateLimiter(bucket: string, maxRequests: number, windowMs: number
     res.setHeader("X-RateLimit-Remaining", String(verdict.remaining));
 
     if (!verdict.allowed) {
+      res.setHeader("Cache-Control", "no-store");
       res.setHeader("Retry-After", String(verdict.retryAfterSeconds));
       return res.status(429).json({
         error: "Too many requests. Please wait before retrying or contact HyperTune Garage directly at +92 333 0177717.",
@@ -294,8 +295,12 @@ function isValidEmailAddress(email: string): boolean {
 
 const PRODUCTION_CANONICAL_ORIGIN = "https://hypertunegarage.pk";
 
+function isProductionMode(): boolean {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+}
+
 function getCanonicalBaseUrl(req: Request): string {
-  if (process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)) {
+  if (isProductionMode()) {
     return PRODUCTION_CANONICAL_ORIGIN;
   }
 
@@ -338,18 +343,144 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-function isFridayAppointmentDate(rawDate: string): boolean {
-  const value = rawDate.trim();
-  if (!value || value.toLowerCase() === "flexible") return false;
-  if (/\bfri(?:day)?\b/i.test(value)) return true;
+const PAKISTAN_TIMEZONE = "Asia/Karachi";
 
-  const isoMatch = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/.exec(value);
+const MONTH_NAME_TO_NUMBER: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+function getPakistanDateParts(dateObj: Date = new Date()): {
+  year: number;
+  month: number;
+  day: number;
+  ymd: string;
+  weekday: number;
+} {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: PAKISTAN_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(dateObj);
+
+    const year = Number(parts.find((p) => p.type === "year")?.value);
+    const month = Number(parts.find((p) => p.type === "month")?.value);
+    const day = Number(parts.find((p) => p.type === "day")?.value);
+    if (Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day)) {
+      const ymd = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+      return { year, month, day, ymd, weekday };
+    }
+  } catch {
+    // Fallback to fixed UTC+5 (Pakistan Standard Time)
+  }
+
+  const pktDate = new Date(dateObj.getTime() + 5 * 60 * 60 * 1000);
+  const year = pktDate.getUTCFullYear();
+  const month = pktDate.getUTCMonth() + 1;
+  const day = pktDate.getUTCDate();
+  const ymd = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const weekday = pktDate.getUTCDay();
+  return { year, month, day, ymd, weekday };
+}
+
+function isValidCalendarDate(y: number, mo: number, day: number): boolean {
+  if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(day)) return false;
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(y, mo - 1, day));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === day;
+}
+
+function formatCalendarResult(y: number, mo: number, day: number) {
+  const ymd = `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const weekday = new Date(Date.UTC(y, mo - 1, day)).getUTCDay();
+  return { kind: "date" as const, year: y, month: mo, day, ymd, weekday };
+}
+
+type ParsedAppointmentDate =
+  | { kind: "flexible" }
+  | { kind: "friday_keyword" }
+  | { kind: "date"; year: number; month: number; day: number; ymd: string; weekday: number }
+  | { kind: "invalid" };
+
+function parseAppointmentDate(rawDate: string): ParsedAppointmentDate {
+  const value = rawDate.trim();
+  if (!value || value.toLowerCase() === "flexible") {
+    return { kind: "flexible" };
+  }
+  if (/\bfri(?:day)?\b/i.test(value)) {
+    return { kind: "friday_keyword" };
+  }
+
+  const isoMatch =
+    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:([T\s])(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(
+      value
+    );
   if (isoMatch) {
     const y = Number(isoMatch[1]);
     const mo = Number(isoMatch[2]);
     const day = Number(isoMatch[3]);
-    const d = new Date(Date.UTC(y, mo - 1, day));
-    return d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === day && d.getUTCDay() === 5;
+    if (!isValidCalendarDate(y, mo, day)) {
+      return { kind: "invalid" };
+    }
+
+    const hasTime = Boolean(isoMatch[4]);
+    if (!hasTime) {
+      return formatCalendarResult(y, mo, day);
+    }
+
+    const hh = Number(isoMatch[5]);
+    const mm = Number(isoMatch[6]);
+    const ss = isoMatch[7] !== undefined ? Number(isoMatch[7]) : 0;
+    const ms = isoMatch[8] !== undefined ? Number(isoMatch[8].padEnd(3, "0")) : 0;
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) {
+      return { kind: "invalid" };
+    }
+
+    const tz = isoMatch[9];
+    if (!tz) {
+      return formatCalendarResult(y, mo, day);
+    }
+
+    let offsetMinutes = 0;
+    if (tz.toUpperCase() !== "Z") {
+      const sign = tz.startsWith("-") ? -1 : 1;
+      const digits = tz.slice(1).replace(":", "");
+      const offH = Number(digits.slice(0, 2));
+      const offM = Number(digits.slice(2, 4));
+      if (offH > 14 || offM > 59 || offH * 60 + offM > 14 * 60) {
+        return { kind: "invalid" };
+      }
+      offsetMinutes = sign * (offH * 60 + offM);
+    }
+
+    const utcMs = Date.UTC(y, mo - 1, day, hh, mm, ss, ms) - offsetMinutes * 60000;
+    const pkParts = getPakistanDateParts(new Date(utcMs));
+    return { kind: "date", ...pkParts };
   }
 
   const dmyMatch = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(value);
@@ -358,21 +489,46 @@ function isFridayAppointmentDate(rawDate: string): boolean {
     const b = Number(dmyMatch[2]);
     const y = Number(dmyMatch[3]);
     const [day, mo] = a <= 12 && b > 12 ? [b, a] : [a, b];
-    const d = new Date(Date.UTC(y, mo - 1, day));
-    return d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === day && d.getUTCDay() === 5;
+    if (!isValidCalendarDate(y, mo, day)) {
+      return { kind: "invalid" };
+    }
+    return formatCalendarResult(y, mo, day);
   }
 
-  const hasExplicitTz = /(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC)$/i.test(value);
-  const parsedMs = Date.parse(hasExplicitTz ? value : `${value} UTC`);
-  if (!Number.isNaN(parsedMs)) {
-    return new Date(parsedMs).getUTCDay() === 5;
+  const dayMonthYearMatch = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(value);
+  if (dayMonthYearMatch) {
+    const day = Number(dayMonthYearMatch[1]);
+    const mo = MONTH_NAME_TO_NUMBER[dayMonthYearMatch[2].toLowerCase()];
+    const y = Number(dayMonthYearMatch[3]);
+    if (!mo || !isValidCalendarDate(y, mo, day)) {
+      return { kind: "invalid" };
+    }
+    return formatCalendarResult(y, mo, day);
   }
 
-  return false;
+  const monthDayYearMatch = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(value);
+  if (monthDayYearMatch) {
+    const mo = MONTH_NAME_TO_NUMBER[monthDayYearMatch[1].toLowerCase()];
+    const day = Number(monthDayYearMatch[2]);
+    const y = Number(monthDayYearMatch[3]);
+    if (!mo || !isValidCalendarDate(y, mo, day)) {
+      return { kind: "invalid" };
+    }
+    return formatCalendarResult(y, mo, day);
+  }
+
+  return { kind: "invalid" };
+}
+
+function isApiRequest(req: Request): boolean {
+  const rawPath = (req.originalUrl || req.url || req.path || "").split("?")[0];
+  return rawPath === "/api" || rawPath.startsWith("/api/");
 }
 
 // API Appointment Booking Handler (Validated, rate-limited, preserves WhatsApp workflow contract)
 app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
   try {
     if (!isPlainObject(req.body)) {
       return res.status(400).json({ success: false, error: "Invalid booking payload." });
@@ -424,15 +580,40 @@ app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => 
       typeof service === "string" && service.trim().length > 0
         ? sanitizeSingleLine(service, 250, /[\u0000-\u001F\u007F]/g)
         : "Diagnostic Evaluation";
-    const cleanDate =
-      typeof date === "string" && date.trim().length > 0
-        ? sanitizeSingleLine(date, 30, /[\u0000-\u001F\u007F]/g)
-        : "Flexible";
-    if (isFridayAppointmentDate(cleanDate)) {
-      return res.json({
-        success: false,
-        error: "Bookings are unavailable on Fridays. Please select another appointment date.",
-      });
+    let cleanDate = "Flexible";
+    if (date !== undefined && date !== null && date !== "") {
+      if (typeof date !== "string") {
+        return res.status(400).json({ success: false, error: "Please provide a valid appointment date." });
+      }
+      if (/[\u0000-\u001F\u007F]/.test(date) || date.trim().length === 0 || date.trim().length > 40) {
+        return res.status(400).json({ success: false, error: "Please provide a valid appointment date." });
+      }
+      const parsedDate = parseAppointmentDate(date);
+      if (parsedDate.kind === "invalid") {
+        return res.status(400).json({ success: false, error: "Please provide a valid appointment date." });
+      }
+      if (parsedDate.kind === "friday_keyword") {
+        return res.status(400).json({
+          success: false,
+          error: "Bookings are unavailable on Fridays. Please select another appointment date.",
+        });
+      }
+      if (parsedDate.kind === "date") {
+        const todayPk = getPakistanDateParts();
+        if (parsedDate.ymd < todayPk.ymd) {
+          return res.status(400).json({
+            success: false,
+            error: "Appointment date cannot be in the past. Please select today or a future date.",
+          });
+        }
+        if (parsedDate.weekday === 5) {
+          return res.status(400).json({
+            success: false,
+            error: "Bookings are unavailable on Fridays. Please select another appointment date.",
+          });
+        }
+        cleanDate = sanitizeSingleLine(date, 30, /[\u0000-\u001F\u007F]/g);
+      }
     }
     const cleanTime =
       typeof time === "string" && time.trim().length > 0
@@ -512,6 +693,15 @@ app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => 
       error: "Unable to process booking. Please reach us via WhatsApp at +92 333 0177717.",
     });
   }
+});
+
+app.all("/api/booking", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "POST");
+  return res.status(405).json({
+    success: false,
+    error: "Method not allowed. Use POST.",
+  });
 });
 
 // Controlled Server-Side IndexNow Submission Endpoint (Authenticated, Rate-Limited, Canonical Allowlist)
@@ -761,12 +951,14 @@ User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
 
-# AI Model Training & Data Scrapers (Disallowed per policy)
+# AI Model Training & Grounding Crawlers (Allowed)
 User-agent: GPTBot
-Disallow: /
+Allow: /
+Disallow: /api/
 
 User-agent: Google-Extended
-Disallow: /
+Allow: /
+Disallow: /api/
 
 # Sitemap Location
 Sitemap: https://hypertunegarage.pk/sitemap.xml
@@ -778,14 +970,13 @@ Sitemap: https://hypertunegarage.pk/sitemap.xml
 });
 
 // Helper function to inject rich SSR metadata & pre-rendered HTML into response for Googlebot & Crawlers
-function injectSSRMeta(htmlTemplate: string, reqUrl: string, host: string, protocol: string): string {
-  const baseUrl = `${protocol}://${host}`;
+function injectSSRMeta(htmlTemplate: string, reqUrl: string, baseUrl: string): string {
   return injectSSRHtml(htmlTemplate, reqUrl, baseUrl);
 }
 
 async function startServer() {
-  // Vite middleware in dev mode
-  if (process.env.NODE_ENV !== "production") {
+  // Vite middleware in local development mode only (never on Vercel or NODE_ENV=production)
+  if (!isProductionMode()) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -804,9 +995,7 @@ async function startServer() {
       if (req.method !== "GET") return next();
 
       const url = req.originalUrl;
-      const host = req.headers.host || "hypertunegarage.pk";
-      const protocol = req.headers["x-forwarded-proto"] || "https";
-      const baseUrl = `${protocol}://${host}`;
+      const baseUrl = getCanonicalBaseUrl(req);
 
       // 301 Permanent Redirects: legacy routes (executed before trailing-slash normalization for 1-hop)
       const parsedPath = url.split("?")[0];
@@ -838,7 +1027,7 @@ async function startServer() {
         let template = fs.readFileSync(path.resolve(process.cwd(), "index.html"), "utf-8");
         template = await vite.transformIndexHtml(url, template);
         const meta = getRouteMetadataAndSchema(url, baseUrl);
-        const finalHtml = injectSSRMeta(template, url, host, protocol as string);
+        const finalHtml = injectSSRMeta(template, url, baseUrl);
         const statusCode = meta.isNotFound ? 404 : 200;
         res.status(statusCode).set({ "Content-Type": "text/html; charset=utf-8" }).end(finalHtml);
       } catch (e: any) {
@@ -875,9 +1064,7 @@ async function startServer() {
     // Production SPA handler with SSR Meta Injection for Googlebot & SEO Crawlers
     app.get("*", (req, res) => {
       const url = req.originalUrl;
-      const host = req.headers.host || "hypertunegarage.pk";
-      const protocol = req.headers["x-forwarded-proto"] || "https";
-      const baseUrl = `${protocol}://${host}`;
+      const baseUrl = getCanonicalBaseUrl(req);
 
       // 301 Permanent Redirects: legacy routes (executed before trailing-slash normalization for 1-hop)
       const parsedPath = url.split("?")[0];
@@ -953,7 +1140,7 @@ async function startServer() {
           return sendSafeFallback("Isolated SSR template .server/ssr-template.html missing and dist/index.html is populated");
         }
 
-        const finalHtml = injectSSRMeta(rawTemplate, url, host, protocol as string);
+        const finalHtml = injectSSRMeta(rawTemplate, url, baseUrl);
         const statusCode = meta.isNotFound ? 404 : 200;
         res.status(statusCode).set({ "Content-Type": "text/html; charset=utf-8" }).end(finalHtml);
       } catch (e: any) {
@@ -961,6 +1148,92 @@ async function startServer() {
       }
     });
   }
+
+  // Structured 4-argument Express error-handling middleware (registered after all routes)
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      return next(err);
+    }
+
+    const errObj = (typeof err === "object" && err !== null ? err : {}) as {
+      type?: unknown;
+      status?: unknown;
+      statusCode?: unknown;
+    };
+    const rawStatus =
+      typeof errObj.status === "number"
+        ? errObj.status
+        : typeof errObj.statusCode === "number"
+          ? errObj.statusCode
+          : undefined;
+    const errType = typeof errObj.type === "string" ? errObj.type : "";
+    const apiRequest = isApiRequest(req);
+
+    if (apiRequest) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    }
+
+    if (errType === "entity.parse.failed" || (err instanceof SyntaxError && rawStatus === 400 && "body" in errObj)) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(400).json({
+        success: false,
+        error: "Invalid JSON request body.",
+      });
+    }
+
+    if (errType === "entity.too.large" || rawStatus === 413) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(413).json({
+        success: false,
+        error: "Request payload exceeds the 256 KB limit.",
+      });
+    }
+
+    if (apiRequest) {
+      res.setHeader("Cache-Control", "no-store");
+      const status = rawStatus && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+      if (status >= 500) {
+        console.error(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            service: "api",
+            event: "unhandled_api_error",
+            path: (req.originalUrl || req.url || "").split("?")[0],
+            errorType: err instanceof Error ? err.name : "UnknownError",
+          })
+        );
+      }
+      return res.status(status).json({
+        success: false,
+        error: status >= 500 ? "Internal server error." : "Invalid request.",
+      });
+    }
+
+    const status = rawStatus && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    if (status >= 500) {
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          service: "ssr",
+          event: "unhandled_server_error",
+          errorType: err instanceof Error ? err.name : "UnknownError",
+        })
+      );
+    }
+    res.setHeader("Cache-Control", "no-store");
+    if (req.accepts("html")) {
+      return res
+        .status(status)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .end(
+          '<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex, nofollow" /><title>Server Error | HyperTune Garage</title></head><body><main><h1>Unable to process request</h1><p>Please try again shortly or visit the <a href="/">homepage</a>.</p></main></body></html>'
+        );
+    }
+    return res.status(status).json({
+      success: false,
+      error: status >= 500 ? "Internal server error." : "Invalid request.",
+    });
+  });
 
   if (!process.env.VERCEL) {
     app.listen(PORT, "0.0.0.0", () => {

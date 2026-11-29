@@ -384,8 +384,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
               className="dmca-badge inline-flex items-center shrink-0 hover:opacity-90 transition-opacity"
             >
               <img
-                src="https://images.dmca.com/Badges/dmca-badge-w150-5x1-10.png?ID=5ca8472d-289c-4e23-acff-18bd6e933b65"
-                alt="DMCA.com Protection Status"
+                src="/images/dmca-protected.webp"
+                alt="DMCA.com Protected – HyperTune Garage"
                 width={150}
                 height={30}
                 loading="lazy"

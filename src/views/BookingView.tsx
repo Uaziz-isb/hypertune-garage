@@ -142,18 +142,52 @@ const APPOINTMENT_FAQS = [
 ];
 
 const FRIDAY_MSG = 'Friday is closed. Please select another appointment date.';
+const PAST_DATE_MSG = 'Past dates cannot be selected. Please choose today or a future date.';
+const PAKISTAN_TIMEZONE = 'Asia/Karachi';
+
+const getPakistanTodayYmd = (): string => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: PAKISTAN_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fallback to fixed UTC+5 (Pakistan Standard Time)
+  }
+  return new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+};
+
+const isValidYmd = (s: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+};
 
 const getDefaultDate = () => {
-  const d = new Date();
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + (d.getDay() === 5 ? 1 : 0))).toISOString().slice(0, 10);
+  const todayYmd = getPakistanTodayYmd();
+  const [y, m, d] = todayYmd.split('-').map(Number);
+  const utcDate = new Date(Date.UTC(y, m - 1, d));
+  if (utcDate.getUTCDay() === 5) {
+    utcDate.setUTCDate(utcDate.getUTCDate() + 1);
+  }
+  return utcDate.toISOString().slice(0, 10);
 };
 
 const isFridayDate = (s: string) => {
-  const p = s.split('-').map(Number);
-  if (p.length !== 3) return false;
-  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
-  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2] && d.getUTCDay() === 5;
+  if (!isValidYmd(s)) return false;
+  const [y, m, d] = s.trim().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5;
 };
+
+const isPastDate = (s: string) => isValidYmd(s) && s.trim() < getPakistanTodayYmd();
 
 export const BookingView: React.FC<BookingViewProps> = ({
   onNavigate,
@@ -269,8 +303,16 @@ export const BookingView: React.FC<BookingViewProps> = ({
       });
     }
     if (stepNumber === 3) {
-      if (!date || isFridayDate(date)) {
-        setFormError(date ? FRIDAY_MSG : 'Please select your preferred appointment date.');
+      if (!date || !isValidYmd(date)) {
+        setFormError(date ? 'Please select a valid appointment date.' : 'Please select your preferred appointment date.');
+        return;
+      }
+      if (isPastDate(date)) {
+        setFormError(PAST_DATE_MSG);
+        return;
+      }
+      if (isFridayDate(date)) {
+        setFormError(FRIDAY_MSG);
         return;
       }
       trackAppointmentStep(3, 'Customer Details & Review', {
@@ -298,7 +340,15 @@ export const BookingView: React.FC<BookingViewProps> = ({
       setFormError('Please enter a valid WhatsApp or phone number.');
       return;
     }
-    if (!date || isFridayDate(date)) {
+    if (!date || !isValidYmd(date)) {
+      setFormError(date ? 'Please select a valid appointment date.' : 'Please select your preferred appointment date.');
+      return;
+    }
+    if (isPastDate(date)) {
+      setFormError(PAST_DATE_MSG);
+      return;
+    }
+    if (isFridayDate(date)) {
       setFormError(FRIDAY_MSG);
       return;
     }
@@ -330,7 +380,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
       .join(' | ');
 
     try {
-      const res = await fetch('/api/booking', {
+      const res = await fetch('/api/booking/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -895,7 +945,20 @@ export const BookingView: React.FC<BookingViewProps> = ({
                         value={date}
                         onChange={(e) => {
                           const v = e.target.value;
-                          if (v && isFridayDate(v)) {
+                          if (!v) {
+                            setFormError('');
+                            setDate('');
+                            return;
+                          }
+                          if (!isValidYmd(v)) {
+                            setFormError('Please select a valid appointment date.');
+                            return;
+                          }
+                          if (isPastDate(v)) {
+                            setFormError(PAST_DATE_MSG);
+                            return;
+                          }
+                          if (isFridayDate(v)) {
                             setFormError(FRIDAY_MSG);
                             return;
                           }

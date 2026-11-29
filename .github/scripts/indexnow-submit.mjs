@@ -7,7 +7,7 @@ export const PRODUCTION_ORIGIN = "https://hypertunegarage.pk";
 export const PRODUCTION_HOST = "hypertunegarage.pk";
 export const SITEMAP_URL = `${PRODUCTION_ORIGIN}/sitemap.xml`;
 export const INDEXNOW_API_URL = `${PRODUCTION_ORIGIN}/api/indexnow/`;
-export const HEALTH_URL = `${PRODUCTION_ORIGIN}/api/health`;
+export const HEALTH_URL = `${PRODUCTION_ORIGIN}/api/health/`;
 export const PUBLIC_KEY_FILE_URL = `${PRODUCTION_ORIGIN}/8d1426ff4d484c00895768fd9bd7d5c6.txt`;
 export const EXPECTED_PUBLIC_KEY = "8d1426ff4d484c00895768fd9bd7d5c6";
 

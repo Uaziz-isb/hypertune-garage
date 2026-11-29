@@ -30,9 +30,6 @@ export default defineConfig(({ command }) => {
               if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
                 return 'vendor-react';
               }
-              if (id.includes('motion')) {
-                return 'vendor-motion';
-              }
               return 'vendor';
             }
             if (id.includes('/data/servicesData')) {

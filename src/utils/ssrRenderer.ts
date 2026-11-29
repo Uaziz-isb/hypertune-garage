@@ -616,7 +616,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <a href="/terms-conditions/">Terms &amp; Conditions</a>
           <span>•</span>
           <a href="/warranty-specs/">Warranty &amp; Terms</a>
-          <a href="//www.dmca.com/Protection/Status.aspx?ID=5ca8472d-289c-4e23-acff-18bd6e933b65" title="DMCA.com Protection Status" target="_blank" rel="noopener noreferrer" class="dmca-badge inline-flex items-center shrink-0 hover:opacity-90 transition-opacity"><img src="https://images.dmca.com/Badges/dmca-badge-w150-5x1-10.png?ID=5ca8472d-289c-4e23-acff-18bd6e933b65" alt="DMCA.com Protection Status" width="150" height="30" loading="lazy" decoding="async" class="h-5 sm:h-6 w-auto block" /></a>
+          <a href="//www.dmca.com/Protection/Status.aspx?ID=5ca8472d-289c-4e23-acff-18bd6e933b65" title="DMCA.com Protection Status" target="_blank" rel="noopener noreferrer" class="dmca-badge inline-flex items-center shrink-0 hover:opacity-90 transition-opacity"><img src="/images/dmca-protected.webp" alt="DMCA.com Protected – HyperTune Garage" width="150" height="30" loading="lazy" decoding="async" class="h-5 sm:h-6 w-auto block" /></a>
         </div>
       </div>
     </div>
