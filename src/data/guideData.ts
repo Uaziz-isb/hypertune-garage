@@ -33,7 +33,7 @@ export const serviceGuideMap: Record<string, ServiceGuideInfo> = {
   'body-modification': {
     slug: 'car-body-kit-modification-guide-pakistan',
     title: 'Car Body Kit & Modification Guide Pakistan | Styling',
-    desc: 'Engineering considerations for ABS plastic vs carbon fiber, speed breaker approach angles, test-fitting protocols, and parking sensor integration.',
+    desc: 'Practical fitment considerations for ABS plastic and composite styling kits, speed breaker approach angles, dry test-fitting protocols, and parking sensor integration.',
     buttonText: 'Read Body Styling Guide',
   },
   'cooling-fuel-exhaust': {
@@ -51,7 +51,7 @@ export const serviceGuideMap: Record<string, ServiceGuideInfo> = {
   'inspection-diagnostics': {
     slug: 'pre-purchase-car-inspection-checklist-pakistan',
     title: 'Pre-Purchase Car Inspection Checklist Pakistan',
-    desc: 'Structured inspection guide covering digital paint depth scanning, live OBD data stream audits, chassis checks, and hybrid battery health.',
+    desc: 'Structured inspection guide covering digital paint depth scanning, live OBD data stream audits, chassis checks, and warning-light history.',
     buttonText: 'Read Car Inspection Guide',
   },
   'maintenance-servicing': {

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { servicesData } from '../data/servicesData';
 import { images } from '../data/images';
 import {
@@ -71,6 +73,9 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
       {/* Header Banner */}
       <section className="bg-[#05080e] border-b border-slate-800 py-16 px-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-transparent to-blue-500/10 opacity-50 pointer-events-none" />
+        <div className="max-w-7xl mx-auto relative z-10 mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/services/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center relative z-10">
           <div className="inline-flex items-center gap-2 bg-cyan-950/60 border border-cyan-500/30 px-3.5 py-1.5 rounded-full text-cyan-400 font-bold text-xs uppercase tracking-wider">
             <ShieldCheck className="w-4 h-4 text-cyan-400" />

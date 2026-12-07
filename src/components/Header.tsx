@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   const serviceCategories = [
-    { id: 'engine-services', title: 'Engine Services', icon: Cpu, desc: 'Engine Repair & Performance Tuning' },
+    { id: 'engine-services', title: 'Engine Services', icon: Cpu, desc: 'Engine Repair & Complete Overhauls' },
     { id: 'maintenance-servicing', title: 'Maintenance & Servicing', icon: Activity, desc: 'Oil, Filter & Preventive Check' },
     { id: 'brake-suspension-steering', title: 'Brake, Suspension & Steering', icon: Disc, desc: 'Brakes, Air Suspension & Alignment' },
     { id: 'transmission-drivetrain', title: 'Transmission & Drivetrain', icon: Wrench, desc: 'Automatic & CVT Gearbox Overhaul' },

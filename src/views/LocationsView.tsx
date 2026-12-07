@@ -1,5 +1,7 @@
 import React from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { locationsData } from '../data/locationsData';
 import { images } from '../data/images';
 import { MapPin, Phone, Clock, ArrowRight, Building2, MessageCircle, Navigation, ExternalLink, Sparkles } from 'lucide-react';
@@ -13,6 +15,9 @@ export const LocationsView: React.FC<LocationsViewProps> = ({ onNavigate }) => {
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">
       <section className="bg-[#05080e] border-b border-slate-800 py-16 px-4">
+        <div className="max-w-7xl mx-auto mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/locations/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center">
           <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
             Workshop Network

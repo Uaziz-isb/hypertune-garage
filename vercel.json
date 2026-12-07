@@ -177,6 +177,86 @@
       "permanent": true
     },
     {
+      "source": "/about-us",
+      "destination": "/about/",
+      "permanent": true
+    },
+    {
+      "source": "/about-us/",
+      "destination": "/about/",
+      "permanent": true
+    },
+    {
+      "source": "/reviews",
+      "destination": "/testimonials/",
+      "permanent": true
+    },
+    {
+      "source": "/reviews/",
+      "destination": "/testimonials/",
+      "permanent": true
+    },
+    {
+      "source": "/faqs",
+      "destination": "/faq/",
+      "permanent": true
+    },
+    {
+      "source": "/faqs/",
+      "destination": "/faq/",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us",
+      "destination": "/contact/",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us/",
+      "destination": "/contact/",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy-policy/",
+      "permanent": true
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy-policy/",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms-conditions/",
+      "permanent": true
+    },
+    {
+      "source": "/terms/",
+      "destination": "/terms-conditions/",
+      "permanent": true
+    },
+    {
+      "source": "/warranty",
+      "destination": "/warranty-specs/",
+      "permanent": true
+    },
+    {
+      "source": "/warranty/",
+      "destination": "/warranty-specs/",
+      "permanent": true
+    },
+    {
+      "source": "/site-map",
+      "destination": "/sitemap/",
+      "permanent": true
+    },
+    {
+      "source": "/site-map/",
+      "destination": "/sitemap/",
+      "permanent": true
+    },
+    {
       "source": "/services/electrical-electronics",
       "destination": "/services/car-ac-repair/",
       "permanent": true

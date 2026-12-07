@@ -1,97 +1,93 @@
 <div class="article-body text-slate-300 leading-relaxed space-y-8">
   <section class="space-y-4">
-    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Understanding the P0A80 Diagnostic Trouble Code in Pakistan</h2>
+    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">What Does the P0A80 Diagnostic Trouble Code Mean?</h2>
     <p class="text-base sm:text-lg leading-relaxed text-slate-200">
-      For owners of hybrid vehicles across Islamabad and Rawalpindi—including the Toyota Prius, Toyota Aqua, Corolla Axio/Fielder Hybrid, Camry Hybrid, and Honda Vezel or Fit Hybrid—seeing the yellow <em>"Check Hybrid System"</em> alert paired with fault code <strong>P0A80 ("Replace Hybrid Battery Pack")</strong> is one of the most stressful dashboard warnings.
+      For drivers of hybrid vehicles in Pakistan—including the Toyota Prius, Toyota Aqua, Corolla Axio/Fielder Hybrid, Camry Hybrid, and Honda Vezel or Fit Hybrid—the yellow <em>"Check Hybrid System"</em> alert paired with fault code <strong>P0A80 ("Replace Hybrid Battery Pack")</strong> signals a measurable voltage or capacity imbalance across the high-voltage battery pack.
     </p>
     <p class="text-base leading-relaxed text-slate-300">
-      The Hybrid ECU does not wait for the entire battery pack to die before setting P0A80. Instead, high-voltage NiMH and Lithium-ion packs are organized into series-connected cell blocks. When internal resistance climbs and voltage disparity between the strongest and weakest blocks crosses roughly 0.20V to 0.30V under load, the ECU flags P0A80 to prevent reverse-charging weak cells, overheating the pack, and straining the inverter assembly.
+      High-voltage NiMH and Lithium-ion packs arrange cells into series-connected battery blocks. The Hybrid ECU monitors each block continuously under acceleration and regenerative braking. When internal resistance climbs and the voltage spread between the strongest and weakest blocks exceeds roughly 0.20V to 0.30V under load, the ECU logs P0A80 to prevent reverse-charging weak cells, overheating the pack, and stressing the inverter assembly.
     </p>
   </section>
 
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold text-white tracking-tight">Why Hybrid Batteries Trigger P0A80 Faster in Pakistani Summers</h2>
+    <h2 class="text-2xl font-bold text-white tracking-tight">Why Pakistani Summers Accelerate P0A80 Warnings</h2>
     <div class="space-y-4 my-6">
       <div class="p-5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-        <h3 class="text-base font-bold text-cyan-400">1. Cabin Heat Soak &amp; Clogged Cooling Blowers</h3>
+        <h3 class="text-base font-bold text-cyan-400">1. Cabin Heat Soak and Clogged Cooling Blowers</h3>
         <p class="text-sm text-slate-300">
-          Hybrid battery packs rely on cool cabin air drawn through a rear-seat intake grille and forced across the modules by an electric cooling blower fan. In Pakistan's 42°C–46°C summer afternoons, dust, lint, and pet hair mat onto the intake mesh and blower squirrel-cage blades. Restricted airflow traps heat inside the center modules of the battery pack, accelerating electrolyte dry-out and capacity imbalance.
+          Hybrid battery packs draw cooled cabin air through a rear-seat intake grille using an electric blower fan. During 42°C–46°C summer afternoons across Islamabad, Rawalpindi, Lahore, and Karachi, dust and lint clog the intake mesh and blower blades. Restricted airflow traps heat inside the center battery modules, accelerating electrolyte dry-out and cell capacity loss.
         </p>
       </div>
 
       <div class="p-5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-        <h3 class="text-base font-bold text-cyan-400">2. Copper Busbar &amp; Terminal Oxidation</h3>
+        <h3 class="text-base font-bold text-cyan-400">2. Copper Busbar and Terminal Oxidation</h3>
         <p class="text-sm text-slate-300">
-          Every module pair is bridged by stamped copper busbars and sense-harness nuts. Humidity and thermal cycling create green-white copper oxide crust at these joints. Even when individual cells still hold usable capacity, high terminal contact resistance creates false voltage-drop spikes under acceleration that cause the ECU to misread block health and log P0A80.
+          Stamped copper busbars and voltage-sense nuts link each battery module pair in series. Heat cycling and humidity build green-white copper oxide on those joints. Even when individual cells still hold usable capacity, high terminal resistance creates voltage-drop spikes under load that trigger block-imbalance warnings and P0A80 codes.
         </p>
       </div>
 
       <div class="p-5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-        <h3 class="text-base font-bold text-cyan-400">3. Why Full-Pack Replacement Is Often Unnecessary</h3>
+        <h3 class="text-base font-bold text-cyan-400">3. Why Code Resets Do Not Solve P0A80</h3>
         <p class="text-sm text-slate-300">
-          Authorized dealerships typically quote PKR 350,000 to 550,000 for an entirely new hybrid battery assembly. Yet when packs are disassembled and tested module by module at our Sector O-9, Islamabad workshop, often only a small subset of thermally stressed center modules (out of 28 modules in a Prius or 20 in an Aqua) have dropped in capacity while the remaining modules remain serviceable.
+          Erasing P0A80 with an OBD2 scanner clears dashboard warning memory only temporarily. As soon as the hybrid powertrain draws high current on an incline or in stop-and-go traffic, the Hybrid ECU detects the same block voltage delta and triggers the warning again. A generic OBD fault-code scan also cannot measure physical cell capacity or confirm internal battery-pack health.
         </p>
       </div>
     </div>
   </section>
 
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold text-white tracking-tight">Symptom Progression Before &amp; During P0A80 Failure</h2>
+    <h2 class="text-2xl font-bold text-white tracking-tight">Common Symptoms Before and During P0A80 Failure</h2>
     <ul class="list-disc pl-6 space-y-2 text-sm text-slate-300">
-      <li><strong>Rapid Battery Bar Swings:</strong> The dashboard state-of-charge indicator shoots rapidly from full green down to two purple bars within minutes, then spikes back up quickly under light braking.</li>
-      <li><strong>Petrol Engine Running Constantly:</strong> Because weak blocks cannot hold sustained EV assist, the combustion engine runs nearly nonstop at idle and low speeds, raising fuel consumption sharply.</li>
-      <li><strong>Loud Rear Cooling Fan Noise:</strong> The rear battery blower runs continuously at maximum speed as pack internal temperatures exceed normal thresholds.</li>
-      <li><strong>Warning Lights &amp; Sluggish Acceleration:</strong> Once block delta crosses ECU limits, P0A80 illuminates warning lights and reduces electric motor assist.</li>
+      <li><strong>Rapid Battery Bar Swings:</strong> The dashboard state-of-charge meter drops quickly from green to low purple bars during light acceleration, then jumps back to full under brief regenerative braking.</li>
+      <li><strong>Constant Petrol Engine Running:</strong> Because weakened blocks cannot sustain electric assist, the petrol engine runs nearly continuously at low speeds and idle, pushing fuel consumption up.</li>
+      <li><strong>Loud Rear Cooling Fan Noise:</strong> The rear battery blower fan stays at high speed to offset elevated module temperatures inside the pack enclosure.</li>
+      <li><strong>Reduced Electric Assist:</strong> Once block imbalance passes ECU thresholds, the control unit logs P0A80 and limits electric motor output to protect the remaining pack.</li>
     </ul>
   </section>
 
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold text-white tracking-tight">HyperTune Garage's 5-Step Hybrid Battery Diagnostic &amp; Reconditioning Process</h2>
+    <h2 class="text-2xl font-bold text-white tracking-tight">How Qualified Hybrid-Battery Specialists Evaluate P0A80</h2>
     <p class="text-base leading-relaxed text-slate-300">
-      Simply clearing the P0A80 code with an OBD2 tool only turns the light off briefly—it returns as soon as the vehicle accelerates up an incline. Our hybrid bay follows a measured, data-backed restoration workflow:
+      High-voltage hybrid battery packs carry lethal DC voltage and require high-voltage safety tooling, insulated PPE, and specialized charge-discharge testing equipment. <strong>HyperTune Garage does not offer hybrid or EV battery repair, battery-pack rebuilding, module replacement, module rebalancing, or battery reconditioning.</strong> Owners facing persistent P0A80 faults should consult a qualified hybrid-battery specialist, whose evaluation typically covers:
     </p>
     <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
       <ol class="list-decimal pl-6 space-y-2.5 text-sm text-slate-300">
-        <li><strong>Block Telemetry &amp; Health Evaluation:</strong> Using multi-brand computerized diagnostics and battery testing equipment, each module is evaluated under load and discharge checks to measure capacity and internal resistance rather than resting open-circuit voltage alone.</li>
-        <li><strong>Matched-Capacity Module Replacement:</strong> Weak or high-resistance modules are swapped with capacity-matched, tested replacement modules so blocks perform evenly alongside existing healthy cells.</li>
-        <li><strong>Multi-Cycle Voltage Balancing:</strong> Controlled cyclers charge, discharge, and equalize the pack bank so resting and loaded voltages align closely across all blocks.</li>
-        <li><strong>Busbar De-Oxidation &amp; Sense Harness Inspection:</strong> Corroded copper busbars and voltage-sense pins are cleaned thoroughly or replaced to eliminate contact-resistance voltage drops.</li>
-        <li><strong>Cooling Blower Overhaul &amp; Inverter Coolant Check:</strong> The rear cooling fan turbine, ducting, and intake grille filter are thoroughly cleaned, and hybrid inverter coolant circulation is verified so the repaired pack stays cool in summer traffic.</li>
+        <li><strong>Module Load &amp; Capacity Testing:</strong> Dedicated battery analyzers measure individual module capacity and internal resistance under controlled discharge loads rather than relying solely on resting voltage or OBD freeze-frame data.</li>
+        <li><strong>Targeted Module Repair vs. Full Pack Replacement:</strong> A specialist determines whether only a few center modules have failed or whether widespread cell aging makes full battery-pack replacement the more reliable option.</li>
+        <li><strong>Busbar &amp; Sense-Harness Inspection:</strong> Corroded copper busbars and voltage-sense leads are inspected or replaced to eliminate false resistance drops.</li>
+        <li><strong>Pack Equalization &amp; Thermal Duct Cleaning:</strong> Multi-cycle balancing equalizes pack state-of-charge while cooling ducts and blower fans are cleared of dust buildup.</li>
       </ol>
     </div>
   </section>
 
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold text-white tracking-tight">Preventive Habits for Hybrid Owners in Islamabad &amp; Rawalpindi</h2>
+    <h2 class="text-2xl font-bold text-white tracking-tight">Preventive Habits for Hybrid Drivers in Pakistan</h2>
     <ul class="list-disc pl-6 space-y-2 text-sm text-slate-300">
-      <li>Never cover or block the battery cooling intake vent located beside or beneath the rear seat with floor mats, luggage, or aftermarket seat covers.</li>
-      <li>Schedule rear cooling blower cleaning and dust filter servicing every 15,000 km—especially before peak May–August heat.</li>
-      <li>Use cabin air conditioning during hot afternoon drives rather than driving with windows down in 42°C+ air, because your cabin supplies the cooling air that keeps the battery pack healthy.</li>
-      <li>Never leave a hybrid parked unused for many weeks on end without periodic ready-mode charging, and keep the auxiliary 12V battery healthy so hybrid relays close cleanly.</li>
+      <li>Keep the rear-seat battery cooling intake grille clear of floor mats, luggage, and aftermarket seat covers.</li>
+      <li>Run cabin air conditioning during hot afternoon drives rather than opening windows in 42°C+ ambient heat, because cabin air cools the hybrid battery pack.</li>
+      <li>Maintain the auxiliary 12V battery and routine engine oil, filter, and cooling-system servicing so unrelated mechanical faults do not compound hybrid system warnings.</li>
+      <li>Avoid leaving a hybrid vehicle parked unused for months without periodic ready-mode operation.</li>
     </ul>
   </section>
 
   <section class="space-y-4 pt-4 border-t border-slate-800">
-    <h2 class="text-xl font-bold text-white">Related Technical Services &amp; Resources</h2>
+    <h2 class="text-xl font-bold text-white">General Vehicle Diagnostics &amp; Maintenance Resources</h2>
     <p class="text-sm text-slate-300">
-      Suspect hybrid battery degradation or want a cell-block health scan before buying a used hybrid? Explore our services:
+      Need general OBD fault-code scanning to read active dashboard warning codes or routine mechanical servicing for your hybrid vehicle? Explore our supported workshop services below—note that general OBD scanning identifies stored ECU fault codes and does not constitute physical hybrid battery-pack testing or battery repair:
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
       <a href="/services/inspection-diagnostics/" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-bold text-cyan-400 flex items-center justify-between">
-        <span>Hybrid Battery Diagnostics</span>
+        <span>General OBD Fault Scanning</span>
         <span>&rarr;</span>
       </a>
-      <a href="/services/car-ac-repair/" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-bold text-cyan-400 flex items-center justify-between">
-        <span>HV &amp; Auto Electrical</span>
+      <a href="/services/maintenance-servicing/" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-bold text-cyan-400 flex items-center justify-between">
+        <span>Routine Vehicle Maintenance</span>
         <span>&rarr;</span>
       </a>
-      <a href="/brands/toyota-repair-islamabad/" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-bold text-cyan-400 flex items-center justify-between">
-        <span>Toyota Hybrid Specialist Hub</span>
+      <a href="/faq/" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-bold text-cyan-400 flex items-center justify-between">
+        <span>Workshop FAQ Hub</span>
         <span>&rarr;</span>
       </a>
     </div>
-    <p class="text-xs text-slate-400">
-      For questions regarding hybrid battery diagnostics and cell-health reports, visit our centralized <a href="/faq/" class="text-cyan-400 hover:underline">automotive FAQ hub</a>.
-    </p>
   </section>
 </div>

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send, CheckCircle2, ExternalLink, Navigation } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
 import { trackWhatsAppClick, trackPhoneClick, trackContactFormSubmit } from '../utils/analytics';
@@ -29,6 +31,9 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, onOpenBook
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">
       <section className="bg-[#05080e] border-b border-slate-800 py-16 px-4">
+        <div className="max-w-7xl mx-auto mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/contact/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center">
           <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
             Get In Touch

@@ -4,6 +4,8 @@ import { servicesData } from '../data/servicesData';
 import { brandsData } from '../data/brandsData';
 import { locationsData } from '../data/locationsData';
 import { blogData } from '../data/blogData';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import {
   MapPin,
   Wrench,
@@ -123,13 +125,11 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
     <div className="pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
       {/* Breadcrumb & Header Banner */}
       <div className="space-y-4 text-center md:text-left">
-        <div className="flex items-center justify-center md:justify-start gap-2 text-xs font-mono text-cyan-400 uppercase tracking-widest">
-          <button onClick={() => onNavigate('home')} className="hover:underline text-slate-400">
-            Home
-          </button>
-          <span>/</span>
-          <span className="text-cyan-400 font-bold">Site Map Index</span>
-        </div>
+        <Breadcrumb
+          items={getCoreBreadcrumbs('/sitemap/')}
+          onNavigate={onNavigate}
+          className="flex justify-center md:justify-start"
+        />
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-800/80 pb-8">
           <div className="space-y-2">
@@ -141,7 +141,7 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
               Site Map Directory
             </h1>
             <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-              Explore the complete hierarchy of HyperTune Garage. Navigate to primary views, specialized repair & tuning services, workshop location in Islamabad, and technical blog articles.
+              Explore the complete hierarchy of HyperTune Garage. Navigate to primary views, specialized repair and detailing services, workshop location in Islamabad, and technical blog articles.
             </p>
           </div>
 
@@ -489,7 +489,7 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
           </button>
 
           <a
-            href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20need%20an%20instant%20repair/tuning%20quote."
+            href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20need%20an%20instant%20repair%20quote."
             target="_blank"
             rel="noopener noreferrer"
             className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-between shadow-lg transition-all active:scale-95"

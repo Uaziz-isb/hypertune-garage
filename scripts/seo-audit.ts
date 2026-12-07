@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import sharp from 'sharp';
 import { getSiteRoutes } from '../src/utils/routes';
 
 interface AuditIssue {
@@ -7,6 +8,40 @@ interface AuditIssue {
   category: string;
   route: string;
   message: string;
+}
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
+function extractHeadMetaValues(html: string): Map<string, string[]> {
+  const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+  const headHtml = headMatch ? headMatch[1] : html;
+  const metaMap = new Map<string, string[]>();
+
+  const metaTags = headHtml.matchAll(/<meta\b[^>]*>/gi);
+  for (const tagMatch of metaTags) {
+    const attrs: Record<string, string> = {};
+    const attrMatches = tagMatch[0].matchAll(/([a-zA-Z0-9:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g);
+    for (const am of attrMatches) {
+      const key = am[1].toLowerCase();
+      const val = am[2] !== undefined ? am[2] : am[3] || '';
+      attrs[key] = decodeHtmlEntities(val).trim();
+    }
+    const metaKey = attrs.property || attrs.name;
+    if (metaKey && Object.prototype.hasOwnProperty.call(attrs, 'content')) {
+      const existing = metaMap.get(metaKey) || [];
+      existing.push(attrs.content);
+      metaMap.set(metaKey, existing);
+    }
+  }
+
+  return metaMap;
 }
 
 async function runSeoAndPerformanceAudit() {
@@ -164,6 +199,25 @@ async function runSeoAndPerformanceAudit() {
   let totalImagesMissingAlt = 0;
   let totalImagesMissingDimensions = 0;
   let totalSchemasAudited = 0;
+  let routesPassingOgChecks = 0;
+  const verifiedOgImages = new Map<string, { width: number; height: number } | null>();
+  const OG_IMAGE_BASE_URL = 'https://hypertunegarage.pk/images/';
+  const publicImagesDir = path.resolve(process.cwd(), 'public/images');
+  const REQUIRED_SINGLE_META_KEYS = [
+    'og:title',
+    'og:description',
+    'og:type',
+    'og:url',
+    'og:site_name',
+    'og:image',
+    'og:image:width',
+    'og:image:height',
+    'og:image:alt',
+    'twitter:card',
+    'twitter:title',
+    'twitter:description',
+    'twitter:image',
+  ];
 
   for (const route of routes) {
     const cleanRoutePath = route.path.replace(/^\/+|\/+$/g, '');
@@ -356,6 +410,133 @@ async function runSeoAndPerformanceAudit() {
         totalImagesMissingDimensions++;
       }
     }
+
+    // F. Open Graph & Twitter Metadata Validation
+    const headMeta = extractHeadMetaValues(html);
+    let routeOgErrors = 0;
+    const addOgError = (field: string, message: string) => {
+      routeOgErrors++;
+      issues.push({
+        type: 'error',
+        category: `Open Graph (${field})`,
+        route: route.path,
+        message,
+      });
+    };
+
+    // Check duplicates & presence across required OG / Twitter tags
+    for (const metaKey of REQUIRED_SINGLE_META_KEYS) {
+      const vals = headMeta.get(metaKey) || [];
+      if (vals.length === 0) {
+        addOgError(metaKey, `Missing required <meta> tag "${metaKey}".`);
+      } else if (vals.length > 1) {
+        addOgError(metaKey, `Duplicate <meta> tag "${metaKey}" found (${vals.length} instances).`);
+      } else if (!vals[0]) {
+        addOgError(metaKey, `Empty content for <meta> tag "${metaKey}".`);
+      }
+    }
+
+    const expectedCanonicalForOg =
+      route.path === '/'
+        ? 'https://hypertunegarage.pk/'
+        : `https://hypertunegarage.pk${route.path}`;
+    const isBlogArticleRoute = route.path.startsWith('/blog/') && route.path !== '/blog/';
+    const expectedOgType = isBlogArticleRoute ? 'article' : 'website';
+
+    const ogTypeVals = headMeta.get('og:type') || [];
+    if (ogTypeVals.length === 1 && ogTypeVals[0] !== expectedOgType) {
+      addOgError(
+        'og:type',
+        `Expected og:type="${expectedOgType}", got "${ogTypeVals[0]}".`
+      );
+    }
+
+    const ogUrlVals = headMeta.get('og:url') || [];
+    if (ogUrlVals.length === 1 && ogUrlVals[0] !== expectedCanonicalForOg) {
+      addOgError(
+        'og:url',
+        `og:url "${ogUrlVals[0]}" does not match canonical "${expectedCanonicalForOg}".`
+      );
+    }
+
+    const ogImageVals = headMeta.get('og:image') || [];
+    const ogImageWidthVals = headMeta.get('og:image:width') || [];
+    const ogImageHeightVals = headMeta.get('og:image:height') || [];
+    const ogImageAltVals = headMeta.get('og:image:alt') || [];
+    const twitterImageVals = headMeta.get('twitter:image') || [];
+
+    if (ogImageVals.length === 1 && ogImageVals[0]) {
+      const ogImageUrl = ogImageVals[0];
+      if (!ogImageUrl.startsWith(OG_IMAGE_BASE_URL)) {
+        addOgError(
+          'og:image',
+          `og:image "${ogImageUrl}" must start with "${OG_IMAGE_BASE_URL}".`
+        );
+      } else {
+        const relativeImgPath = ogImageUrl.slice(OG_IMAGE_BASE_URL.length).split('?')[0];
+        const diskImagePath = path.resolve(publicImagesDir, relativeImgPath);
+        if (!diskImagePath.startsWith(publicImagesDir + path.sep) || !fs.existsSync(diskImagePath)) {
+          addOgError('og:image', `og:image asset does not exist on disk: ${diskImagePath}`);
+        } else {
+          let imgDims = verifiedOgImages.get(diskImagePath);
+          if (imgDims === undefined) {
+            try {
+              const meta = await sharp(diskImagePath).metadata();
+              imgDims =
+                meta.width && meta.height ? { width: meta.width, height: meta.height } : null;
+            } catch {
+              imgDims = null;
+            }
+            verifiedOgImages.set(diskImagePath, imgDims);
+          }
+
+          if (!imgDims) {
+            addOgError('og:image', `Unable to read image dimensions from disk: ${relativeImgPath}`);
+          } else {
+            if (
+              ogImageWidthVals.length === 1 &&
+              ogImageWidthVals[0] !== String(imgDims.width)
+            ) {
+              addOgError(
+                'og:image:width',
+                `og:image:width=${ogImageWidthVals[0]} does not match actual disk width=${imgDims.width} (${relativeImgPath}).`
+              );
+            }
+            if (
+              ogImageHeightVals.length === 1 &&
+              ogImageHeightVals[0] !== String(imgDims.height)
+            ) {
+              addOgError(
+                'og:image:height',
+                `og:image:height=${ogImageHeightVals[0]} does not match actual disk height=${imgDims.height} (${relativeImgPath}).`
+              );
+            }
+          }
+        }
+
+        if (
+          relativeImgPath !== 'hypertune_logo.webp' &&
+          ogImageAltVals.length === 1 &&
+          ogImageAltVals[0] === 'HyperTune Garage Official Logo'
+        ) {
+          addOgError(
+            'og:image:alt',
+            `Stale logo og:image:alt used with non-logo image (${relativeImgPath}).`
+          );
+        }
+      }
+
+      if (twitterImageVals.length === 1 && twitterImageVals[0] !== ogImageUrl) {
+        addOgError(
+          'twitter:image',
+          `twitter:image "${twitterImageVals[0]}" does not match og:image "${ogImageUrl}".`
+        );
+      }
+    }
+
+    if (routeOgErrors === 0) {
+      routesPassingOgChecks++;
+    }
   }
 
   // Summary Metrics & Reporting
@@ -366,6 +547,8 @@ async function runSeoAndPerformanceAudit() {
   console.log(`Unique Titles:                     ${seenTitles.size}/${routes.length}`);
   console.log(`Unique Meta Descriptions:          ${seenDescriptions.size}/${routes.length}`);
   console.log(`Unique Canonical URLs:             ${seenCanonical.size}/${routes.length}`);
+  console.log(`Routes Passing Open Graph Checks:  ${routesPassingOgChecks}/${routes.length}`);
+  console.log(`Unique OG Images Verified On Disk: ${verifiedOgImages.size}`);
   console.log(`JSON-LD Schema Blocks Validated:   ${totalSchemasAudited}`);
   console.log(`Images Evaluated in SSR:           ${totalImagesAudited}`);
   console.log(`Images Missing Alt Attributes:     ${totalImagesMissingAlt}`);

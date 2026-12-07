@@ -3,8 +3,11 @@ import { PageId } from '../types';
 import { blogData } from '../data/blogData';
 import { images } from '../data/images';
 import { SEOHead } from '../components/SEOHead';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
+import { NotFoundView } from './NotFoundView';
 import { toIsoDate, toAbsoluteImageUrl } from '../utils/canonical';
-import { ArrowLeft, Clock, Calendar, Share2, Wrench, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Clock, Calendar, Share2, Wrench } from 'lucide-react';
 
 interface BlogPostProps {
   slug?: string;
@@ -13,20 +16,27 @@ interface BlogPostProps {
 }
 
 export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpenBooking }) => {
-  const post = blogData.find((b) => b.slug === slug) || blogData[0];
-  const [contentHtml, setContentHtml] = React.useState<string>(post.content);
+  const post = slug ? blogData.find((b) => b.slug === slug) : undefined;
+  const [contentHtml, setContentHtml] = React.useState<string>(post?.content || '');
 
   React.useEffect(() => {
+    if (!post) return;
+    setContentHtml(post.content);
     fetch(`/articles/${post.slug}.html`)
       .then((res) => (res.ok ? res.text() : ''))
       .then((html) => html && setContentHtml(html))
       .catch(() => {});
-  }, [post.slug]);
+  }, [post]);
+
+  if (!post) {
+    return <NotFoundView onNavigate={onNavigate} />;
+  }
 
   const postUrl = `https://hypertunegarage.pk/blog/${post.slug}/`;
   const isoDate = toIsoDate(post.publishedDate);
   const absImage = toAbsoluteImageUrl(post.featuredImage);
 
+  const blogBreadcrumbs = buildDetailBreadcrumbs('blog', post.title, post.slug);
   const articleSchema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -68,14 +78,7 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
           '@id': postUrl,
         },
       },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hypertunegarage.pk/' },
-          { '@type': 'ListItem', position: 2, name: 'Technical Blog', item: 'https://hypertunegarage.pk/blog/' },
-          { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
-        ],
-      },
+      buildBreadcrumbListSchema(blogBreadcrumbs, 'https://hypertunegarage.pk', false)!,
     ],
   };
 
@@ -87,17 +90,22 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
         canonicalUrl={postUrl}
         path={`/blog/${post.slug}/`}
         ogImage={absImage}
+        ogImageAlt={post.title}
         schema={articleSchema}
       />
 
       <div className="max-w-4xl mx-auto px-4">
-        <button
-          onClick={() => onNavigate('blog')}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 hover:text-white font-bold text-xs"
-        >
-          <ArrowLeft className="w-4 h-4 text-cyan-400" />
-          <span>Back to Blog Journal</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-800">
+          <Breadcrumb items={blogBreadcrumbs} onNavigate={onNavigate} />
+
+          <button
+            onClick={() => onNavigate('blog')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 hover:text-white font-bold text-xs"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-400" />
+            <span>Back to Blog Journal</span>
+          </button>
+        </div>
       </div>
 
       <article className="max-w-4xl mx-auto px-4 space-y-8">
@@ -184,16 +192,33 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
 
         {/* Call to action */}
         <div className="bg-[#0b121e] border border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-xl">
-          <h3 className="text-xl font-black text-white">Need Expert Diagnostic Care for Your Vehicle?</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Schedule a diagnostic check at our Islamabad Flagship Hub serving Islamabad &amp; Rawalpindi.
-          </p>
-          <button
-            onClick={onOpenBooking}
-            className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/30"
-          >
-            Book Workshop Inspection Now
-          </button>
+          {post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? (
+            <>
+              <h3 className="text-xl font-black text-white">Need General OBD Fault-Code Scanning or Routine Maintenance?</h3>
+              <p className="text-xs text-slate-400 max-w-lg mx-auto">
+                HyperTune Garage provides general OBD fault-code scanning and routine mechanical care in Islamabad, and does not repair, rebuild, or rebalance hybrid battery packs. Consult a qualified hybrid-battery specialist for high-voltage pack work.
+              </p>
+              <button
+                onClick={onOpenBooking}
+                className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/30"
+              >
+                Book General Vehicle Inspection
+              </button>
+            </>
+          ) : (
+            <>
+              <h3 className="text-xl font-black text-white">Need Expert Diagnostic Care for Your Vehicle?</h3>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                Schedule a diagnostic check at our Islamabad Flagship Hub serving Islamabad &amp; Rawalpindi.
+              </p>
+              <button
+                onClick={onOpenBooking}
+                className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/30"
+              >
+                Book Workshop Inspection Now
+              </button>
+            </>
+          )}
         </div>
       </article>
     </div>

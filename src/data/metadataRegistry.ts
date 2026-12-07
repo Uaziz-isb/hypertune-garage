@@ -195,8 +195,8 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   // 5. Technical Blog Guides (18)
   '/blog/p0a80-hybrid-battery-repair-guide-pakistan/': {
     path: '/blog/p0a80-hybrid-battery-repair-guide-pakistan/',
-    title: 'P0A80 Hybrid Battery Fault: Causes & Repair Guide Pakistan',
-    description: 'Learn what the P0A80 hybrid battery fault means, common causes, diagnostic steps and repair considerations for hybrid vehicles in Pakistan.',
+    title: 'P0A80 Hybrid Battery Fault: Causes & Guide | HyperTune Garage',
+    description: 'Understand what the P0A80 hybrid battery fault code means, common heat and aging causes, warning signs, and when to consult a hybrid-battery specialist.',
     canonicalUrl: 'https://hypertunegarage.pk/blog/p0a80-hybrid-battery-repair-guide-pakistan/',
   },
   '/blog/bmw-check-engine-light-drivetrain-malfunction-guide/': {
@@ -286,7 +286,7 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/blog/car-body-kit-modification-guide-pakistan/': {
     path: '/blog/car-body-kit-modification-guide-pakistan/',
     title: 'Car Body Kit & Modification Guide Pakistan | Styling',
-    description: 'A practical guide to car body kits and styling in Pakistan covering ABS vs carbon fiber, speed breaker clearance, bumper fitment and paint matching.',
+    description: 'A practical guide to car body kits and styling in Pakistan covering ABS plastic and composite styling kits, speed breaker clearance, bumper fitment and paint matching.',
     canonicalUrl: 'https://hypertunegarage.pk/blog/car-body-kit-modification-guide-pakistan/',
   },
   '/blog/ceramic-coating-maintenance-guide-pakistan/': {
@@ -330,7 +330,7 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/brands/toyota-repair-islamabad/': {
     path: '/brands/toyota-repair-islamabad/',
     title: 'Toyota Repair & Service Islamabad | HyperTune Garage',
-    description: 'Toyota repair and servicing in Islamabad with computerized diagnostics, hybrid battery maintenance, engine overhaul, transmission care and Toyota-spec parts.',
+    description: 'Toyota repair and servicing in Islamabad with computerized diagnostics, hybrid vehicle mechanical maintenance, engine overhaul, transmission care and Toyota-spec parts.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/toyota-repair-islamabad/',
   },
   '/brands/honda-service-islamabad/': {
@@ -342,7 +342,7 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/brands/suzuki-repair-islamabad/': {
     path: '/brands/suzuki-repair-islamabad/',
     title: 'Suzuki Repair & Service Islamabad | HyperTune Garage',
-    description: 'Suzuki repair and servicing in Islamabad with OBD fault diagnostics, AGS actuator calibration, K-Series engine overhaul, AC repair and periodic maintenance.',
+    description: 'Suzuki repair and servicing in Islamabad with OBD fault diagnostics, AGS actuator servicing, K-Series engine overhaul, AC repair and periodic maintenance.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/suzuki-repair-islamabad/',
   },
   '/brands/hyundai-repair-islamabad/': {
@@ -366,19 +366,19 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/brands/haval-service-islamabad/': {
     path: '/brands/haval-service-islamabad/',
     title: 'Haval Repair & Service Islamabad | HyperTune Garage',
-    description: 'Haval repair and servicing in Islamabad with computerized diagnostics, Haval H6 HEV hybrid maintenance, 7-speed wet DCT transmission servicing and complete vehicle care.',
+    description: 'Haval repair and servicing in Islamabad with computerized diagnostics, Haval H6 and Jolion mechanical maintenance, 7-speed wet DCT transmission servicing and complete vehicle care.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/haval-service-islamabad/',
   },
   '/brands/mg-repair-islamabad/': {
     path: '/brands/mg-repair-islamabad/',
     title: 'MG Repair & Service Islamabad | HyperTune Garage',
-    description: 'MG repair and servicing in Islamabad with computerized fault diagnostics, MG HS turbo engine care, DCT transmission calibration and MG ZS EV electrical checks.',
+    description: 'MG repair and servicing in Islamabad with computerized fault diagnostics, MG HS turbo engine care, DCT transmission servicing and MG ZS EV mechanical and 12V electrical checks.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/mg-repair-islamabad/',
   },
   '/brands/byd-ev-service-islamabad/': {
     path: '/brands/byd-ev-service-islamabad/',
-    title: 'BYD EV & Hybrid Service Islamabad | HyperTune',
-    description: 'BYD EV and hybrid servicing in Islamabad with computerized fault scanning, Blade Battery state-of-health testing, DM-i powertrain care and electrical diagnostics.',
+    title: 'BYD Service & Mechanical Care Islamabad | HyperTune',
+    description: 'BYD servicing in Islamabad with general OBD fault scanning, DM-i petrol maintenance, brake, suspension, AC and PPF care for Atto 3, Seal, Sealion and Song Plus.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/byd-ev-service-islamabad/',
   },
   '/brands/chery-repair-islamabad/': {
@@ -402,19 +402,19 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/brands/daihatsu-service-islamabad/': {
     path: '/brands/daihatsu-service-islamabad/',
     title: 'Daihatsu Repair & Service Islamabad | HyperTune Garage',
-    description: 'Daihatsu repair and servicing in Islamabad with computerized fault diagnostics, Mira Eco-Idle calibration, KF-VE engine overhaul and Amix CVT transmission servicing.',
+    description: 'Daihatsu repair and servicing in Islamabad with computerized fault diagnostics, Mira Eco-Idle battery checks, KF-VE engine overhaul and Amix CVT transmission servicing.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/daihatsu-service-islamabad/',
   },
   '/brands/nissan-repair-islamabad/': {
     path: '/brands/nissan-repair-islamabad/',
     title: 'Nissan Repair & Service Islamabad | HyperTune Garage',
-    description: 'Nissan repair and servicing in Islamabad with multi-system fault diagnostics, Xtronic CVT gearbox repairs, e-Power hybrid care and engine maintenance.',
+    description: 'Nissan repair and servicing in Islamabad with multi-system fault diagnostics, Xtronic CVT gearbox repairs, Note e-Power petrol maintenance and engine care.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/nissan-repair-islamabad/',
   },
   '/brands/mitsubishi-repair-islamabad/': {
     path: '/brands/mitsubishi-repair-islamabad/',
     title: 'Mitsubishi Repair & Service Islamabad | HyperTune Garage',
-    description: 'Mitsubishi repair and servicing in Islamabad with computerized fault diagnostics, Pajero Super Select 4WD-II overhauls, Outlander PHEV care and engine rebuilds.',
+    description: 'Mitsubishi repair and servicing in Islamabad with computerized fault diagnostics, Pajero Super Select 4WD-II overhauls, Outlander mechanical care and engine rebuilds.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/mitsubishi-repair-islamabad/',
   },
   '/brands/mazda-service-islamabad/': {
@@ -431,8 +431,8 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   },
   '/brands/lexus-hybrid-repair-islamabad/': {
     path: '/brands/lexus-hybrid-repair-islamabad/',
-    title: 'Lexus & Hybrid Repair Islamabad | HyperTune Garage',
-    description: 'Lexus and hybrid repair in Islamabad with computerized fault diagnostics, P0A80 hybrid battery balancing, LX570 AHC suspension servicing and V8 engine maintenance.',
+    title: 'Lexus Repair & Maintenance Islamabad | HyperTune Garage',
+    description: 'Lexus repair and maintenance in Islamabad with computerized OBD diagnostics, hybrid-model mechanical maintenance, suspension care and V8 engine service.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/lexus-hybrid-repair-islamabad/',
   },
   '/brands/land-rover-repair-islamabad/': {
@@ -468,12 +468,14 @@ export const METADATA_REGISTRY: Record<string, RouteMetadata> = {
   '/brands/volvo-repair-islamabad/': {
     path: '/brands/volvo-repair-islamabad/',
     title: 'Volvo Repair & Service Islamabad | HyperTune Garage',
-    description: 'Volvo repair and servicing in Islamabad with multi-system fault diagnostics, XC90 and XC60 T8 hybrid servicing, Drive-E engine repairs and Four-C air suspension care.',
+    description: 'Volvo repair and servicing in Islamabad with multi-system fault diagnostics, XC90 and XC60 Drive-E engine repairs, Aisin transmission and Four-C air suspension care.',
     canonicalUrl: 'https://hypertunegarage.pk/brands/volvo-repair-islamabad/',
   },
 };
 
 export function getRouteMetadata(rawPath: string): RouteMetadata | null {
-  const normalized = (rawPath.split('?')[0].split('#')[0] || '/').replace(/^\/?/, '/').replace(/\/?$/, '/');
+  const cleaned = (rawPath.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/');
+  const trimmed = cleaned.replace(/^\/+|\/+$/g, '');
+  const normalized = trimmed ? `/${trimmed}/` : '/';
   return METADATA_REGISTRY[normalized] || null;
 }

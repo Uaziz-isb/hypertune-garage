@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { faqData } from '../data/faqData';
 import {
   ChevronDown,
@@ -72,6 +74,9 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">
       {/* Header Section */}
       <section className="bg-[#05080e] border-b border-slate-800 py-14 sm:py-16 px-4">
+        <div className="max-w-5xl mx-auto mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/faq/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-5xl mx-auto space-y-4 text-center">
           <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest inline-flex items-center justify-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
@@ -92,7 +97,7 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search procedures (e.g. PPF, CVT fluid, Check Engine, Hybrid battery, BMW)..."
+                placeholder="Search procedures (e.g. PPF, CVT fluid, Check Engine, P0A80 code, BMW)..."
                 className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#0b121e] border border-slate-800 text-white placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:border-cyan-500/80 focus:ring-1 focus:ring-cyan-500/50 transition-all"
               />
               {searchQuery && (

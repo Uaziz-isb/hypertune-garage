@@ -69,7 +69,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
               <span>Book Service Online</span>
             </a>
             <a
-              href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20would%20like%20an%20instant%20repair/tuning%20quote."
+              href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20would%20like%20an%20instant%20repair%20quote."
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackWhatsAppClick('footer_cta')}
@@ -321,7 +321,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
                 </span>
               </a>
               <p className="text-amber-200/80 leading-relaxed text-[11px] text-justify">
-                Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub, with transport assistance subject to confirmation upon booking.
+                Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub. Transport assistance may be requested and is confirmed based on availability, timing and applicable arrangements.
               </p>
             </div>
           </div>

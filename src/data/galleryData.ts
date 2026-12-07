@@ -32,15 +32,15 @@ export const galleryData: GalleryItem[] = [
     category: 'Suspension & Brakes',
     image: images.galleryLc300Alignment,
     vehicle: 'Toyota Land Cruiser ZX LC300',
-    description: 'Computerized wheel alignment, performance brake upgrade, and electronic suspension calibration.',
+    description: 'Computerized wheel alignment, performance brake upgrade, and undercarriage suspension inspection.',
   },
   {
     id: 'gal-5',
-    title: 'Audi A6 Matrix LED & Electrical Module Coding',
+    title: 'Audi A6 Matrix LED & Auto-Electrical Diagnostics',
     category: 'Popular Brands Repair',
     image: images.galleryAudiService,
     vehicle: 'Audi A6 3.0 TFSI Quattro',
-    description: 'Computerized diagnostic coding for body control module and Matrix LED headlight replacement.',
+    description: 'Computerized fault scanning, wiring verification, and Matrix LED headlight assembly replacement.',
   },
   {
     id: 'gal-6',
@@ -48,7 +48,7 @@ export const galleryData: GalleryItem[] = [
     category: 'Transmission & Gearbox',
     image: images.galleryHybridBench,
     vehicle: 'Honda Vezel Z Sensing',
-    description: 'Dual-clutch actuator calibration, transmission fluid service, and clutch adaptation relearn.',
+    description: 'i-DCD hydraulic actuator DOT 4 fluid flush, transmission fluid service, and supported clutch adaptation checks.',
   },
   {
     id: 'gal-7',
@@ -72,7 +72,7 @@ export const galleryData: GalleryItem[] = [
     category: 'Transmission & Gearbox',
     image: images.galleryStronicBox,
     vehicle: 'Audi S5 Sportback',
-    description: 'Mechatronic unit repair, clutch pack replacement, and hydraulic pressure calibration.',
+    description: 'Mechatronic unit repair, clutch pack replacement, and supported clutch adaptation checks.',
   },
   {
     id: 'gal-10',

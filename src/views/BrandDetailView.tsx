@@ -2,14 +2,16 @@ import React from 'react';
 import { PageId } from '../types';
 import { brandsData } from '../data/brandsData';
 import { SEOHead } from '../components/SEOHead';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
 import { FAQSection } from '../components/FAQSection';
+import { NotFoundView } from './NotFoundView';
 import {
   Wrench,
   ShieldCheck,
   Cpu,
   CheckCircle2,
   AlertTriangle,
-  ChevronRight,
   Phone,
   MessageSquare,
   ArrowRight,
@@ -24,9 +26,13 @@ interface BrandDetailViewProps {
 }
 
 export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNavigate }) => {
-  const brand = brandsData.find((b) => b.slug === slug) || brandsData[0];
+  const brand = slug ? brandsData.find((b) => b.slug === slug || b.id === slug) : undefined;
+  if (!brand) {
+    return <NotFoundView onNavigate={onNavigate} />;
+  }
 
   const brandUrl = `https://hypertunegarage.pk/brands/${brand.slug}/`;
+  const brandBreadcrumbs = buildDetailBreadcrumbs('brands', brand.name, brand.slug);
   const customSchema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -59,14 +65,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
           },
         ],
       },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hypertunegarage.pk/' },
-          { '@type': 'ListItem', position: 2, name: 'Brand Specialists', item: 'https://hypertunegarage.pk/brands/' },
-          { '@type': 'ListItem', position: 3, name: brand.name, item: brandUrl },
-        ],
-      },
+      buildBreadcrumbListSchema(brandBreadcrumbs, 'https://hypertunegarage.pk', false)!,
     ],
   };
 
@@ -78,18 +77,13 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
         canonicalUrl={brandUrl}
         path={`/brands/${brand.slug}/`}
         ogImage={brand.heroImage}
+        ogImageAlt={`${brand.name} at HyperTune Garage Islamabad`}
         schema={customSchema}
       />
 
       {/* Breadcrumb Navigation */}
-      <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <nav className="flex items-center gap-2 text-xs text-slate-400">
-          <button onClick={() => onNavigate('home')} className="hover:text-cyan-400 transition-colors">Home</button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <button onClick={() => onNavigate('brands')} className="hover:text-cyan-400 transition-colors">Brand Specialists</button>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-cyan-400 font-semibold truncate">{brand.name}</span>
-        </nav>
+      <div className="pt-28 sm:pt-32 md:pt-36 pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <Breadcrumb items={brandBreadcrumbs} onNavigate={onNavigate} />
       </div>
 
       {/* Hero Section */}
@@ -112,7 +106,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
 
             <div className="mt-6 flex flex-wrap gap-4">
               <button
-                onClick={() => onNavigate('booking', brand.slug)}
+                onClick={() => onNavigate('booking', `brand:${brand.slug}`)}
                 className="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-cyan-500/20"
               >
                 <Calendar className="w-4 h-4" /> Book {brand.logoBadge.replace('Master', '').trim()} Appointment
@@ -226,7 +220,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
                 faqs={brand.faqs}
                 pageType="brand"
                 onNavigate={onNavigate}
-                onOpenBooking={() => onNavigate('booking')}
+                onOpenBooking={() => onNavigate('booking', `brand:${brand.slug}`)}
                 centralFaqAnchorText="Browse all HyperTune Garage FAQs"
               />
             </div>
@@ -262,7 +256,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
 
               <div className="space-y-3 pt-2">
                 <button
-                  onClick={() => onNavigate('booking', brand.slug)}
+                  onClick={() => onNavigate('booking', `brand:${brand.slug}`)}
                   className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-3 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
                 >
                   Schedule Brand Inspection <ArrowRight className="w-4 h-4" />

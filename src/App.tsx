@@ -1,11 +1,13 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { PageId } from './types';
-import { SEOHead } from './components/SEOHead';
+import { SEOHead, markClientNavigation } from './components/SEOHead';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BackToTopButton } from './components/BackToTopButton';
 import { FloatingCallButton } from './components/FloatingCallButton';
 import { getRouteMetadata } from './data/metadataRegistry';
+import { getCoreBreadcrumbs, buildBreadcrumbListSchema } from './utils/breadcrumbs';
+import { buildAutoRepairSchema } from './utils/serviceSchema';
 
 import { HomeView } from './views/HomeView';
 
@@ -36,95 +38,102 @@ const MobileDrawer = lazy(() => import('./components/MobileDrawer').then((m) => 
 // Helper to resolve route from path and hash
 function resolveWindowRoute(): { page: PageId; slug?: string } {
   if (typeof window === 'undefined') return { page: 'home' };
-  const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const normalizedPathname = window.location.pathname.replace(/\/{2,}/g, '/');
+  const pathname = normalizedPathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const hash = window.location.hash.replace(/^#+/, '').trim().toLowerCase();
 
-    if (!pathname) {
-      // Check if hash exists to smoothly migrate
-      if (hash) {
-        if (hash.startsWith('service-detail')) {
-          const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
-          const slug = urlParams.get('slug') || undefined;
-          return { page: 'service-detail', slug };
-        }
-        if (hash.startsWith('location-detail')) {
-          const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
-          const slug = urlParams.get('slug') || undefined;
-          return { page: 'location-detail', slug };
-        }
-        if (hash.startsWith('blog-post')) {
-          const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
-          const slug = urlParams.get('slug') || undefined;
-          return { page: 'blog-post', slug };
-        }
-        if (hash.startsWith('booking') || hash.startsWith('book-appointment') || hash.startsWith('book-service')) {
-          const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
-          const slug = urlParams.get('service') || urlParams.get('slug') || undefined;
-          return { page: 'booking', slug };
-        }
-        const validPages: Record<string, PageId> = {
-          about: 'about',
-          services: 'services',
-          locations: 'locations',
-          gallery: 'gallery',
-          testimonials: 'testimonials',
-          reviews: 'testimonials',
-          faq: 'faq',
-          contact: 'contact',
-          privacy: 'privacy',
-          'privacy-policy': 'privacy',
-          terms: 'terms',
-          'terms-conditions': 'terms',
-          warranty: 'warranty',
-          'warranty-specs': 'warranty',
-          sitemap: 'sitemap',
-          booking: 'booking',
-          'book-appointment': 'booking',
-          'book-service': 'booking',
-          'book-online': 'booking',
-        };
-        if (validPages[hash]) {
-          return { page: validPages[hash] };
-        }
+  if (!pathname) {
+    // Check if hash exists to smoothly migrate legacy hash URLs on homepage
+    if (hash) {
+      if (hash.startsWith('service-detail')) {
+        const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
+        const slug = urlParams.get('slug') || undefined;
+        return { page: 'service-detail', slug };
       }
-      return { page: 'home' };
+      if (hash.startsWith('location-detail')) {
+        const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
+        const slug = urlParams.get('slug') || undefined;
+        return { page: 'location-detail', slug };
+      }
+      if (hash.startsWith('blog-post')) {
+        const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
+        const slug = urlParams.get('slug') || undefined;
+        return { page: 'blog-post', slug };
+      }
+      if (hash.startsWith('booking') || hash.startsWith('book-appointment')) {
+        const urlParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
+        const slug = urlParams.get('service') || urlParams.get('slug') || undefined;
+        return { page: 'booking', slug };
+      }
+      const validPages: Record<string, PageId> = {
+        about: 'about',
+        services: 'services',
+        locations: 'locations',
+        gallery: 'gallery',
+        testimonials: 'testimonials',
+        faq: 'faq',
+        contact: 'contact',
+        'privacy-policy': 'privacy',
+        'terms-conditions': 'terms',
+        'warranty-specs': 'warranty',
+        sitemap: 'sitemap',
+        'book-appointment': 'booking',
+      };
+      if (validPages[hash]) {
+        return { page: validPages[hash] };
+      }
     }
+    return { page: 'home' };
+  }
 
-    const segments = pathname.split('/');
-    const root = segments[0];
-    const sub = segments[1];
+  const segments = pathname.split('/');
+  if (segments.length > 2) {
+    return { page: 'not-found' };
+  }
 
-    if (root === 'about' || root === 'about-us') return { page: 'about' };
-    if (root === 'services') {
-      if (sub) return { page: 'service-detail', slug: sub };
-      return { page: 'services' };
+  const root = segments[0];
+  const sub = segments[1];
+
+  if (root === 'services') {
+    return sub ? { page: 'service-detail', slug: sub } : { page: 'services' };
+  }
+  if (root === 'brands') {
+    return sub ? { page: 'brand-detail', slug: sub } : { page: 'brands' };
+  }
+  if (root === 'locations') {
+    return sub ? { page: 'location-detail', slug: sub } : { page: 'locations' };
+  }
+  if (root === 'blog') {
+    return sub ? { page: 'blog-post', slug: sub } : { page: 'blog' };
+  }
+
+  // Root-only canonical pages must never accept unexpected sub-segments
+  if (sub) {
+    return { page: 'not-found' };
+  }
+
+  if (root === 'about') return { page: 'about' };
+  if (root === 'book-appointment') {
+    const urlParams = new URLSearchParams(window.location.search || '');
+    const brandParam = urlParams.get('brand')?.trim();
+    const serviceParam = (urlParams.get('service') || urlParams.get('slug'))?.trim();
+    if (brandParam && serviceParam) {
+      return { page: 'booking', slug: `brand:${brandParam}|service:${serviceParam}` };
     }
-    if (root === 'brands' || root === 'specialists') {
-      if (sub) return { page: 'brand-detail', slug: sub };
-      return { page: 'brands' };
+    if (brandParam) {
+      return { page: 'booking', slug: `brand:${brandParam}` };
     }
-    if (root === 'locations') {
-      if (sub) return { page: 'location-detail', slug: sub };
-      return { page: 'locations' };
-    }
-    if (root === 'blog') {
-      if (sub) return { page: 'blog-post', slug: sub };
-      return { page: 'blog' };
-    }
-    if (root === 'booking' || root === 'book-appointment' || root === 'book-service' || root === 'book-service-appointment' || root === 'book-online') {
-      const urlParams = new URLSearchParams(window.location.search || '');
-      const slug = sub || urlParams.get('service') || urlParams.get('slug') || undefined;
-      return { page: 'booking', slug };
-    }
-    if (root === 'gallery') return { page: 'gallery' };
-    if (root === 'testimonials' || root === 'reviews' || root === 'customer-reviews') return { page: 'testimonials' };
-    if (root === 'faq' || root === 'faqs' || root === 'questions') return { page: 'faq' };
-    if (root === 'contact' || root === 'contact-us') return { page: 'contact' };
-    if (root === 'privacy' || root === 'privacy-policy') return { page: 'privacy' };
-    if (root === 'terms' || root === 'terms-conditions' || root === 'terms-of-service') return { page: 'terms' };
-    if (root === 'warranty' || root === 'warranty-specs') return { page: 'warranty' };
-    if (root === 'sitemap' || root === 'site-map' || root === 'sitemap.html') return { page: 'sitemap' };
-    if (root === '404' || root === 'not-found') return { page: 'not-found' };
+    return { page: 'booking', slug: serviceParam || undefined };
+  }
+  if (root === 'gallery') return { page: 'gallery' };
+  if (root === 'testimonials') return { page: 'testimonials' };
+  if (root === 'faq') return { page: 'faq' };
+  if (root === 'contact') return { page: 'contact' };
+  if (root === 'privacy-policy') return { page: 'privacy' };
+  if (root === 'terms-conditions') return { page: 'terms' };
+  if (root === 'warranty-specs') return { page: 'warranty' };
+  if (root === 'sitemap') return { page: 'sitemap' };
+  if (root === '404' || root === 'not-found') return { page: 'not-found' };
 
   return { page: 'not-found' };
 }
@@ -157,8 +166,23 @@ export function App() {
         return '/blog/';
       case 'blog-post':
         return slug ? `/blog/${slug}/` : '/blog/';
-      case 'booking':
-        return slug ? `/book-appointment/?service=${slug}` : '/book-appointment/';
+      case 'booking': {
+        if (!slug) return '/book-appointment/';
+        if (slug.includes('|')) {
+          const params = new URLSearchParams();
+          for (const part of slug.split('|')) {
+            if (part.startsWith('brand:')) params.set('brand', part.slice('brand:'.length));
+            else if (part.startsWith('service:')) params.set('service', part.slice('service:'.length));
+          }
+          const qs = params.toString();
+          return qs ? `/book-appointment/?${qs}` : '/book-appointment/';
+        }
+        if (slug.startsWith('brand:')) {
+          const brandSlug = slug.slice('brand:'.length).trim();
+          return brandSlug ? `/book-appointment/?brand=${encodeURIComponent(brandSlug)}` : '/book-appointment/';
+        }
+        return `/book-appointment/?service=${encodeURIComponent(slug)}`;
+      }
       case 'gallery':
         return '/gallery/';
       case 'testimonials':
@@ -185,14 +209,15 @@ export function App() {
   // Initialize and handle back/forward navigation
   useEffect(() => {
     const handlePopState = () => {
+      markClientNavigation();
       const route = resolveWindowRoute();
       setCurrentPage(route.page);
       setCurrentSlug(route.slug);
     };
 
     const route = resolveWindowRoute();
-    // Clean up legacy hash or legacy booking path if present by replacing with modern path
-    if (window.location.hash || window.location.pathname === '/booking' || window.location.pathname === '/booking/') {
+    // Clean up legacy hash routes on root homepage if present
+    if (window.location.pathname === '/' && window.location.hash) {
       const targetPath = getPathFromRoute(route.page, route.slug);
       window.history.replaceState({ page: route.page, slug: route.slug }, '', targetPath);
     }
@@ -209,6 +234,7 @@ export function App() {
 
   // Navigate to separate page URL cleanly using HTML5 History
   const navigateTo = (page: PageId, slug?: string) => {
+    markClientNavigation();
     setCurrentPage(page);
     setCurrentSlug(slug);
     const targetPath = getPathFromRoute(page, slug);
@@ -233,7 +259,14 @@ export function App() {
     registryMeta?.description ||
     'HyperTune Garage is an Automotive Workshop for PPF, Detailing, Diagnostics, Tune-up, Repair & Care Services Serving Islamabad & Rawalpindi.';
 
-  const faqPageSchema =
+  const coreBreadcrumbs = getCoreBreadcrumbs(pagePath);
+  const coreBreadcrumbSchema = buildBreadcrumbListSchema(
+    coreBreadcrumbs,
+    'https://hypertunegarage.pk',
+    true
+  );
+
+  const coreRouteSchema =
     currentPage === 'faq'
       ? {
           '@context': 'https://schema.org',
@@ -277,16 +310,12 @@ export function App() {
                 telephone: '+923330177717',
               },
             },
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hypertunegarage.pk/' },
-                { '@type': 'ListItem', position: 2, name: 'FAQ', item: 'https://hypertunegarage.pk/faq/' },
-              ],
-            },
+            buildBreadcrumbListSchema(coreBreadcrumbs, 'https://hypertunegarage.pk', false)!,
           ],
         }
-      : undefined;
+      : coreBreadcrumbSchema
+        ? [buildAutoRepairSchema(), coreBreadcrumbSchema]
+        : undefined;
 
   return (
     <div className="min-h-screen bg-[#070b12] text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950 flex flex-col justify-between">
@@ -297,7 +326,7 @@ export function App() {
           description={seoDesc}
           canonicalUrl={registryMeta?.canonicalUrl}
           path={pagePath}
-          schema={faqPageSchema}
+          schema={coreRouteSchema}
         />
       )}
 

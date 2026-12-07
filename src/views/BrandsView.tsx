@@ -1,5 +1,7 @@
 import React from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { brandsData } from '../data/brandsData';
 import { Shield, Wrench, CheckCircle2, ChevronRight, Phone, MessageSquare, Award, ArrowRight } from 'lucide-react';
 
@@ -12,7 +14,10 @@ export const BrandsView: React.FC<BrandsViewProps> = ({ onNavigate }) => {
     <div className="bg-[#030712] text-slate-100 min-h-screen">
 
       {/* Hero Section */}
-      <section className="relative pt-28 pb-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800/80 bg-gradient-to-b from-slate-900/60 via-[#030712] to-[#030712]">
+      <section className="relative pt-28 sm:pt-32 md:pt-36 pb-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800/80 bg-gradient-to-b from-slate-900/60 via-[#030712] to-[#030712]">
+        <div className="max-w-7xl mx-auto mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/brands/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-4">
             <Award className="w-3.5 h-3.5" />

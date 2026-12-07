@@ -1,5 +1,7 @@
 import React from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { images } from '../data/images';
 import {
   Award,
@@ -57,23 +59,23 @@ const fallbackImg = (e: React.SyntheticEvent<HTMLImageElement>) => {
 
 type CapItem = [typeof Cpu, string, string, string, string, boolean?, [string, string]?];
 const CAPABILITIES: CapItem[] = [
-  [Cpu, '1. Automotive Diagnostics and Inspection', 'Full-system ECU scans across engine, transmission, ABS, airbag, and hybrid modules, plus structured pre-purchase inspections with paint thickness checks and mechanical condition assessments.', 'inspection-diagnostics', 'Diagnostics & Inspection'],
+  [Cpu, '1. Automotive Diagnostics and Inspection', 'Multi-system computerized OBD fault-code scans across engine, transmission, ABS, airbag, and warning modules, plus structured in-workshop pre-purchase inspections with paint thickness checks and mechanical condition assessments.', 'inspection-diagnostics', 'Diagnostics & Inspection'],
   [Wrench, '2. Engine Repair and Overhaul', 'Cylinder head repairs, timing chain replacements, cooling flushes, fuel injector servicing, and complete engine overhauls with vehicle-matched parts and machining support.', 'engine-services', 'Engine Services', true, ['Cooling, Fuel & Exhaust', 'cooling-fuel-exhaust']],
-  [Settings, '3. Transmission and Drivetrain Services', 'Automatic, CVT, manual, and dual-clutch (DCT/DSG) repairs covering TCU scanning, fluid exchanges, valve body repairs, clutch adaptation, and 4x4 differentials.', 'transmission-drivetrain', 'Transmission Services'],
+  [Settings, '3. Transmission and Drivetrain Services', 'Automatic, CVT, manual, and dual-clutch (DCT/DSG) repairs covering TCU scanning, fluid exchanges, valve body repairs, supported transmission adaptation checks, and 4x4 differentials.', 'transmission-drivetrain', 'Transmission Services'],
   [Wrench, '4. Preventive Maintenance and Mechanical Repair', 'Scheduled synthetic oil changes, OEM or approved oil, air, cabin, and fuel filter replacements, spark plug service, and a documented safety inspection.', 'maintenance-servicing', 'Maintenance & Servicing'],
-  [Gauge, '5. Brake, Suspension and Steering Services', 'Ceramic brake pads, rotor machining, shock and suspension bushing replacement, air-suspension repair, steering rack service, and computerized wheel alignment.', 'brake-suspension-steering', 'Brake & Suspension'],
-  [Wind, '6. Automotive AC and Electrical Diagnostics', 'AC servicing, pressure leak testing, compressor rebuilds, parasitic battery drain tracing, circuit testing, and module diagnostics.', 'car-ac-repair', 'AC & Electrical'],
+  [Gauge, '5. Brake, Suspension and Steering Services', 'Brake pad and disc inspection and replacement, shock and suspension bushing replacement, air-suspension leak repair, steering rack service, and computerized wheel alignment.', 'brake-suspension-steering', 'Brake & Suspension'],
+  [Wind, '6. Automotive AC and Electrical Diagnostics', 'AC servicing, pressure leak testing, compressor servicing and replacement, parasitic battery drain tracing, circuit testing, and module diagnostics.', 'car-ac-repair', 'AC & Electrical'],
   [Shield, '7. Paint Protection Film (PPF)', 'Blade-free installation of Paint Protection Film using computerized CAD pre-cut templates inside our indoor PPF studio bay.', 'paint-protection-film-ppf', 'Indoor PPF Studio', true],
   [Sparkles, '8. Ceramic Coating and Detailing', 'Multi-stage clear coat polishing to reduce swirl marks safely, followed by ceramic coating, interior extraction, and leather care.', 'car-detailing', 'Detailing & Ceramic', true],
-  [Car, '9. Vinyl Wrapping and Vehicle Protection', 'Reversible cast vinyl color-change wraps in matte, satin, gloss, and carbon fiber finishes with trim disassembly, edge tucking, and post-heat curing.', 'vehicle-wrap', 'Vehicle Wrapping'],
-  [Award, '10. Body Repair, Paint and Restoration', 'Conventional dent repair, collision bodywork, panel preparation, paint matching, refinishing, and custom body kit fitment.', 'body-repair-paint', 'Body Repair & Paint', false, ['Body Modification', 'body-modification']],
+  [Car, '9. Vinyl Wrapping and Vehicle Protection', 'Reversible cast vinyl color-change wraps in matte, satin, gloss, and metallic finishes with trim disassembly, edge tucking, and post-heat curing.', 'vehicle-wrap', 'Vehicle Wrapping'],
+  [Award, '10. Body Repair, Paint and Restoration', 'Conventional dent repair, collision bodywork, panel preparation, paint matching, refinishing, and appearance-focused body kit fitment.', 'body-repair-paint', 'Body Repair & Paint', false, ['Body Modification', 'body-modification']],
 ];
 
 const FACILITY_ITEMS: [string, string][] = [
   ['Vehicle Inspections & Pre-Purchase Diagnostics:', 'Comprehensive vehicle health checks, clear diagnostic findings, and itemized repair recommendations to help customers make informed buying and maintenance decisions.'],
   ['Catalytic Cleaning:', 'Targeted cleaning removes carbon deposits and contaminants to support exhaust flow and engine efficiency.'],
   ['Indoor PPF & Ceramic Studio:', 'Computerized CAD plotters cut protective film patterns off the vehicle—keeping blades off clear coat—inside an enclosed indoor bay.'],
-  ['Vehicle Tuning Service:', 'Diagnostic checks and vehicle tuning to support throttle response, drivability, and engine performance.'],
+  ['Routine Tune-Up & Performance Checks:', 'Spark plug, fuel-system, and diagnostic checks to support smooth throttle response, drivability, and engine efficiency.'],
 ];
 
 const PROCESS_ITEMS: [string, string][] = [
@@ -165,6 +167,9 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, onOpenBooking 
       {/* Hero Banner */}
       <section className="bg-[#05080e] border-b border-slate-800 py-16 px-4 relative overflow-hidden">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="max-w-7xl mx-auto relative z-10 mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/about/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center relative z-10">
           <span className={`${EYE_CLS} ${IFLEX} bg-cyan-950/70 border border-cyan-500/30 px-3 py-1 rounded-full`}>
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />

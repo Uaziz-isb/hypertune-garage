@@ -1,42 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { getSiteRoutes, SiteRoute } from '../src/utils/routes';
+import { getSiteRoutes } from '../src/utils/routes';
+import { generateSitemapXml } from '../src/utils/sitemapXml';
 
-function escapeXml(unsafe: string): string {
-  return unsafe
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-export function generateSitemapXml(baseUrl: string = 'https://hypertunegarage.pk'): string {
-  const routes = getSiteRoutes();
-  const today = new Date().toISOString().split('T')[0];
-
-  let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-`;
-
-  routes.forEach((route) => {
-    const rawLoc = route.path === '/' ? `${baseUrl}/` : `${baseUrl}${route.path}`;
-    const loc = escapeXml(rawLoc);
-    xml += `  <url>
-    <loc>${loc}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>${route.changefreq}</changefreq>
-    <priority>${route.priority}</priority>
-  </url>
-`;
-  });
-
-  xml += `</urlset>\n`;
-  return xml;
-}
+export { generateSitemapXml };
 
 // Recursively find all pre-rendered HTML files in dist/
 function getPrerenderedRoutes(dir: string, baseDir: string = dir): string[] {

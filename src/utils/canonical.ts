@@ -10,7 +10,7 @@ export function normalizeCanonicalUrl(inputPathOrUrl: string, baseUrl: string = 
     }
   }
 
-  path = path.split('?')[0].split('#')[0];
+  path = path.split('?')[0].split('#')[0].replace(/\/{2,}/g, '/');
   const trimmed = path.replace(/^\/+|\/+$/g, '');
 
   if (!trimmed) {

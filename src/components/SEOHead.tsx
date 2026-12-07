@@ -2,6 +2,10 @@ import React, { useEffect } from 'react';
 import { trackPageView, initGA } from '../utils/analytics';
 import { normalizeCanonicalUrl, toAbsoluteImageUrl } from '../utils/canonical';
 import { buildAutoRepairSchema } from '../utils/serviceSchema';
+import {
+  DEFAULT_OG_IMAGE,
+  resolveOgImageMetadata,
+} from '../utils/ogImageMeta';
 
 declare global {
   interface Window {
@@ -18,124 +22,150 @@ interface SEOProps {
   canonicalUrl?: string;
   path?: string;
   ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageAlt?: string;
   robots?: string;
+  noCanonical?: boolean;
   schema?: object | object[];
+}
+
+const normalizeSeoPath = (p: string): string =>
+  (p.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+
+let initialClientPath: string | null =
+  typeof window !== 'undefined' ? normalizeSeoPath(window.location.pathname) : null;
+let clientHasNavigated = false;
+
+export function markClientNavigation(): void {
+  clientHasNavigated = true;
 }
 
 export const SEOHead: React.FC<SEOProps> = ({
   title = 'HyperTune Garage | PPF, Detailing, Diagnostics & Tuneup',
   description = 'HyperTune Garage is an Automotive Workshop for PPF, Detailing, Diagnostics, Tune-up, Repair & Care Services Serving Islamabad & Rawalpindi.',
-  keywords,
   canonicalUrl,
   path = '/',
-  ogImage = '/images/hypertune_logo.webp',
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageWidth,
+  ogImageHeight,
+  ogImageAlt,
   robots,
+  noCanonical = false,
   schema,
 }) => {
-  const initialPathRef = React.useRef<string | null>(
-    typeof window !== 'undefined' ? (window.location.pathname.replace(/\/+$/, '') || '/') : null
-  );
-  const hasNavigatedRef = React.useRef<boolean>(false);
-
   useEffect(() => {
     initGA();
     trackPageView(path, title);
   }, [path, title]);
 
   useEffect(() => {
-    const normalizedPath = path.split('?')[0].replace(/\/+$/, '') || '/';
-    if (!hasNavigatedRef.current && initialPathRef.current !== null) {
-      if (normalizedPath !== initialPathRef.current) {
-        hasNavigatedRef.current = true;
-      } else if (document.getElementById('server-schema-0')) {
-        // Preserve authoritative SSR-rendered title, description, canonical, and JSON-LD on initial hydration
-        return;
+    const setMeta = (attr: string, key: string, val: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', val);
+    };
+    const clearSchemas = () => {
+      document
+        .querySelectorAll('script[id^="server-schema-"], script[id^="json-ld-schema"]')
+        .forEach((el) => el.remove());
+    };
+
+    const normalizedPath = normalizeSeoPath(path);
+    const windowPath =
+      typeof window !== 'undefined' ? normalizeSeoPath(window.location.pathname) : normalizedPath;
+    const shouldOmitCanonical = Boolean(
+      noCanonical || (robots && robots.toLowerCase().includes('noindex'))
+    );
+
+    if (!clientHasNavigated && initialClientPath !== null) {
+      if (windowPath !== initialClientPath || normalizedPath !== initialClientPath) {
+        clientHasNavigated = true;
+      } else {
+        const ssrStatus = document.documentElement.getAttribute('data-ssr-status');
+        const hasServerSchema = Boolean(document.getElementById('server-schema-0'));
+
+        if (ssrStatus === '404' && shouldOmitCanonical) {
+          document.querySelectorAll('link[rel="canonical"]').forEach((el) => el.remove());
+          clearSchemas();
+          setMeta('name', 'robots', robots || 'noindex, follow');
+          return;
+        }
+
+        if ((ssrStatus === '200' || (!ssrStatus && hasServerSchema)) && !shouldOmitCanonical) {
+          return;
+        }
       }
     }
 
     document.title = title;
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-    }
-    metaDesc.setAttribute('content', description);
-
-    let metaRobots = document.querySelector('meta[name="robots"]');
-    if (!metaRobots) {
-      metaRobots = document.createElement('meta');
-      metaRobots.setAttribute('name', 'robots');
-      document.head.appendChild(metaRobots);
-    }
-    metaRobots.setAttribute(
-      'content',
+    setMeta('name', 'description', description);
+    setMeta(
+      'name',
+      'robots',
       robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
     );
-
-    const existingKeywords = document.querySelector('meta[name="keywords"]');
-    if (existingKeywords) {
-      existingKeywords.remove();
-    }
+    document.querySelector('meta[name="keywords"]')?.remove();
 
     const targetCanonicalUrl = normalizeCanonicalUrl(canonicalUrl || path, 'https://hypertunegarage.pk');
     const resolvedOgImage = toAbsoluteImageUrl(ogImage, 'https://hypertunegarage.pk');
+    const resolvedOgMeta = resolveOgImageMetadata(
+      resolvedOgImage,
+      ogImageAlt || title.split(' | ')[0]
+    );
     const isBlogArticle = normalizedPath.startsWith('/blog/') && normalizedPath !== '/blog';
 
-    let canonicalTag = document.querySelector('link[rel="canonical"]');
-    if (!canonicalTag) {
-      canonicalTag = document.createElement('link');
-      canonicalTag.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalTag);
+    if (shouldOmitCanonical) {
+      document.querySelectorAll('link[rel="canonical"]').forEach((el) => el.remove());
+    } else {
+      let canonicalTag = document.querySelector('link[rel="canonical"]');
+      if (!canonicalTag) {
+        canonicalTag = document.createElement('link');
+        canonicalTag.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalTag);
+      }
+      canonicalTag.setAttribute('href', targetCanonicalUrl);
     }
-    canonicalTag.setAttribute('href', targetCanonicalUrl);
 
-    const metaTagsList = [
-      { property: 'og:title', content: title },
-      { property: 'og:description', content: description },
-      { property: 'og:url', content: targetCanonicalUrl },
-      { property: 'og:type', content: isBlogArticle ? 'article' : 'website' },
-      { property: 'og:image', content: resolvedOgImage },
-      { property: 'og:site_name', content: 'HyperTune Garage' },
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: title },
-      { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: resolvedOgImage },
+    const ogEntries: [string, string][] = [
+      ['og:title', title],
+      ['og:description', description],
+      ['og:url', targetCanonicalUrl],
+      ['og:type', isBlogArticle ? 'article' : 'website'],
+      ['og:image', resolvedOgImage],
+      ['og:image:width', String(ogImageWidth ?? resolvedOgMeta.width)],
+      ['og:image:height', String(ogImageHeight ?? resolvedOgMeta.height)],
+      ['og:image:alt', resolvedOgMeta.alt],
+      ['og:site_name', 'HyperTune Garage'],
+      ['twitter:card', 'summary_large_image'],
+      ['twitter:title', title],
+      ['twitter:description', description],
+      ['twitter:image', resolvedOgImage],
     ];
 
-    metaTagsList.forEach((tagInfo) => {
-      const selector = tagInfo.property
-        ? `meta[property="${tagInfo.property}"]`
-        : `meta[name="${tagInfo.name}"]`;
-      let tag = document.querySelector(selector);
-      if (!tag) {
-        tag = document.createElement('meta');
-        if (tagInfo.property) tag.setAttribute('property', tagInfo.property);
-        if (tagInfo.name) tag.setAttribute('name', tagInfo.name);
-        document.head.appendChild(tag);
-      }
-      tag.setAttribute('content', tagInfo.content || '');
+    ogEntries.forEach(([key, val]) => {
+      setMeta(key[0] === 't' ? 'name' : 'property', key, val || '');
     });
 
-    const defaultSchema = buildAutoRepairSchema(resolvedOgImage);
+    clearSchemas();
 
-    // Remove static SSR schema tags and previous client schema tags before writing updated schema on SPA route change
-    document
-      .querySelectorAll('script[id^="server-schema-"], script[id^="json-ld-schema"]')
-      .forEach((el) => el.remove());
+    if (!shouldOmitCanonical) {
+      const finalSchema = schema || buildAutoRepairSchema(resolvedOgImage);
+      const schemaList = Array.isArray(finalSchema) ? finalSchema : [finalSchema];
 
-    const finalSchema = schema || defaultSchema;
-    const schemaList = Array.isArray(finalSchema) ? finalSchema : [finalSchema];
-
-    schemaList.forEach((schemaItem, idx) => {
-      const scriptTag = document.createElement('script');
-      scriptTag.id = schemaList.length === 1 ? 'json-ld-schema' : `json-ld-schema-${idx}`;
-      scriptTag.type = 'application/ld+json';
-      scriptTag.text = JSON.stringify(schemaItem);
-      document.head.appendChild(scriptTag);
-    });
-  }, [title, description, keywords, canonicalUrl, path, ogImage, robots, schema]);
+      schemaList.forEach((schemaItem, idx) => {
+        const scriptTag = document.createElement('script');
+        scriptTag.id = schemaList.length === 1 ? 'json-ld-schema' : `json-ld-schema-${idx}`;
+        scriptTag.type = 'application/ld+json';
+        scriptTag.text = JSON.stringify(schemaItem);
+        document.head.appendChild(scriptTag);
+      });
+    }
+  }, [title, description, canonicalUrl, path, ogImage, ogImageWidth, ogImageHeight, ogImageAlt, robots, noCanonical, schema]);
 
   return null;
 };

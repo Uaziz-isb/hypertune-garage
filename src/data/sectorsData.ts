@@ -79,7 +79,7 @@ export const sectorsData: SectorItem[] = [
     landmarks: ['G-8 Markaz', 'G-9 Karachi Company', 'G-10 Markaz', 'G-11 Markaz', 'I-8 Markaz'],
     seo: {
       title: 'Auto Repair & Maintenance for Sectors G-8, G-9, G-10, G-11 Islamabad | HyperTune',
-      description: 'Comprehensive car repair, periodic synthetic oil service, brake overhaul & hybrid battery diagnostics for Sectors G-8, G-9, G-10, G-11 & I-8 Islamabad.',
+      description: 'Comprehensive car repair, periodic synthetic oil service, brake overhaul & general OBD diagnostics for Sectors G-8, G-9, G-10, G-11 & I-8 Islamabad.',
       keywords: [
         'car mechanic g8 markaz islamabad',
         'car repair g9 islamabad',

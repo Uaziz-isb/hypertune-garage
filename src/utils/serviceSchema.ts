@@ -1,4 +1,5 @@
-import { normalizeCanonicalUrl, toAbsoluteImageUrl } from './canonical';
+import { toAbsoluteImageUrl } from './canonical';
+import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from './breadcrumbs';
 
 export interface ServiceSchemaInput {
   slug: string;
@@ -125,34 +126,15 @@ export function buildServiceDetailSchemas(
 ): object[] {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const serviceImage = toAbsoluteImageUrl(service.image, cleanBase);
-  const canonicalUrl = normalizeCanonicalUrl(`/services/${service.slug}/`, cleanBase);
+  const breadcrumbSchema = buildBreadcrumbListSchema(
+    buildDetailBreadcrumbs('services', service.title, service.slug),
+    cleanBase,
+    true
+  );
 
   return [
     buildAutoRepairSchema(serviceImage, cleanBase),
     buildServiceSchema({ ...service, image: serviceImage }, cleanBase),
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: normalizeCanonicalUrl('/', cleanBase),
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Services',
-          item: normalizeCanonicalUrl('/services/', cleanBase),
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: service.title,
-          item: canonicalUrl,
-        },
-      ],
-    },
+    ...(breadcrumbSchema ? [breadcrumbSchema] : []),
   ];
 }

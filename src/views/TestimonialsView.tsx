@@ -1,5 +1,7 @@
 import React from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
 import { Star, ShieldCheck, CheckCircle2, MessageCircle, Phone, ArrowRight, ExternalLink } from 'lucide-react';
 
@@ -13,6 +15,9 @@ export const TestimonialsView: React.FC<TestimonialsViewProps> = ({ onNavigate, 
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">
       {/* Header Banner */}
       <section className="bg-[#05080e] border-b border-slate-800 py-14 sm:py-16 px-4 relative overflow-hidden">
+        <div className="max-w-7xl mx-auto relative z-10 mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/testimonials/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center relative z-10">
           <div className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/30 px-3.5 py-1.5 rounded-full">
             <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />

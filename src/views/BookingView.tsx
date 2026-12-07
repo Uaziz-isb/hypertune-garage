@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { servicesData } from '../data/servicesData';
+import { brandsData, getBrandDisplayName } from '../data/brandsData';
 import { locationsData } from '../data/locationsData';
 import {
   trackAppointmentStep,
@@ -234,15 +237,45 @@ export const BookingView: React.FC<BookingViewProps> = ({
     vehicle: string;
   } | null>(null);
 
-  // Set initial service if passed from props or URL
+  // Set initial service and/or brand make if passed from props or URL
   useEffect(() => {
-    if (initialServiceId) {
-      const match = servicesData.find(
-        (s) => s.id === initialServiceId || s.slug === initialServiceId
-      );
-      if (match && !selectedServices.includes(match.id)) {
-        setSelectedServices([match.id]);
+    const raw = (initialServiceId || '').trim();
+    let requestedBrandSlug = '';
+    let requestedServiceSlug = '';
+
+    if (raw.includes('|')) {
+      for (const part of raw.split('|')) {
+        if (part.startsWith('brand:')) requestedBrandSlug = part.slice('brand:'.length).trim();
+        else if (part.startsWith('service:')) requestedServiceSlug = part.slice('service:'.length).trim();
       }
+    } else if (raw.startsWith('brand:')) {
+      requestedBrandSlug = raw.slice('brand:'.length).trim();
+    } else if (raw) {
+      requestedServiceSlug = raw;
+    }
+
+    const serviceMatch = requestedServiceSlug
+      ? servicesData.find(
+          (s) => s.id === requestedServiceSlug || s.slug === requestedServiceSlug
+        )
+      : undefined;
+
+    const brandSlugCandidate = (requestedBrandSlug || (!serviceMatch ? requestedServiceSlug : '')).toLowerCase();
+    const brandMatch = brandSlugCandidate
+      ? brandsData.find((b) => b.slug === brandSlugCandidate || b.id === brandSlugCandidate)
+      : undefined;
+
+    if (brandMatch) {
+      const displayMake = getBrandDisplayName(brandMatch.name);
+      if (POPULAR_BRANDS.includes(displayMake)) {
+        setMake(displayMake);
+      }
+    }
+
+    if (serviceMatch) {
+      setSelectedServices((prev) => (prev.includes(serviceMatch.id) ? prev : [serviceMatch.id]));
+    } else if (brandMatch) {
+      setSelectedServices((prev) => (prev.length > 0 ? prev : ['inspection-diagnostics']));
     } else if (selectedServices.length === 0) {
       setSelectedServices(['engine-services']);
     }
@@ -457,29 +490,14 @@ export const BookingView: React.FC<BookingViewProps> = ({
   ) : null;
 
   return (
-    <div className="pt-24 pb-20 space-y-12">
+    <div className="pt-28 sm:pt-32 md:pt-36 pb-20 space-y-12">
       {/* Top Breadcrumb & Page Header */}
       <section className="bg-gradient-to-b from-[#0a111c] to-[#070b12] border-b border-cyan-500/20 py-10 px-4">
         <div className="max-w-7xl mx-auto space-y-4">
-          <nav className="flex items-center gap-2 text-xs text-slate-400">
-            <button
-              onClick={() => onNavigate('home')}
-              className="hover:text-cyan-400 transition-colors"
-            >
-              Home
-            </button>
-            <span>/</span>
-            <button
-              onClick={() => onNavigate('services')}
-              className="hover:text-cyan-400 transition-colors"
-            >
-              Services
-            </button>
-            <span>/</span>
-            <span className="text-cyan-400 font-semibold">
-              Book Service Appointment
-            </span>
-          </nav>
+          <Breadcrumb
+            items={getCoreBreadcrumbs('/book-appointment/')}
+            onNavigate={onNavigate}
+          />
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
@@ -791,7 +809,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                       rows={3}
                       value={symptoms}
                       onChange={(e) => setSymptoms(e.target.value)}
-                      placeholder="Describe any unusual noises, dashboard warning lights, vibration under braking, or custom tuning requests..."
+                      placeholder="Describe any unusual noises, dashboard warning lights, vibration under braking, or specific maintenance requests..."
                       className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none resize-none"
                     />
                   </div>

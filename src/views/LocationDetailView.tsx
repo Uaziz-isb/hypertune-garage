@@ -3,6 +3,9 @@ import { PageId } from '../types';
 import { locationsData } from '../data/locationsData';
 import { toAbsoluteImageUrl } from '../utils/canonical';
 import { SEOHead } from '../components/SEOHead';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
+import { NotFoundView } from './NotFoundView';
 import { ArrowLeft, MapPin, Phone, Clock, Navigation, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
 
@@ -13,7 +16,10 @@ interface LocationDetailProps {
 }
 
 export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavigate, onOpenBooking }) => {
-  const loc = locationsData.find((l) => l.slug === slug) || locationsData[0];
+  const loc = slug ? locationsData.find((l) => l.slug === slug || l.id === slug) : undefined;
+  if (!loc) {
+    return <NotFoundView onNavigate={onNavigate} />;
+  }
   const locUrl = `https://hypertunegarage.pk/locations/${loc.slug}/`;
   const locTitle = loc.seo?.title || `${loc.branchName} | HyperTune Garage`;
   const locDesc =
@@ -66,18 +72,12 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
         },
       };
 
+  const locationBreadcrumbs = buildDetailBreadcrumbs('locations', loc.branchName, loc.slug);
   const locationSchema = {
     '@context': 'https://schema.org',
     '@graph': [
       primaryEntity,
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hypertunegarage.pk/' },
-          { '@type': 'ListItem', position: 2, name: 'Locations', item: 'https://hypertunegarage.pk/locations/' },
-          { '@type': 'ListItem', position: 3, name: loc.branchName, item: locUrl },
-        ],
-      },
+      buildBreadcrumbListSchema(locationBreadcrumbs, 'https://hypertunegarage.pk', false)!,
     ],
   };
 
@@ -89,16 +89,21 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
         canonicalUrl={locUrl}
         path={`/locations/${loc.slug}/`}
         ogImage={loc.image}
+        ogImageAlt={`${loc.branchName} workshop bay`}
         schema={locationSchema}
       />
       <div className="max-w-7xl mx-auto px-4">
-        <button
-          onClick={() => onNavigate('locations')}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 hover:text-white font-bold text-xs"
-        >
-          <ArrowLeft className="w-4 h-4 text-cyan-400" />
-          <span>Back to Locations</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-800">
+          <Breadcrumb items={locationBreadcrumbs} onNavigate={onNavigate} />
+
+          <button
+            onClick={() => onNavigate('locations')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 hover:text-white font-bold text-xs"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-400" />
+            <span>Back to Locations</span>
+          </button>
+        </div>
       </div>
 
       <section className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10">

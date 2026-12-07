@@ -3,12 +3,20 @@ import path from 'path';
 import { servicesDataSSR, brandsDataSSR, locationsDataSSR, blogDataSSR, findServiceSSR } from '../data/ssrData';
 import { servicesData } from '../data/servicesData';
 import { brandsData, getBrandDisplayName } from '../data/brandsData';
+import { locationsData } from '../data/locationsData';
 import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
 import { googleBusinessData } from '../data/reviewsData';
 import { faqData } from '../data/faqData';
 import { getRouteMetadata } from '../data/metadataRegistry';
 import { normalizeCanonicalUrl, toIsoDate, toAbsoluteImageUrl } from './canonical';
+import { DEFAULT_OG_IMAGE_ALT, resolveOgImageMetadata } from './ogImageMeta';
 import { buildAutoRepairSchema, buildServiceSchema } from './serviceSchema';
+import {
+  BreadcrumbItem,
+  getCoreBreadcrumbs,
+  buildDetailBreadcrumbs,
+  buildBreadcrumbListSchema,
+} from './breadcrumbs';
 
 export { normalizeCanonicalUrl };
 
@@ -18,6 +26,9 @@ export interface RouteMetaInfo {
   keywords: string;
   canonicalUrl: string;
   ogImage: string;
+  ogImageWidth: number;
+  ogImageHeight: number;
+  ogImageAlt: string;
   schemas: object[];
   isNotFound?: boolean;
 }
@@ -35,31 +46,50 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
+function renderSSRBreadcrumbHtml(items: BreadcrumbItem[]): string {
+  if (!items || items.length <= 1) return '';
+  return `
+        <nav aria-label="Breadcrumb" style="font-size:12px;color:#94a3b8;margin-bottom:16px;text-align:left;">
+          <ol style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;margin:0;padding:0;">
+            ${items
+              .map((item, idx) => {
+                const isLast = idx === items.length - 1;
+                const entry = isLast
+                  ? `<li><span aria-current="page" style="color:#22d3ee;font-weight:600;">${escapeHtml(item.label)}</span></li>`
+                  : `<li><a href="${escapeHtml(item.path)}" style="color:#94a3b8;text-decoration:none;font-weight:600;">${escapeHtml(item.label)}</a></li>`;
+                const sep = isLast ? '' : `<li aria-hidden="true" style="color:#475569;">&gt;</li>`;
+                return entry + sep;
+              })
+              .join('')}
+          </ol>
+        </nav>`;
+}
+
 export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): RouteMetaInfo {
   const canonicalUrl = normalizeCanonicalUrl(rawPath, baseUrl);
   let ogImage = `${baseUrl.replace(/\/+$/, '')}/images/hypertune_logo.webp`;
+  let ogImageAlt = DEFAULT_OG_IMAGE_ALT;
 
-  const routePath = (rawPath.split('?')[0].split('#')[0] || '/').replace(/^\/+|\/+$/g, '');
+  const collapsedPath = (rawPath.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/');
+  const routePath = collapsedPath.replace(/^\/+|\/+$/g, '');
   const pathParts = routePath ? routePath.split('/') : [];
   const root = pathParts[0] || '';
   const sub = pathParts[1] || '';
+  const hasExtraSegments = pathParts.length > 2;
+  const isDetailRoot = root === 'services' || root === 'brands' || root === 'locations' || root === 'blog';
 
   let title = 'HyperTune Garage - Independent Automotive Workshop in Islamabad';
-  let description = 'HyperTune Garage is an independent automotive workshop in Islamabad serving Islamabad and Rawalpindi. Engine overhauls, hybrid repairs, diagnostics, and PPF.';
-  let keywords = 'car workshop islamabad, auto repair rawalpindi, toyota repair islamabad, honda service rawalpindi, suzuki garage, haval specialist, byd ev service, hybrid battery repair, engine overhaul islamabad';
+  let description = 'HyperTune Garage is an independent automotive workshop in Islamabad serving Islamabad and Rawalpindi. Engine overhauls, maintenance, diagnostics, and PPF.';
+  let keywords = 'car workshop islamabad, auto repair rawalpindi, toyota repair islamabad, honda service rawalpindi, suzuki garage, haval specialist, byd ev service, car diagnostics, engine overhaul islamabad';
   const schemas: object[] = [BASE_BUSINESS_SCHEMA(ogImage)];
   let isNotFound = false;
+  let resolvedBreadcrumbs: BreadcrumbItem[] = [];
 
-  const breadcrumbItems: any[] = [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Home',
-      item: normalizeCanonicalUrl('/', baseUrl),
-    },
-  ];
-
-  if (!root) {
+  if (hasExtraSegments || (sub && !isDetailRoot)) {
+    isNotFound = true;
+    title = '404 - Page Not Found | HyperTune Garage Islamabad';
+    description = 'The requested page could not be found. Explore HyperTune Garage automotive services, brand specialists, and workshop locations in Islamabad & Rawalpindi.';
+  } else if (!root) {
     // Root Home Page
     schemas.push({
       '@context': 'https://schema.org',
@@ -100,6 +130,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
         };
         const serviceImage = toAbsoluteImageUrl(SERVICE_IMAGE_MAP[service.slug] || ogImage, baseUrl);
         ogImage = serviceImage;
+        ogImageAlt = `${service.title} service at HyperTune Garage Islamabad`;
         schemas[0] = BASE_BUSINESS_SCHEMA(serviceImage, baseUrl);
         title = `${service.title} in Islamabad & Rawalpindi | HyperTune Garage`;
         description = service.seo?.metaDescription || (service.shortDesc.length > 155 ? service.shortDesc.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : service.shortDesc);
@@ -117,18 +148,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
             baseUrl
           )
         );
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Services',
-          item: normalizeCanonicalUrl('/services/', baseUrl),
-        });
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 3,
-          name: service.title,
-          item: canonicalUrl,
-        });
+        resolvedBreadcrumbs = buildDetailBreadcrumbs('services', service.title, service.slug);
       } else {
         isNotFound = true;
         title = '404 - Service Not Found | HyperTune Garage Islamabad';
@@ -138,35 +158,24 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
       title = 'Automotive Services & Maintenance Packages | HyperTune Garage';
       description = 'Complete automotive services catalog including PPF, ceramic detailing, engine overhaul, suspension, transmission, AC repair, and computerized wheel alignment.';
       keywords = 'car services islamabad, ppf coating rawalpindi, engine repair, transmission service';
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Services',
-        item: canonicalUrl,
-      });
+      resolvedBreadcrumbs = getCoreBreadcrumbs('/services/');
     }
   } else if (root === 'brands') {
     if (sub) {
       const brand = brandsDataSSR.find((b) => b.slug === sub);
       if (brand) {
+        const clientBrand = brandsData.find((b) => b.slug === brand.slug);
+        if (clientBrand?.heroImage) {
+          ogImage = toAbsoluteImageUrl(clientBrand.heroImage, baseUrl);
+          ogImageAlt = `${brand.name} at HyperTune Garage Islamabad`;
+        }
         title = `${brand.name} | HyperTune Garage`;
         const cleanTagline = brand.tagline.replace(/\.+$/, '').trim();
         description = cleanTagline.length <= 110
           ? `${cleanTagline} at HyperTune Garage Islamabad.`
           : (cleanTagline.length > 155 ? cleanTagline.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : cleanTagline);
         keywords = `${brand.name.toLowerCase()}, ${brand.diagnosticSoftware}, car specialist islamabad`;
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Brand Specialists',
-          item: normalizeCanonicalUrl('/brands/', baseUrl),
-        });
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 3,
-          name: brand.name,
-          item: canonicalUrl,
-        });
+        resolvedBreadcrumbs = buildDetailBreadcrumbs('brands', brand.name, brand.slug);
       } else {
         isNotFound = true;
         title = '404 - Brand Specialist Not Found | HyperTune Garage';
@@ -176,17 +185,17 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
       title = 'Vehicle Brand Specialists in Islamabad & Rawalpindi | HyperTune Garage';
       description = 'Independent multi-brand repair for Japanese, German, European & American brands including Toyota, Honda, BMW, Mercedes, Porsche, Haval & BYD in Islamabad.';
       keywords = 'toyota repair islamabad, honda specialist rawalpindi, suzuki maintenance, hyundai tucson repair, kia sportage service, changan workshop, haval specialist, byd ev service, lexus hybrid repair, land rover workshop islamabad';
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Brand Specialists',
-        item: canonicalUrl,
-      });
+      resolvedBreadcrumbs = getCoreBreadcrumbs('/brands/');
     }
   } else if (root === 'locations') {
     if (sub) {
       const location = locationsDataSSR.find((l) => l.slug === sub);
       if (location) {
+        const clientLocation = locationsData.find((l) => l.slug === location.slug);
+        if (clientLocation?.image) {
+          ogImage = toAbsoluteImageUrl(clientLocation.image, baseUrl);
+          ogImageAlt = `${location.branchName} workshop bay`;
+        }
         title = `${location.branchName} | HyperTune Garage`;
         description = `${location.branchName} - ${location.address || 'Islamabad & Rawalpindi'}`;
         keywords = `${location.branchName.toLowerCase()}, workshop islamabad, auto repair police foundation`;
@@ -214,18 +223,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
           };
         }
 
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Locations',
-          item: normalizeCanonicalUrl('/locations/', baseUrl),
-        });
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 3,
-          name: location.branchName,
-          item: canonicalUrl,
-        });
+        resolvedBreadcrumbs = buildDetailBreadcrumbs('locations', location.branchName, location.slug);
       } else {
         isNotFound = true;
         title = '404 - Location Not Found | HyperTune Garage';
@@ -235,12 +233,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
       title = 'Workshop Locations in Islamabad & Rawalpindi | HyperTune Garage';
       description = 'Discover HyperTune Garage Flagship Hub in O-9 Block E Police Foundation, Islamabad, and our upcoming Rawalpindi Hub.';
       keywords = 'workshop locations islamabad, rawalpindi car garage, police foundation sector o9';
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Locations',
-        item: canonicalUrl,
-      });
+      resolvedBreadcrumbs = getCoreBreadcrumbs('/locations/');
     }
   } else if (root === 'blog') {
     if (sub) {
@@ -249,22 +242,12 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
         title = `${post.title} | HyperTune Garage`;
         description = post.excerpt.length > 155 ? post.excerpt.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : post.excerpt;
         keywords = post.tags.join(', ');
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Technical Blog',
-          item: normalizeCanonicalUrl('/blog/', baseUrl),
-        });
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: 3,
-          name: post.title,
-          item: canonicalUrl,
-        });
+        resolvedBreadcrumbs = buildDetailBreadcrumbs('blog', post.title, post.slug);
 
         const isoDate = toIsoDate(post.publishedDate);
         const postImage = toAbsoluteImageUrl(post.featuredImage || ogImage, baseUrl);
         ogImage = postImage;
+        ogImageAlt = post.title;
 
         schemas.push({
           '@context': 'https://schema.org',
@@ -302,43 +285,23 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     } else {
       title = 'Automotive Repair & Car Care Guides | HyperTune Garage';
       description = 'Read technical car care guides, diagnostic advice, maintenance tips, PPF comparisons and vehicle repair insights from HyperTune Garage in Islamabad.';
-      keywords = 'car repair blog, hybrid battery repair guide, audi dsg repair, ppf guide pakistan, automotive maintenance islamabad';
-      breadcrumbItems.push({
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Technical Blog',
-        item: canonicalUrl,
-      });
+      keywords = 'car repair blog, p0a80 fault code guide, audi dsg repair, ppf guide pakistan, automotive maintenance islamabad';
+      resolvedBreadcrumbs = getCoreBreadcrumbs('/blog/');
     }
-  } else if (root === 'about' || root === 'about-us') {
+  } else if (root === 'about') {
     title = 'About HyperTune Garage | Multi-Brand Auto Repair & PPF Studio';
     description = 'Learn about HyperTune Garage, experienced automotive technicians, our indoor PPF studio bay, and multi-system diagnostic tools in Islamabad.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'About Us',
-      item: canonicalUrl,
-    });
-  } else if (root === 'testimonials' || root === 'reviews') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/about/');
+  } else if (root === 'testimonials') {
     title = 'Customer Testimonials | HyperTune Garage';
     description = 'Read selected customer testimonials and workshop feedback for HyperTune Garage in Islamabad & Rawalpindi.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Customer Testimonials',
-      item: canonicalUrl,
-    });
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/testimonials/');
     // Retain canonical BASE_BUSINESS_SCHEMA with @id and logo
     schemas[0] = BASE_BUSINESS_SCHEMA(ogImage);
-  } else if (root === 'faq' || root === 'faqs') {
+  } else if (root === 'faq') {
     title = 'Frequently Asked Questions (FAQ) | HyperTune Garage';
     description = 'Find answers about PPF lifespan, ceramic coating benefits, engine overhaul warranties, repair pricing, and booking appointments in Pakistan.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'FAQ',
-      item: canonicalUrl,
-    });
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/faq/');
     schemas.push({
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -360,70 +323,35 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
         telephone: '+923330177717',
       },
     });
-  } else if (root === 'contact' || root === 'contact-us') {
+  } else if (root === 'contact') {
     title = 'Contact Us & Book Service | HyperTune Garage Islamabad';
     description = 'Get in touch with HyperTune Garage. Call +92 333 0177717, chat on WhatsApp, or send an inquiry for vehicle repairs and PPF quotes.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Contact',
-      item: canonicalUrl,
-    });
-  } else if (root === 'book-appointment' || root === 'booking') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/contact/');
+  } else if (root === 'book-appointment') {
     title = 'Book Service Appointment Online | HyperTune Garage';
     description = 'Schedule your car diagnostic scan, PPF installation, ceramic detailing, or periodic maintenance online with instant WhatsApp confirmation.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Book Appointment',
-      item: canonicalUrl,
-    });
-  } else if (root === 'privacy-policy' || root === 'privacy') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/book-appointment/');
+  } else if (root === 'privacy-policy') {
     title = 'Privacy Policy | HyperTune Garage Islamabad';
     description = 'HyperTune Garage privacy policy outlining customer data security, repair guarantees, and privacy protocols.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Privacy Policy',
-      item: canonicalUrl,
-    });
-  } else if (root === 'terms-conditions' || root === 'terms') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/privacy-policy/');
+  } else if (root === 'terms-conditions') {
     title = 'Terms & Conditions | HyperTune Garage Islamabad';
     description = 'Terms of service, repair warranty coverage guidelines, and workshop service policies for HyperTune Garage Islamabad.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Terms & Conditions',
-      item: canonicalUrl,
-    });
-  } else if (root === 'warranty-specs' || root === 'warranty') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/terms-conditions/');
+  } else if (root === 'warranty-specs') {
     title = 'Warranty & Service Terms | HyperTune Garage';
     description = 'Review HyperTune Garage warranty coverage, service terms and protection details for automotive repairs, maintenance and selected vehicle services.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Warranty Specs',
-      item: canonicalUrl,
-    });
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/warranty-specs/');
   } else if (root === 'gallery') {
     title = 'Workshop Gallery & Work Portfolio | HyperTune Garage';
     description = 'Browse high-resolution before & after photos of PPF installations, ceramic coating finishes, engine rebuilds, and luxury repairs.';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Gallery',
-      item: canonicalUrl,
-    });
-  } else if (root === 'sitemap' || root === 'site-map') {
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/gallery/');
+  } else if (root === 'sitemap') {
     title = 'HTML Sitemap & Complete Site Index | HyperTune Garage';
     description = `Explore the complete directory of HyperTune Garage pages, specialized services, ${brandsDataSSR.length} vehicle brand specialist hubs, workshop locations, and technical blog guides.`;
     keywords = 'hypertune garage sitemap, car workshop site index islamabad, automotive services directory';
-    breadcrumbItems.push({
-      '@type': 'ListItem',
-      position: 2,
-      name: 'HTML Sitemap',
-      item: canonicalUrl,
-    });
+    resolvedBreadcrumbs = getCoreBreadcrumbs('/sitemap/');
   } else {
     isNotFound = true;
     title = '404 - Page Not Found | HyperTune Garage Islamabad';
@@ -439,12 +367,13 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
   if (isNotFound) {
     schemas.length = 0;
   } else {
-    schemas.push({
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: breadcrumbItems,
-    });
+    const breadcrumbSchema = buildBreadcrumbListSchema(resolvedBreadcrumbs, baseUrl, true);
+    if (breadcrumbSchema) {
+      schemas.push(breadcrumbSchema);
+    }
   }
+
+  const resolvedOg = resolveOgImageMetadata(ogImage, ogImageAlt);
 
   return {
     title,
@@ -452,16 +381,22 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     keywords,
     canonicalUrl,
     ogImage,
+    ogImageWidth: resolvedOg.width,
+    ogImageHeight: resolvedOg.height,
+    ogImageAlt: resolvedOg.alt,
     schemas,
     isNotFound,
   };
 }
 
 export function renderSSRBody(rawPath: string, _baseUrl: string): string {
-  const routePath = (rawPath.split('?')[0].split('#')[0] || '/').replace(/^\/+|\/+$/g, '');
+  const collapsedPath = (rawPath.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/');
+  const routePath = collapsedPath.replace(/^\/+|\/+$/g, '');
   const pathParts = routePath ? routePath.split('/') : [];
   const root = pathParts[0] || '';
   const sub = pathParts[1] || '';
+  const hasExtraSegments = pathParts.length > 2;
+  const isDetailRoot = root === 'services' || root === 'brands' || root === 'locations' || root === 'blog';
 
   const headerHtml = `
   <header class="w-full">
@@ -599,7 +534,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <div class="pt-3 border-t border-slate-800 space-y-1">
             <a href="/locations/rawalpindi-workshop/" class="font-bold text-white hover:text-cyan-400 block">Rawalpindi Hub (Coming Soon)</a>
             <p class="text-amber-200/80 leading-relaxed text-[11px] text-justify">
-              Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub with workshop support confirmed on booking.
+              Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub. Transport assistance may be requested and is confirmed based on availability, timing and applicable arrangements.
             </p>
           </div>
         </div>
@@ -624,7 +559,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
   let mainContentHtml = '';
 
-  if (root === 'services' && sub) {
+  if (hasExtraSegments || (sub && !isDetailRoot)) {
+    // Reject unexpected extra segments so body matches 404 status
+    mainContentHtml = '';
+  } else if (root === 'services' && sub) {
     const service = findServiceSSR(sub);
     if (service) {
       const verifiedRepairWarrantySlugs = new Set([
@@ -644,11 +582,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
       mainContentHtml = `
       <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
-        <nav style="font-size:12px;color:#64748b;margin-bottom:16px;">
-          <a href="/" style="color:#06b6d4;text-decoration:none;">Home</a> &gt;
-          <a href="/services/" style="color:#06b6d4;text-decoration:none;">Services</a> &gt;
-          <span style="color:#cbd5e1;">${escapeHtml(service.title)}</span>
-        </nav>
+        ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('services', service.title, service.slug))}
         
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
           ${escapeHtml(service.category.toUpperCase())}
@@ -794,11 +728,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     if (brand) {
       mainContentHtml = `
       <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
-        <nav style="font-size:12px;color:#64748b;margin-bottom:16px;">
-          <a href="/" style="color:#06b6d4;text-decoration:none;">Home</a> &gt;
-          <a href="/brands/" style="color:#06b6d4;text-decoration:none;">Brand Specialists</a> &gt;
-          <span style="color:#cbd5e1;">${escapeHtml(brand.name)}</span>
-        </nav>
+        ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('brands', brand.name, brand.slug))}
 
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
           ${escapeHtml(brand.logoBadge)}
@@ -864,11 +794,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     if (location) {
       mainContentHtml = `
       <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
-        <nav style="font-size:12px;color:#64748b;margin-bottom:16px;">
-          <a href="/" style="color:#06b6d4;text-decoration:none;">Home</a> &gt;
-          <a href="/locations/" style="color:#06b6d4;text-decoration:none;">Locations</a> &gt;
-          <span style="color:#cbd5e1;">${escapeHtml(location.branchName)}</span>
-        </nav>
+        ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('locations', location.branchName, location.slug))}
 
         <h1 style="font-size:36px;font-weight:900;color:#ffffff;line-height:1.2;margin-bottom:16px;">
           ${escapeHtml(location.branchName)}
@@ -920,11 +846,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
       mainContentHtml = `
       <main id="blog-post-content" style="max-width:900px;margin:32px auto;padding:0 16px;">
-        <nav style="font-size:12px;color:#64748b;margin-bottom:16px;">
-          <a href="/" style="color:#06b6d4;text-decoration:none;">Home</a> &gt;
-          <a href="/blog/" style="color:#06b6d4;text-decoration:none;">Technical Blog</a> &gt;
-          <span style="color:#cbd5e1;">${escapeHtml(post.title)}</span>
-        </nav>
+        ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('blog', post.title, post.slug))}
 
         <h1 style="font-size:32px;font-weight:900;color:#ffffff;line-height:1.2;margin-bottom:12px;">
           ${escapeHtml(post.title)}
@@ -944,15 +866,16 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </div>
 
         <div style="background:#070c14;border:1px solid #06b6d4;border-radius:16px;padding:24px;text-align:center;">
-          <h3 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:8px;">${post.category.includes('PPF') || post.category.includes('Paint') ? 'Need Expert Paint Protection Advice?' : 'Need Expert Diagnostic Help?'}</h3>
-          <p style="font-size:14px;color:#94a3b8;margin-bottom:16px;">${post.category.includes('PPF') || post.category.includes('Paint') ? 'Schedule an in-person paint inspection and thickness check at HyperTune Garage Islamabad.' : 'Schedule a live scanner evaluation at HyperTune Garage Islamabad.'}</p>
-          <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">${post.category.includes('PPF') || post.category.includes('Paint') ? 'Book Paint Protection Consultation' : 'Book Diagnostic Scan'}</a>
+          <h3 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:8px;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'Need General OBD Fault-Code Scanning or Routine Maintenance?' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Need Expert Paint Protection Advice?' : 'Need Expert Diagnostic Help?')}</h3>
+          <p style="font-size:14px;color:#94a3b8;margin-bottom:16px;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'HyperTune Garage provides general OBD fault-code scanning and routine mechanical care in Islamabad, and does not repair, rebuild, or rebalance hybrid battery packs. Consult a qualified hybrid-battery specialist for high-voltage pack work.' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Schedule an in-person paint inspection and thickness check at HyperTune Garage Islamabad.' : 'Schedule a live scanner evaluation at HyperTune Garage Islamabad.')}</p>
+          <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'Book General Vehicle Inspection' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Book Paint Protection Consultation' : 'Book Diagnostic Scan')}</a>
         </div>
       </main>`;
     }
   } else if (root === 'services') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/services/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
         Automotive Services &amp; Maintenance Packages
       </h1>
@@ -981,6 +904,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
   } else if (root === 'brands') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/brands/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
         Vehicle Brand Specialists in Islamabad &amp; Rawalpindi
       </h1>
@@ -1007,6 +931,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
   } else if (root === 'locations') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/locations/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
         HyperTune Garage Workshop Locations
       </h1>
@@ -1045,6 +970,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/blog/'))}
       <div style="text-align:center;margin-bottom:48px;">
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
           DIAGNOSTIC &amp; MAINTENANCE KNOWLEDGE HUB
@@ -1053,7 +979,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           Technical Blog | HyperTune Garage — Car Care Guides
         </h1>
         <p style="font-size:16px;color:#94a3b8;max-width:800px;margin:0 auto;line-height:1.6;">
-          Technical automotive guides, OBD2 fault code analysis, hybrid battery restoration protocols, and climate maintenance for drivers across Islamabad and Rawalpindi.
+          Technical automotive guides, OBD2 fault-code analysis, hybrid warning explainers, and climate maintenance for drivers across Islamabad and Rawalpindi.
         </p>
       </div>
 
@@ -1120,7 +1046,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
             Blogs &amp; Articles
           </h2>
           <p style="font-size:14px;color:#94a3b8;max-width:800px;margin:0;line-height:1.6;">
-            Explore diagnostic breakdowns, German vehicle troubleshooting, hybrid high-voltage rebalancing, and pre-purchase inspection checklists.
+            Explore diagnostic breakdowns, German vehicle troubleshooting, hybrid fault-code guides, and pre-purchase inspection checklists.
           </p>
         </div>
 
@@ -1155,6 +1081,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
   } else if (root === 'about' || root === 'about-us') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${root === 'about' ? renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/about/')) : ''}
       <section style="margin-bottom:40px;">
         <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
           About HyperTune Garage
@@ -1189,7 +1116,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:20px;">
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">1. Automotive Diagnostics and Inspection</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Full-system ECU scans and structured pre-purchase inspections with paint thickness checks and mechanical condition checks.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Multi-system OBD fault-code scans and structured pre-purchase inspections with paint thickness checks and mechanical condition checks.</p>
             <a href="/services/inspection-diagnostics/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Diagnostics &amp; Inspections</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
@@ -1199,7 +1126,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">3. Transmission and Drivetrain Services</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Automatic, CVT, manual, and dual-clutch (DCT/DSG) diagnostics, transmission fluid exchanges, solenoid rebuilds, and clutch adaptation.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Automatic, CVT, manual, and dual-clutch (DCT/DSG) diagnostics, transmission fluid exchanges, valve body repairs, supported transmission adaptation checks, and 4x4 differentials.</p>
             <a href="/services/transmission-drivetrain/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Transmission Services</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
@@ -1209,12 +1136,12 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">5. Brake, Suspension and Steering Services</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Ceramic brake pads, rotor resurfacing, shock and air-suspension repair, steering rack service, and computerized wheel alignment.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Brake pad and disc inspection and replacement, shock and air-suspension repair, steering rack service, and computerized wheel alignment.</p>
             <a href="/services/brake-suspension-steering/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Brake &amp; Suspension Care</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">6. Automotive AC and Electrical Diagnostics</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">AC servicing, refrigerant pressure leak testing, compressor rebuilds, battery drain tracing, electrical testing, and ECU coding.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">AC servicing, refrigerant pressure leak testing, compressor servicing and replacement, battery drain tracing, electrical circuit testing, and module fault diagnostics.</p>
             <a href="/services/car-ac-repair/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore AC &amp; Electrical Services</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
@@ -1229,12 +1156,12 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">9. Vinyl Wrapping and Vehicle Protection</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Reversible cast vinyl color-change wraps in matte, satin, gloss, and carbon finishes with edge tucking and post-heat curing.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Reversible cast vinyl color-change wraps in matte, satin, gloss, and metallic finishes with trim disassembly, edge tucking, and post-heat curing.</p>
             <a href="/services/vehicle-wrap/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Vinyl Wrapping</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">10. Body Repair, Paint and Restoration</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Exterior dent repair, collision bodywork, panel preparation, paint matching, refinishing, and custom body kit fitment.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Exterior dent repair, collision bodywork, panel preparation, paint matching, refinishing, and appearance-focused body kit fitment.</p>
             <a href="/services/body-repair-paint/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Body Repair &amp; Paint</a>
           </div>
         </div>
@@ -1314,9 +1241,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </div>
       </section>
     </main>`;
-  } else if (root === 'contact' || root === 'contact-us') {
+  } else if (root === 'contact') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/contact/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
         Contact HyperTune Garage
       </h1>
@@ -1344,6 +1272,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
   } else if (root === 'gallery') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/gallery/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
         HyperTune Garage Workshop Gallery
       </h1>
@@ -1356,9 +1285,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <a href="https://www.instagram.com/hyper.tunegarage" target="_blank" rel="noopener noreferrer" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">View Instagram Gallery</a>
       </div>
     </main>`;
-  } else if (root === 'testimonials' || root === 'reviews') {
+  } else if (root === 'testimonials') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/testimonials/'))}
       <div style="text-align:center;margin-bottom:32px;">
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
           SELECTED CUSTOMER FEEDBACK
@@ -1395,9 +1325,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:14px 28px;border-radius:10px;font-weight:800;text-decoration:none;font-size:14px;display:inline-block;">Book Service Appointment</a>
       </div>
     </main>`;
-  } else if (root === 'faq' || root === 'faqs') {
+  } else if (root === 'faq') {
     mainContentHtml = `
     <main style="max-width:1000px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/faq/'))}
       <div style="text-align:center;margin-bottom:40px;">
         <span style="color:#06b6d4;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;display:inline-block;margin-bottom:8px;">
           Authoritative Technical Knowledge Base
@@ -1430,6 +1361,11 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
                 <ul style="margin:0;padding-left:18px;color:#cbd5e1;font-size:12px;line-height:1.6;">
                   ${f.keyHighlights.map((h) => `<li style="margin-bottom:4px;">${escapeHtml(h)}</li>`).join('')}
                 </ul>
+              </div>
+            ` : ''}
+            ${f.details && f.details.length > 0 ? `
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+                ${f.details.map((d) => `<div style="background:#0f172a;border:1px solid rgba(30,41,59,0.8);border-radius:10px;padding:12px;"><p style="font-size:12px;color:#cbd5e1;line-height:1.6;margin:0;">${escapeHtml(d)}</p></div>`).join('')}
               </div>
             ` : ''}
             ${f.comprehensiveOverview ? `
@@ -1471,9 +1407,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <a href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20have%20a%20technical%20question" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;font-size:14px;display:inline-block;">WhatsApp Workshop Team</a>
       </div>
     </main>`;
-  } else if (root === 'book-appointment' || root === 'booking') {
+  } else if (root === 'book-appointment') {
     mainContentHtml = `
     <main style="max-width:900px;margin:32px auto;padding:0 16px;text-align:center;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/book-appointment/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:12px;">
         Book Your Service Appointment
       </h1>
@@ -1488,9 +1425,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </a>
       </div>
     </main>`;
-  } else if (root === 'warranty-specs' || root === 'warranty') {
+  } else if (root === 'warranty-specs') {
     mainContentHtml = `
     <main style="max-width:1000px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/warranty-specs/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
         Warranty &amp; Service Terms
       </h1>
@@ -1506,9 +1444,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </ul>
       </div>
     </main>`;
-  } else if (root === 'privacy-policy' || root === 'privacy') {
+  } else if (root === 'privacy-policy') {
     mainContentHtml = `
     <main style="max-width:900px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/privacy-policy/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
         Privacy Policy
       </h1>
@@ -1516,9 +1455,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         HyperTune Garage respects your privacy. We collect customer vehicle information, diagnostic logs, and contact details solely to provide automotive repair services, warranty tracking, and service reminders. We do not sell or share customer data with third parties.
       </p>
     </main>`;
-  } else if (root === 'terms-conditions' || root === 'terms') {
+  } else if (root === 'terms-conditions') {
     mainContentHtml = `
     <main style="max-width:900px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/terms-conditions/'))}
       <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
         Terms &amp; Conditions
       </h1>
@@ -1526,9 +1466,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         All repair estimates, diagnostic assessments, and turnaround times provided by HyperTune Garage are subject to physical vehicle teardown and inspection. Warranty claims require presenting the original service invoice and adhering to scheduled post-service checkups.
       </p>
     </main>`;
-  } else if (root === 'sitemap' || root === 'site-map') {
+  } else if (root === 'sitemap') {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
+      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/sitemap/'))}
       <div style="text-align:center;margin-bottom:40px;">
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
           INDEX &amp; NAVIGATION DIRECTORY
@@ -1994,7 +1935,7 @@ export function injectSSRHtml(
   rawPath: string,
   baseUrl: string = 'https://hypertunegarage.pk'
 ): string {
-  const cleanPath = rawPath.split('?')[0].replace(/\/+$/, '') || '/';
+  const cleanPath = (rawPath.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
   const metaInfo = getRouteMetadataAndSchema(cleanPath, baseUrl);
   const ssrBodyHtml = renderSSRBody(cleanPath, baseUrl);
 
@@ -2020,6 +1961,15 @@ export function injectSSRHtml(
   updatedHtml = updatedHtml.replace(/<meta\s+name=["']keywords["'][^>]*>\s*/gi, '');
 
   const isNotFoundPage = Boolean(metaInfo.isNotFound || cleanPath === '/404' || cleanPath === '/404.html');
+
+  // Mark authoritative SSR status on <html> so SEOHead preserves SSR 200 and SSR 404 cleanly during hydration
+  updatedHtml = updatedHtml.replace(
+    /<html([^>]*)>/i,
+    (_m, attrs) => {
+      const cleanedAttrs = attrs.replace(/\sdata-ssr-status=["'][^"']*["']/gi, '');
+      return `<html${cleanedAttrs} data-ssr-status="${isNotFoundPage ? '404' : '200'}">`;
+    }
+  );
 
   // Robots & Canonical tags: If 404 / Not Found, inject noindex, follow and omit self-referencing canonical
   if (isNotFoundPage) {
@@ -2057,6 +2007,18 @@ export function injectSSRHtml(
   updatedHtml = updatedHtml.replace(
     /<meta\s+property=["']og:image["'][^>]*>/i,
     `<meta property="og:image" content="${metaInfo.ogImage}" />`
+  );
+  updatedHtml = updatedHtml.replace(
+    /<meta\s+property=["']og:image:width["'][^>]*>/i,
+    `<meta property="og:image:width" content="${metaInfo.ogImageWidth}" />`
+  );
+  updatedHtml = updatedHtml.replace(
+    /<meta\s+property=["']og:image:height["'][^>]*>/i,
+    `<meta property="og:image:height" content="${metaInfo.ogImageHeight}" />`
+  );
+  updatedHtml = updatedHtml.replace(
+    /<meta\s+property=["']og:image:alt["'][^>]*>/i,
+    `<meta property="og:image:alt" content="${escapeHtml(metaInfo.ogImageAlt)}" />`
   );
 
   // Replace Twitter Title & Desc & Image

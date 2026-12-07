@@ -9,7 +9,7 @@ import fs from "fs";
 import crypto from "crypto";
 import compression from "compression";
 import { getRouteMetadataAndSchema, renderSSRBody, injectSSRHtml } from "./src/utils/ssrRenderer";
-import { getSiteRoutes } from "./src/utils/routes";
+import { CANONICAL_SITEMAP_BASE_URL, generateSitemapXml } from "./src/utils/sitemapXml";
 import {
   isIndexNowConfigured,
   submitToIndexNow,
@@ -66,8 +66,12 @@ app.use((req, res, next) => {
   // 2. http://hypertunegarage.pk/     -> 301 -> https://hypertunegarage.pk/
   // 3. https://www.hypertunegarage.pk/ -> 301 -> https://hypertunegarage.pk/
   if ((isWww || isApex) && (isWww || isHttp)) {
-    const cleanUrl = req.originalUrl || "/";
-    return res.redirect(301, `https://hypertunegarage.pk${cleanUrl}`);
+    const rawOriginal = req.originalUrl || "/";
+    const redirectSuffix =
+      resolveServerRedirect(rawOriginal, "https://hypertunegarage.pk") ||
+      rawOriginal.replace(/\/{2,}/g, "/");
+    const safeSuffix = redirectSuffix.startsWith("/") ? redirectSuffix : `/${redirectSuffix}`;
+    return res.redirect(301, `https://hypertunegarage.pk${safeSuffix}`);
   }
   next();
 });
@@ -792,30 +796,15 @@ app.all("/api/indexnow", (_req, res) => {
 });
 
 // XML Sitemap Endpoint for Google Search Console & Webmasters
-app.get(["/sitemap.xml", "/sitemap.xml/"], (req, res) => {
-  const baseUrl = getCanonicalBaseUrl(req);
-  const today = new Date().toISOString().split("T")[0];
-  const routes = getSiteRoutes();
+app.get(["/sitemap.xml", "/sitemap.xml/"], (_req, res) => {
+  const distSitemapPath = path.resolve(process.cwd(), "dist", "sitemap.xml");
+  let xmlContent: string;
 
-  let xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-`;
-
-  routes.forEach((route) => {
-    const loc = route.path === "/" ? `${baseUrl}/` : `${baseUrl}${route.path}`;
-    xmlContent += `  <url>
-    <loc>${loc}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>${route.changefreq}</changefreq>
-    <priority>${route.priority}</priority>
-  </url>
-`;
-  });
-
-  xmlContent += `</urlset>`;
+  if (fs.existsSync(distSitemapPath)) {
+    xmlContent = fs.readFileSync(distSitemapPath, "utf-8");
+  } else {
+    xmlContent = generateSitemapXml(CANONICAL_SITEMAP_BASE_URL);
+  }
 
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=3600, must-revalidate");
@@ -969,6 +958,69 @@ Sitemap: https://hypertunegarage.pk/sitemap.xml
   res.status(200).send(robotsContent);
 });
 
+const LEGACY_REDIRECTS: Record<string, string> = {
+  "/booking": "/book-appointment/",
+  "/booking/": "/book-appointment/",
+  "/about-us": "/about/",
+  "/about-us/": "/about/",
+  "/reviews": "/testimonials/",
+  "/reviews/": "/testimonials/",
+  "/faqs": "/faq/",
+  "/faqs/": "/faq/",
+  "/contact-us": "/contact/",
+  "/contact-us/": "/contact/",
+  "/privacy": "/privacy-policy/",
+  "/privacy/": "/privacy-policy/",
+  "/terms": "/terms-conditions/",
+  "/terms/": "/terms-conditions/",
+  "/warranty": "/warranty-specs/",
+  "/warranty/": "/warranty-specs/",
+  "/site-map": "/sitemap/",
+  "/site-map/": "/sitemap/",
+  "/services/electrical-electronics": "/services/car-ac-repair/",
+  "/services/electrical-electronics/": "/services/car-ac-repair/",
+  "/services/car-ac-electrical": "/services/car-ac-repair/",
+  "/services/car-ac-electrical/": "/services/car-ac-repair/",
+  "/services/detailing-ceramic-coating": "/services/car-detailing/",
+  "/services/detailing-ceramic-coating/": "/services/car-detailing/",
+  "/services/periodic-maintenance": "/services/maintenance-servicing/",
+  "/services/periodic-maintenance/": "/services/maintenance-servicing/",
+};
+
+function resolveServerRedirect(rawUrl: string, baseUrl: string): string | null {
+  const qIdx = rawUrl.indexOf("?");
+  const rawPath = (qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx)) || "/";
+  const query = qIdx === -1 ? "" : rawUrl.slice(qIdx);
+
+  // Collapse consecutive slashes safely into a single same-origin leading slash (never protocol-relative //host)
+  const collapsedPath = rawPath.replace(/\/{2,}/g, "/") || "/";
+  const safePath = collapsedPath.startsWith("/") ? collapsedPath : `/${collapsedPath}`;
+
+  if (safePath.startsWith("/api/") || safePath === "/api") {
+    return null;
+  }
+
+  const legacyTarget = LEGACY_REDIRECTS[safePath.toLowerCase()];
+  if (legacyTarget) {
+    return `${legacyTarget}${query}`;
+  }
+
+  if (safePath.includes(".")) {
+    return null;
+  }
+
+  const normalizedTarget =
+    safePath !== "/" && !safePath.endsWith("/") ? `${safePath}/` : safePath;
+  if (rawPath !== normalizedTarget) {
+    const targetMeta = getRouteMetadataAndSchema(normalizedTarget, baseUrl);
+    if (!targetMeta.isNotFound) {
+      return `${normalizedTarget}${query}`;
+    }
+  }
+
+  return null;
+}
+
 // Helper function to inject rich SSR metadata & pre-rendered HTML into response for Googlebot & Crawlers
 function injectSSRMeta(htmlTemplate: string, reqUrl: string, baseUrl: string): string {
   return injectSSRHtml(htmlTemplate, reqUrl, baseUrl);
@@ -997,30 +1049,10 @@ async function startServer() {
       const url = req.originalUrl;
       const baseUrl = getCanonicalBaseUrl(req);
 
-      // 301 Permanent Redirects: legacy routes (executed before trailing-slash normalization for 1-hop)
-      const parsedPath = url.split("?")[0];
-      const normalizedLegacyPath = parsedPath.toLowerCase();
-      const legacyRedirects: Record<string, string> = {
-        "/booking": "/book-appointment/",
-        "/booking/": "/book-appointment/",
-        "/services/electrical-electronics": "/services/car-ac-repair/",
-        "/services/electrical-electronics/": "/services/car-ac-repair/",
-        "/services/car-ac-electrical": "/services/car-ac-repair/",
-        "/services/car-ac-electrical/": "/services/car-ac-repair/",
-        "/services/detailing-ceramic-coating": "/services/car-detailing/",
-        "/services/detailing-ceramic-coating/": "/services/car-detailing/",
-        "/services/periodic-maintenance": "/services/maintenance-servicing/",
-        "/services/periodic-maintenance/": "/services/maintenance-servicing/",
-      };
-      if (legacyRedirects[normalizedLegacyPath]) {
-        const query = url.includes("?") ? `?${url.split("?")[1]}` : "";
-        return res.redirect(301, `${legacyRedirects[normalizedLegacyPath]}${query}`);
-      }
-
-      // Trailing-slash redirect for clean SEO URLs (excluding files with extensions)
-      if (parsedPath !== "/" && !parsedPath.endsWith("/") && !parsedPath.includes(".")) {
-        const query = url.includes("?") ? `?${url.split("?")[1]}` : "";
-        return res.redirect(301, `${parsedPath}/${query}`);
+      // 301 Permanent Redirects: legacy routes & slash normalization (1 hop)
+      const redirectTarget = resolveServerRedirect(url, baseUrl);
+      if (redirectTarget) {
+        return res.redirect(301, redirectTarget);
       }
 
       try {
@@ -1066,30 +1098,11 @@ async function startServer() {
       const url = req.originalUrl;
       const baseUrl = getCanonicalBaseUrl(req);
 
-      // 301 Permanent Redirects: legacy routes (executed before trailing-slash normalization for 1-hop)
-      const parsedPath = url.split("?")[0];
-      const normalizedLegacyPath = parsedPath.toLowerCase();
-      const legacyRedirects: Record<string, string> = {
-        "/booking": "/book-appointment/",
-        "/booking/": "/book-appointment/",
-        "/services/electrical-electronics": "/services/car-ac-repair/",
-        "/services/electrical-electronics/": "/services/car-ac-repair/",
-        "/services/car-ac-electrical": "/services/car-ac-repair/",
-        "/services/car-ac-electrical/": "/services/car-ac-repair/",
-        "/services/detailing-ceramic-coating": "/services/car-detailing/",
-        "/services/detailing-ceramic-coating/": "/services/car-detailing/",
-        "/services/periodic-maintenance": "/services/maintenance-servicing/",
-        "/services/periodic-maintenance/": "/services/maintenance-servicing/",
-      };
-      if (legacyRedirects[normalizedLegacyPath]) {
-        const query = url.includes("?") ? `?${url.split("?")[1]}` : "";
-        return res.redirect(301, `${legacyRedirects[normalizedLegacyPath]}${query}`);
-      }
-
-      // Trailing-slash redirect for clean SEO URLs (excluding files with extensions)
-      if (parsedPath !== "/" && !parsedPath.endsWith("/") && !parsedPath.includes(".")) {
-        const query = url.includes("?") ? `?${url.split("?")[1]}` : "";
-        return res.redirect(301, `${parsedPath}/${query}`);
+      // 301 Permanent Redirects: legacy routes & slash normalization (1 hop)
+      const parsedPath = (url.split("?")[0] || "/").replace(/\/{2,}/g, "/");
+      const redirectTarget = resolveServerRedirect(url, baseUrl);
+      if (redirectTarget) {
+        return res.redirect(301, redirectTarget);
       }
 
       const ssrTemplatePath = path.join(process.cwd(), ".server", "ssr-template.html");

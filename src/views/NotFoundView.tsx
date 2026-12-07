@@ -18,13 +18,19 @@ interface NotFoundViewProps {
 }
 
 export const NotFoundView: React.FC<NotFoundViewProps> = ({ onNavigate }) => {
+  const currentPath =
+    typeof window !== 'undefined' && window.location.pathname
+      ? window.location.pathname
+      : '/404/';
+
   return (
     <div className="pt-32 md:pt-40 pb-20 px-4 max-w-5xl mx-auto">
       <SEOHead
         title="404 - Page Not Found | HyperTune Garage Islamabad"
         description="The requested page could not be found. Explore HyperTune Garage automotive services, brand specialists, and workshop locations in Islamabad & Rawalpindi."
-        path="/404/"
+        path={currentPath}
         robots="noindex, follow"
+        noCanonical
       />
 
       <div className="text-center space-y-6">

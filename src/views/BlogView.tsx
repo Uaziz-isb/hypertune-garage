@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { blogArticlesListingData } from '../data/blogData';
 import { servicesData } from '../data/servicesData';
 import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
@@ -38,6 +40,9 @@ export const BlogView: React.FC<BlogViewProps> = ({ onNavigate }) => {
 
       {/* Header Banner */}
       <section className="bg-[#05080e] border-b border-slate-800 py-16 px-4">
+        <div className="max-w-7xl mx-auto mb-6 flex justify-start">
+          <Breadcrumb items={getCoreBreadcrumbs('/blog/')} onNavigate={onNavigate} />
+        </div>
         <div className="max-w-7xl mx-auto space-y-4 text-center">
           <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
             Diagnostic &amp; Maintenance Knowledge Hub
@@ -46,7 +51,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onNavigate }) => {
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">HyperTune Garage</span> Technical Journal
           </h1>
           <p className="text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">
-            In-depth engineering guides, OBD2 fault troubleshooting, hybrid battery restoration, and climate maintenance for Pakistani drivers.
+            Practical automotive engineering guides, OBD2 fault-code troubleshooting, hybrid fault education, and climate maintenance for Pakistani drivers.
           </p>
         </div>
       </section>
@@ -192,7 +197,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onNavigate }) => {
             Blogs &amp; Articles
           </h2>
           <p className="text-slate-400 text-sm max-w-2xl leading-relaxed">
-            Filter our entire archive of technical guides by category—including German diagnostics, hybrid high-voltage repair, buyer checklists, and seasonal maintenance.
+            Filter our technical library by category—including German diagnostics, hybrid technology explainers, buyer checklists, and seasonal maintenance.
           </p>
         </div>
 

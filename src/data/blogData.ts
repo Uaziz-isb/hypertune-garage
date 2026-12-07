@@ -7,8 +7,8 @@ const baseBlogData: BlogPost[] = [
   {
     id: 'p0a80-hybrid-battery-repair-guide-pakistan',
     slug: 'p0a80-hybrid-battery-repair-guide-pakistan',
-    title: 'P0A80 Error Code: How to Diagnose & Repair Hybrid Battery Failure in Toyota Prius, Aqua & Vezel',
-    excerpt: 'Comprehensive guide on diagnosing the P0A80 "Replace Hybrid Battery Pack" error code, individual cell voltage load testing, module rebalancing, and cooling blower maintenance in Pakistan.',
+    title: 'P0A80 Error Code Explained: Causes, Symptoms & Specialist Options in Pakistan',
+    excerpt: 'Understand why P0A80 triggers on Toyota Prius, Aqua, and Honda Vezel hybrids in Pakistan, common heat causes, and when a hybrid-battery specialist is needed.',
     category: 'Hybrid Tech',
     author: {
       name: 'HyperTune Garage Editorial Team',
@@ -18,11 +18,11 @@ const baseBlogData: BlogPost[] = [
     publishedDate: 'August 18, 2026',
     readTime: '8 min read',
     featuredImage: images.blogHybridGuide,
-    tags: ['P0A80', 'Hybrid Battery Repair', 'Toyota Prius', 'Toyota Aqua', 'Honda Vezel', 'Cell Balancing', 'Islamabad'],
-    relatedServices: ['car-ac-repair', 'maintenance-servicing', 'inspection-diagnostics'],
+    tags: ['P0A80', 'Hybrid Warning Code', 'Toyota Prius', 'Toyota Aqua', 'Honda Vezel', 'Hybrid Tech', 'Pakistan'],
+    relatedServices: ['inspection-diagnostics', 'maintenance-servicing'],
     content: `
-      <h2>Diagnosing & Repairing P0A80 Hybrid Battery Failure in Pakistan</h2>
-      <p>Comprehensive guide on diagnosing the P0A80 "Replace Hybrid Battery Pack" error code, individual cell voltage load testing, module rebalancing, copper busbar de-oxidation, and cooling blower maintenance in Toyota Prius, Aqua, and Honda Vezel models.</p>
+      <h2>What the P0A80 Hybrid Battery Warning Code Means in Pakistan</h2>
+      <p>Educational overview explaining why the P0A80 "Replace Hybrid Battery Pack" code triggers on Toyota Prius, Aqua, and Honda Vezel vehicles, how summer heat and terminal resistance contribute, and why pack work requires a qualified hybrid-battery specialist.</p>
     `,
   },
   {
@@ -49,7 +49,7 @@ const baseBlogData: BlogPost[] = [
   {
     id: 'mercedes-airmatic-suspension-leak-repair-guide',
     slug: 'mercedes-airmatic-suspension-leak-repair-guide',
-    title: 'Mercedes-Benz Airmatic Suspension Dropping: Strut Leaks, Compressor Failure & Calibration in Pakistan',
+    title: 'Mercedes-Benz Airmatic Suspension Dropping: Strut Leaks, Compressor Failure & Diagnostics in Pakistan',
     excerpt: 'How to diagnose and repair sagging Airmatic air suspension, "Car Too Low" warnings, valve block leaks, and air compressor burnout in Mercedes-Benz S-Class, E-Class, and ML/GLE models.',
     category: 'German Cars',
     author: {
@@ -63,7 +63,7 @@ const baseBlogData: BlogPost[] = [
     tags: ['Mercedes Repair', 'Airmatic Suspension', 'Car Too Low', 'Air Suspension Diagnostics', 'S-Class', 'E-Class', 'GLE'],
     relatedServices: ['brake-suspension-steering', 'inspection-diagnostics'],
     content: `
-      <h2>Mercedes-Benz Airmatic Suspension Diagnostic & Calibration Guide</h2>
+      <h2>Mercedes-Benz Airmatic Suspension Diagnostic &amp; Repair Guide</h2>
       <p>How our technicians diagnose overnight sagging, "Stop, Car Too Low" cluster warnings, leaking pneumatic solenoid valve blocks, and air compressor burnouts on Mercedes S-Class, E-Class, and GLE models using computerized diagnostic scanners.</p>
     `,
   },
@@ -85,7 +85,7 @@ const baseBlogData: BlogPost[] = [
     relatedServices: ['transmission-drivetrain', 'inspection-diagnostics'],
     content: `
       <h2>Audi S-Tronic & DSG Transmission Shudder: Engineering Causes & Solutions</h2>
-      <p>Complete diagnostic breakdown of low-speed clutch judder, Mechatronic hydraulic accumulator pressure loss, dual-mass flywheel rotational slack, and factory clutch adaptation procedures on Audi DQ200, DQ250, and DL501 dual-clutch transmissions.</p>
+      <p>Complete diagnostic breakdown of low-speed clutch judder, Mechatronic hydraulic accumulator pressure loss, dual-mass flywheel rotational slack, and supported dual-clutch diagnostic checks on Audi DQ200, DQ250, and DL501 dual-clutch transmissions.</p>
     `,
   },
   {
@@ -165,7 +165,7 @@ const baseBlogData: BlogPost[] = [
     publishedDate: 'June 18, 2026',
     readTime: '7 min read',
     featuredImage: images.blogSummerCooling,
-    tags: ['Engine Oil', 'Synthetic Oil', '0W-20', '5W-30', '5W-40', 'Liqui Moly', 'Toyota', 'Honda', 'BMW'],
+    tags: ['Engine Oil', 'Synthetic Oil', '0W-20', '5W-30', '5W-40', 'Toyota', 'Honda', 'BMW'],
     relatedServices: ['maintenance-servicing', 'engine-services'],
     content: `
       <h2>Selecting the Correct Engine Oil Viscosity for Pakistan's Extreme Heat</h2>
@@ -176,7 +176,7 @@ const baseBlogData: BlogPost[] = [
     id: 'pre-purchase-car-inspection-checklist-pakistan',
     slug: 'pre-purchase-car-inspection-checklist-pakistan',
     title: 'Pre-Purchase Used Car Inspection Checklist: Buyer Guide for Islamabad & Rawalpindi',
-    excerpt: 'How our automotive inspection technicians detect hidden flood damage, structural chassis welds, odometer discrepancies, and repainted body panels before you buy a used car.',
+    excerpt: 'How our automotive inspection technicians check for flood damage, structural chassis welds, service-history warning signs, and repainted body panels before you buy a used car.',
     category: 'Buyer Guides',
     author: {
       name: 'HyperTune Garage Editorial Team',
@@ -190,7 +190,7 @@ const baseBlogData: BlogPost[] = [
     relatedServices: ['inspection-diagnostics', 'maintenance-servicing'],
     content: `
       <h2>Pre-Purchase Used Car Inspection Checklist</h2>
-      <p>Discover how our inspection technicians uncover hidden flood immersion, structural chassis rail welds, odometer discrepancies, and repainted body panels using paint thickness gauges, computerized OBD live data checks, and undercarriage inspections.</p>
+      <p>Discover how our inspection technicians check for hidden flood immersion, structural chassis rail welds, physical wear indicators, and repainted body panels using paint thickness gauges, computerized OBD live data checks, and undercarriage inspections.</p>
     `,
   },
   {
@@ -218,7 +218,7 @@ const baseBlogData: BlogPost[] = [
     id: 'honda-vezel-dual-clutch-transmission-error-guide',
     slug: 'honda-vezel-dual-clutch-transmission-error-guide',
     title: 'Honda Vezel Hybrid Transmission Warning & Clutch Actuator Overheating Solution',
-    excerpt: 'How to diagnose and fix the infamous "Transmission Temperature High" warning, replace degraded clutch fluid, and calibrate i-DCD dual-clutch actuators in Pakistan.',
+    excerpt: 'How to diagnose and fix the "Transmission Temperature High" warning, replace degraded clutch fluid, and service i-DCD dual-clutch actuators in Pakistan.',
     category: 'Hybrid Tech',
     author: {
       name: 'HyperTune Garage Editorial Team',
@@ -232,7 +232,7 @@ const baseBlogData: BlogPost[] = [
     relatedServices: ['transmission-drivetrain', 'car-ac-repair'],
     content: `
       <h2>Solving Honda Vezel i-DCD Dual-Clutch Overheating Issues</h2>
-      <p>Discover the engineering causes behind the Honda Vezel "Transmission Temperature High" warning light in heavy traffic, automated DOT 4 clutch actuator fluid reverse-bleeding, and computerized clutch clearance adaptation protocols.</p>
+      <p>Discover the engineering causes behind the Honda Vezel "Transmission Temperature High" warning light in heavy traffic, DOT 4 clutch actuator fluid flush and hydraulic release bleeding, and supported clutch adaptation checks.</p>
     `,
   },
   {
@@ -253,7 +253,7 @@ const baseBlogData: BlogPost[] = [
     relatedServices: ['maintenance-servicing', 'engine-services', 'paint-protection-film-ppf'],
     content: `
       <h2>Porsche Maintenance & Service Guide for Pakistan</h2>
-      <p>Essential maintenance protocols for Porsche 911, Cayenne, Panamera, and Macan owners in Pakistan: PDK dual-clutch oil service, PASM air height calibration, cooling valley pipe upgrades, and computerized diagnostic checks.</p>
+      <p>Essential maintenance protocols for Porsche 911, Cayenne, Panamera, and Macan owners in Pakistan: PDK dual-clutch oil service, PASM air-suspension leak and height-sensor checks, cooling valley pipe upgrades, and computerized diagnostic checks.</p>
     `,
   },
   {
@@ -323,7 +323,7 @@ const baseBlogData: BlogPost[] = [
     id: 'car-body-kit-modification-guide-pakistan',
     slug: 'car-body-kit-modification-guide-pakistan',
     title: 'Car Body Kit & Modification Guide Pakistan | Styling',
-    excerpt: 'Comprehensive guide to car body styling in Pakistan: ABS plastic vs carbon fiber, speed breaker clearance, bumper fitment, and paint matching.',
+    excerpt: 'Comprehensive guide to car body styling in Pakistan: ABS plastic and composite styling kits, speed breaker clearance, bumper fitment, and paint matching.',
     category: 'Maintenance Tips',
     author: {
       name: 'HyperTune Garage Editorial Team',
@@ -333,11 +333,11 @@ const baseBlogData: BlogPost[] = [
     publishedDate: 'July 22, 2026',
     readTime: '8 min read',
     featuredImage: images.serviceBodyMod,
-    tags: ['Body Kit', 'Car Modification', 'Carbon Fiber', 'Front Lip', 'Diffuser', 'Islamabad'],
+    tags: ['Body Kit', 'Car Modification', 'Exterior Styling', 'Front Lip', 'Diffuser', 'Islamabad'],
     relatedServices: ['body-modification', 'body-repair-paint', 'vehicle-wrap'],
     content: `
-      <h2>Automotive Aerodynamics & Custom Body Modification in Pakistan</h2>
-      <p>Explore material selection between ABS plastic, carbon fiber, and FRP composites, navigating Islamabad and Rawalpindi speed breakers, pre-fit testing protocols, and integrating parking radar sensors seamlessly.</p>
+      <h2>Appearance-Focused Body Kit &amp; Exterior Styling Fitment in Pakistan</h2>
+      <p>Explore styling-kit material choices (ABS plastic and FRP composites), navigating Islamabad and Rawalpindi speed breakers, dry test-fitment protocols, and refitting bumper parking sensors cleanly.</p>
     `,
   },
   {

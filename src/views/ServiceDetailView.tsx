@@ -1,11 +1,14 @@
 import React from 'react';
 import { PageId } from '../types';
-import { getServiceBySlug, servicesData } from '../data/servicesData';
+import { findServiceBySlug, servicesData } from '../data/servicesData';
 import { serviceGuideMap } from '../data/guideData';
 import { images } from '../data/images';
 import { SEOHead } from '../components/SEOHead';
 import { buildServiceDetailSchemas } from '../utils/serviceSchema';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { buildDetailBreadcrumbs } from '../utils/breadcrumbs';
 import { FAQSection } from '../components/FAQSection';
+import { NotFoundView } from './NotFoundView';
 import {
   Wrench,
   ShieldCheck,
@@ -38,7 +41,10 @@ export const ServiceDetailView: React.FC<ServiceDetailProps> = ({
   onNavigate,
   onOpenBooking,
 }) => {
-  const service = getServiceBySlug(slug);
+  const service = findServiceBySlug(slug);
+  if (!service) {
+    return <NotFoundView onNavigate={onNavigate} />;
+  }
   const hasVerifiedWarranty = VERIFIED_REPAIR_WARRANTY_SLUGS.has(service.slug);
 
   // Filter 3 related services for internal linking (allow targeted service-level overrides)
@@ -63,29 +69,17 @@ export const ServiceDetailView: React.FC<ServiceDetailProps> = ({
         canonicalUrl={serviceUrl}
         path={`/services/${service.slug}/`}
         ogImage={service.image}
+        ogImageAlt={`${service.title} service at HyperTune Garage Islamabad`}
         schema={customSchema}
       />
 
       {/* Breadcrumb Navigation */}
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-800">
-          <nav className="flex items-center gap-2 text-xs text-slate-400">
-            <button
-              onClick={() => onNavigate('home')}
-              className="hover:text-cyan-400 transition-colors font-semibold"
-            >
-              Home
-            </button>
-            <span>/</span>
-            <button
-              onClick={() => onNavigate('services')}
-              className="hover:text-cyan-400 transition-colors font-semibold"
-            >
-              Services
-            </button>
-            <span>/</span>
-            <span className="text-cyan-400 font-bold">{service.title}</span>
-          </nav>
+          <Breadcrumb
+            items={buildDetailBreadcrumbs('services', service.title, service.slug)}
+            onNavigate={onNavigate}
+          />
 
           <button
             onClick={() => onNavigate('services')}

@@ -277,7 +277,7 @@ const baseServicesData: ServiceItem[] = [
     slug: 'inspection-diagnostics',
     title: 'Inspection & Diagnostics',
     shortDesc: 'OBD computer scans, warning-light fault investigation, and pre-purchase vehicle inspections in Islamabad & Rawalpindi.',
-    fullDesc: 'HyperTune Garage provides Inspection & Diagnostics in Sector O-9, Islamabad for car owners and buyers across Islamabad and Rawalpindi. OBD scanning reads fault codes and live sensor data across engine, transmission, and electrical modules, while undercarriage and physical inspection checks leaks, suspension, brakes, chassis, and paint thickness. A fault code alone never confirms a failed part—we verify root causes first or direct routine vehicles to Maintenance & Servicing.',
+    fullDesc: 'HyperTune Garage provides Inspection & Diagnostics in Sector O-9, Islamabad for car owners and buyers across Islamabad and Rawalpindi. OBD scanning reads fault codes and live sensor data across engine, transmission, and electrical modules, while undercarriage and physical inspection checks leaks, suspension, brakes, chassis, and paint thickness. Note that OBD fault scanning and pre-purchase checks do not load-test or certify high-voltage hybrid/EV battery packs or calibrate ADAS radar and camera systems. A fault code alone never confirms a failed part—we verify root causes first or direct routine vehicles to Maintenance & Servicing.',
     subServices: [
       'OBD Computer Scanning',
       'Warning-Light Diagnosis',
@@ -328,8 +328,8 @@ const baseServicesData: ServiceItem[] = [
         answer: 'Scanning reads stored codes, interpretation compares live sensor values, and diagnosis tests wiring, vacuum, fuel, or hardware directly. A fault code alone never proves a failed part—for example, an oxygen-sensor code may stem from an exhaust leak or wiring fault.',
       },
       {
-        question: 'How does electronic diagnostics differ from physical mechanical inspection?',
-        answer: 'Electronic diagnostics checks control modules and live sensor telemetry, while physical inspection checks worn bushings, fluid leaks, brakes, frame condition, and paint thickness that scanners cannot detect.',
+        question: 'How does electronic diagnostics differ from physical mechanical inspection, and what are the limits?',
+        answer: 'Electronic diagnostics checks control modules and live sensor telemetry, while physical inspection checks worn bushings, fluid leaks, brakes, frame condition, and paint thickness that scanners cannot detect. Pre-purchase inspections and OBD scans do not include high-voltage hybrid/EV battery capacity load testing, SOH certification, or ADAS radar and camera calibration.',
       },
       {
         question: 'What details should I share when booking an inspection or diagnostic check?',
@@ -503,8 +503,8 @@ const baseServicesData: ServiceItem[] = [
       { title: 'Brake & Undercarriage Audit', desc: 'Inspect pads, rotors, calipers, fluid condition, bushings, and suspension joints during undercarriage inspection.' },
       { title: 'Steering & Alignment Check', desc: 'Check steering play, rack boots, tie rods, and tyre wear patterns.' },
       { title: 'Itemized Repair Plan', desc: 'Review worn components and confirm parts options and pricing before work starts.' },
-      { title: 'Component & Brake Service', desc: 'Replace worn parts, skim serviceable discs where safe, or service air-suspension leaks.' },
-      { title: 'Wheel Alignment & Road Check', desc: 'Calibrate wheel alignment and verify pedal feel, noise elimination, and tracking.' },
+      { title: 'Component & Brake Service', desc: 'Replace worn pads, rotors, bushings, shocks, and steering parts, or service air-suspension leaks.' },
+      { title: 'Wheel Alignment & Road Check', desc: 'Perform computerized wheel alignment and verify pedal feel, noise elimination, and tracking.' },
     ],
     faqs: [
       {
@@ -512,8 +512,8 @@ const baseServicesData: ServiceItem[] = [
         answer: 'Book an inspection if you hear brake squealing or grinding, feel steering vibration or pedal pulsation, notice uneven tyre wear, hear clunks over bumps, or hit a deep pothole.',
       },
       {
-        question: 'When can brake discs be resurfaced versus replaced?',
-        answer: 'Discs with light surface grooves that remain safely above the manufacturer minimum thickness can often be skimmed flat. Heavily worn, cracked, or heat-warped discs require replacement.',
+        question: 'When should brake discs be replaced during brake servicing?',
+        answer: 'We measure brake disc thickness, runout, and heat cracking against manufacturer minimum specifications and replace worn, grooved, or heat-warped discs alongside pad and fluid servicing.',
       },
       {
         question: 'Why does my steering wheel vibrate or pull on the highway?',
@@ -920,9 +920,9 @@ const baseServicesData: ServiceItem[] = [
     ],
     subServicePrices: [
       { name: 'Standard AC Gas Recharge & Leak Audit', price: 'PKR 6,000 to 12,000' },
-      { name: 'Compressor & Cooling Coil Overhaul', price: 'PKR 18,000 to 45,000' },
+      { name: 'Conventional AC Compressor & Cooling Coil Service', price: 'PKR 18,000 to 45,000' },
       { name: 'Computerized Electrical Diagnostic & Wiring Trace', price: 'PKR 5,000 to 25,000' },
-      { name: 'ECU Coding, Alternator & Starter Overhaul', price: 'PKR 15,000 to 65,000' }
+      { name: 'Alternator, Starter & Auto-Electrical Overhaul', price: 'PKR 15,000 to 65,000' }
     ],
     category: 'electrical',
     icon: 'Wind',
@@ -965,7 +965,7 @@ const baseServicesData: ServiceItem[] = [
       },
       {
         question: 'Do all vehicles use the same AC refrigerant and compressor oil?',
-        answer: 'No. Vehicles specify different refrigerant types and compressor oils—including dedicated non-conductive oils for many hybrid and EV compressors. We check your vehicle specification before servicing.',
+        answer: 'No. Refrigerant grades and compressor lubricants vary by vehicle manufacturer and under-hood specification. We verify your vehicle specification before servicing conventional cabin AC systems, and we do not offer specialist high-voltage electric compressor repair or hybrid/EV high-voltage compressor servicing.',
       },
       {
         question: 'How do you trace overnight battery drain and electrical wiring faults?',
@@ -1108,59 +1108,15 @@ export const servicesData: ServiceItem[] = baseServicesData.map((s) => {
 });
 
 /**
- * Exact or alias lookup helper that returns undefined if no valid match is found
+ * Exact service lookup helper that returns undefined if no valid match is found
  */
 export function findServiceBySlug(slug?: string): ServiceItem | undefined {
   if (!slug) return undefined;
   const normalized = slug.toLowerCase().trim().replace(/^\/+|\/+$/g, '');
   if (!normalized) return undefined;
 
-  // Direct slug match
-  const direct = servicesData.find((s) => s.slug === normalized || s.id === normalized);
-  if (direct) return direct;
-
-  // Exact known alias mappings
-  const aliases: Record<string, string> = {
-    'paint-protection-film': 'paint-protection-film-ppf',
-    'ppf': 'paint-protection-film-ppf',
-    'ppf-coating': 'paint-protection-film-ppf',
-    'ceramic-coating': 'car-detailing',
-    'detailing': 'car-detailing',
-    'vinyl-wrap': 'vehicle-wrap',
-    'car-wrap': 'vehicle-wrap',
-    'denting-painting': 'body-repair-paint',
-    'body-repair': 'body-repair-paint',
-    'car-modification': 'body-modification',
-    'body-kit': 'body-modification',
-    'engine-repair': 'engine-services',
-    'engine-overhaul': 'engine-services',
-    'car-servicing': 'maintenance-servicing',
-    'oil-change': 'maintenance-servicing',
-    'suspension': 'brake-suspension-steering',
-    'brakes': 'brake-suspension-steering',
-    'wheel-alignment': 'brake-suspension-steering',
-    'gearbox-repair': 'transmission-drivetrain',
-    'cvt-repair': 'transmission-drivetrain',
-    'car-ac-electrical': 'car-ac-repair',
-    'electrical-electronics': 'car-ac-repair',
-    'ac-repair': 'car-ac-repair',
-    'car-ac': 'car-ac-repair',
-    'ac-gas-refill': 'car-ac-repair',
-    'r134a-gas-recharge': 'car-ac-repair',
-    'auto-electrician': 'car-ac-repair',
-    'car-wiring': 'car-ac-repair',
-    'radiator-repair': 'cooling-fuel-exhaust',
-    'injector-cleaning': 'cooling-fuel-exhaust',
-    'pre-purchase-inspection': 'inspection-diagnostics',
-    'car-diagnostic': 'inspection-diagnostics',
-  };
-
-  if (aliases[normalized]) {
-    const targetId = aliases[normalized];
-    return servicesData.find((s) => s.id === targetId || s.slug === targetId);
-  }
-
-  return undefined;
+  // Direct slug or ID match (matches SSR routing parity)
+  return servicesData.find((s) => s.slug === normalized || s.id === normalized);
 }
 
 /**

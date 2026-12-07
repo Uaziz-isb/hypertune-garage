@@ -1,5 +1,7 @@
 import React from 'react';
 import { PageId } from '../types';
+import { Breadcrumb } from '../components/Breadcrumb';
+import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { ShieldCheck, Lock, FileText, CheckCircle2, PhoneCall, ArrowRight, Eye, Database, Bell } from 'lucide-react';
 
 interface PrivacyViewProps {
@@ -10,6 +12,8 @@ interface PrivacyViewProps {
 export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBooking }) => {
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-20 max-w-5xl mx-auto px-4 space-y-12">
+      <Breadcrumb items={getCoreBreadcrumbs('/privacy-policy/')} onNavigate={onNavigate} />
+
       {/* Header Banner */}
       <div className="text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 font-extrabold text-xs uppercase tracking-widest">
@@ -80,7 +84,7 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
                 <span>Vehicle Identification Data</span>
               </div>
               <p className="text-slate-400 leading-normal">
-                Make, model, year, VIN number, license plate, mileage, engine code, and ECU software checksums for precise part matching and tuning records.
+                Make, model, year, VIN number, license plate, mileage, and engine code for accurate part matching and workshop service records.
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
