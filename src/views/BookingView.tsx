@@ -1,15 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { servicesData } from '../data/servicesData';
-import { brandsData, getBrandDisplayName } from '../data/brandsData';
+import { brandDirectory, getBrandDisplayName } from '../data/brandDirectory';
 import { locationsData } from '../data/locationsData';
 import {
+  trackBookingFormStart,
   trackAppointmentStep,
   trackAppointmentCompleted,
+  trackBookingSubmitError,
   trackWhatsAppClick,
   trackPhoneClick,
+  BookingFlowMode,
 } from '../utils/analytics';
 import {
   Wrench,
@@ -191,6 +194,54 @@ const isFridayDate = (s: string) => {
 };
 
 const isPastDate = (s: string) => isValidYmd(s) && s.trim() < getPakistanTodayYmd();
+const validateScheduleDate = (d: string): string => {
+  if (!d || !isValidYmd(d)) return d ? 'Please select a valid appointment date.' : 'Please select your preferred appointment date.';
+  if (isPastDate(d)) return PAST_DATE_MSG;
+  if (isFridayDate(d)) return FRIDAY_MSG;
+  return '';
+};
+const DARK_B = 'bg-[#070c14] border border-slate-800';
+const CARD_B = 'bg-[#0b121e] border border-slate-800';
+const INP_CLS = `w-full ${DARK_B} rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none`;
+const LBL_CLS = 'block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider';
+const LBL_2 = 'block text-xs font-bold text-slate-200 uppercase tracking-wider';
+const PRI_BTN = 'px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm flex items-center gap-2 shadow-xl shadow-cyan-500/25 active:scale-95 transition-all';
+const BACK_BTN = 'px-6 py-3.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-sm flex items-center gap-2 transition-colors';
+const STEP4_BTN = 'w-full sm:w-auto px-6 py-4 rounded-xl';
+const H2_CLS = 'text-xl sm:text-2xl font-black text-white flex items-center gap-2';
+const SUB_CLS = 'text-xs sm:text-sm text-slate-400';
+const MAIN_BOX = 'bg-[#0b121e] border border-cyan-500/30 rounded-3xl shadow-2xl';
+const PPF_LBL = 'block text-[11px] font-bold text-slate-300 mb-1 uppercase tracking-wider';
+const TX3 = 'text-xs text-slate-300';
+const TX4 = 'text-xs text-slate-400';
+const SUB_INP = `w-full ${CARD_B} rounded-xl p-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none`;
+const OPT_BOX = 'p-4 rounded-2xl bg-[#070c14] border border-cyan-500/30';
+const fmtBookingPrice = (s: { id: string; priceRange: string }) =>
+  s.id === 'paint-protection-film-ppf' || s.id === 'maintenance-servicing'
+    ? s.priceRange.replace(/\s*-\s*PKR\s*/i, '–')
+    : s.priceRange;
+
+export const validateMaintenanceInputs = (
+  odometerRaw: string,
+  oilPreferenceRaw: string,
+  requirementsRaw: string,
+  badOdometerInput = false
+): { error: string; odometer?: number; oilPreference?: string; maintenanceRequirements?: string } => {
+  const odo = odometerRaw.trim();
+  const num = odo ? Number(odo) : undefined;
+  if (badOdometerInput || (odo && (!/^\d+$/.test(odo) || !Number.isSafeInteger(num) || (num as number) > 2000000))) {
+    return { error: 'Enter a valid whole-number odometer reading (0–2,000,000 km) or leave blank.' };
+  }
+  const oilPreference = oilPreferenceRaw.trim() || undefined;
+  if (oilPreference && oilPreference.length > 100) {
+    return { error: 'Preferred engine oil or specification must be 100 characters or fewer.' };
+  }
+  const maintenanceRequirements = requirementsRaw.trim() || undefined;
+  if (maintenanceRequirements && maintenanceRequirements.length > 300) {
+    return { error: 'Additional maintenance requirements must be 300 characters or fewer.' };
+  }
+  return { error: '', odometer: num, oilPreference, maintenanceRequirements };
+};
 
 export const BookingView: React.FC<BookingViewProps> = ({
   onNavigate,
@@ -209,6 +260,13 @@ export const BookingView: React.FC<BookingViewProps> = ({
   const [serviceSearch, setServiceSearch] = useState<string>('');
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState<string>('all');
   const [symptoms, setSymptoms] = useState<string>('');
+  const [ppfRequestMode, setPpfRequestMode] = useState<'appointment' | 'quote'>('appointment');
+  const [ppfCoverageArea, setPpfCoverageArea] = useState<string>('');
+  const [ppfPaintCondition, setPpfPaintCondition] = useState<string>('');
+  const [maintenanceOdometer, setMaintenanceOdometer] = useState<string>('');
+  const [maintenanceOdometerInvalid, setMaintenanceOdometerInvalid] = useState<boolean>(false);
+  const [maintenanceOilPreference, setMaintenanceOilPreference] = useState<string>('');
+  const [maintenanceRequirements, setMaintenanceRequirements] = useState<string>('');
   
   // Location & Schedule State - Default: 'islamabad-hub' (HyperTune Garage - Islamabad Flagship Hub)
   const [locationId, setLocationId] = useState<string>('islamabad-hub');
@@ -237,8 +295,11 @@ export const BookingView: React.FC<BookingViewProps> = ({
     vehicle: string;
   } | null>(null);
 
-  // Set initial service and/or brand make if passed from props or URL
-  useEffect(() => {
+  // Funnel tracking deduplication refs (StrictMode-safe and reset on new booking start)
+  const hasTrackedStartRef = useRef<boolean>(false);
+  const trackedStepsRef = useRef<Set<number>>(new Set());
+
+  const resolvedEntry = useMemo(() => {
     const raw = (initialServiceId || '').trim();
     let requestedBrandSlug = '';
     let requestedServiceSlug = '';
@@ -262,8 +323,38 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
     const brandSlugCandidate = (requestedBrandSlug || (!serviceMatch ? requestedServiceSlug : '')).toLowerCase();
     const brandMatch = brandSlugCandidate
-      ? brandsData.find((b) => b.slug === brandSlugCandidate || b.id === brandSlugCandidate)
+      ? brandDirectory.find((b) => b.slug === brandSlugCandidate || b.id === brandSlugCandidate)
       : undefined;
+
+    const entrySource =
+      brandMatch && serviceMatch
+        ? 'brand_and_service_prefill'
+        : serviceMatch
+          ? 'service_prefill'
+          : brandMatch
+            ? 'brand_prefill'
+            : 'direct';
+
+    const serviceContext = serviceMatch
+      ? serviceMatch.id
+      : brandMatch
+        ? 'inspection-diagnostics'
+        : 'engine-services';
+
+    return { serviceMatch, brandMatch, entrySource, serviceContext };
+  }, [initialServiceId]);
+
+  // Fire booking_form_start once per genuine booking flow at Step 1 (StrictMode-safe)
+  useEffect(() => {
+    if (currentStep === 1 && !hasTrackedStartRef.current) {
+      hasTrackedStartRef.current = true;
+      trackBookingFormStart(resolvedEntry.serviceContext, resolvedEntry.entrySource);
+    }
+  }, [currentStep, resolvedEntry.serviceContext, resolvedEntry.entrySource]);
+
+  // Set initial service and/or brand make if passed from props or URL
+  useEffect(() => {
+    const { serviceMatch, brandMatch } = resolvedEntry;
 
     if (brandMatch) {
       const displayMake = getBrandDisplayName(brandMatch.name);
@@ -279,7 +370,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
     } else if (selectedServices.length === 0) {
       setSelectedServices(['engine-services']);
     }
-  }, [initialServiceId]);
+  }, [resolvedEntry]);
 
   // Toggle service selection
   const toggleService = (id: string) => {
@@ -322,37 +413,76 @@ export const BookingView: React.FC<BookingViewProps> = ({
     return servicesData.filter((s) => selectedServices.includes(s.id));
   }, [selectedServices]);
 
+  const isPpfSelected = selectedServices.includes('paint-protection-film-ppf');
+  const isMaintenanceSelected = selectedServices.includes('maintenance-servicing');
+  const isQuoteOnlyFlow = isPpfSelected && ppfRequestMode === 'quote';
+  const checkMaint = () =>
+    isMaintenanceSelected
+      ? validateMaintenanceInputs(
+          maintenanceOdometer,
+          maintenanceOilPreference,
+          maintenanceRequirements,
+          maintenanceOdometerInvalid
+        )
+      : { error: '' };
+
   // Form validation before proceeding to next step
   const handleNextStep = (stepNumber: number) => {
     setFormError('');
+    const flowMode: BookingFlowMode = isQuoteOnlyFlow ? 'ppf_quote' : 'appointment';
+    const safeServiceContext = selectedServiceObjects.map((s) => s.id).join(',') || 'none';
+
     if (stepNumber === 2) {
       if (selectedServices.length === 0) {
         setFormError('Please select at least one workshop service to continue.');
+        trackBookingSubmitError({
+          errorStage: 'validation',
+          flowMode,
+          serviceContext: safeServiceContext,
+          stepNumber: 1,
+        });
         return;
       }
-      trackAppointmentStep(2, 'Branch & Schedule', {
-        vehicle_make: make === 'Other' ? customMake : make,
-        services_count: selectedServices.length,
-      });
+      const maintErr = checkMaint().error;
+      if (maintErr) {
+        setFormError(maintErr);
+        trackBookingSubmitError({
+          errorStage: 'validation',
+          flowMode,
+          serviceContext: safeServiceContext,
+          stepNumber: 1,
+        });
+        return;
+      }
+      if (!trackedStepsRef.current.has(2)) {
+        trackedStepsRef.current.add(2);
+        trackAppointmentStep(2, 'Branch & Schedule', {
+          flow_mode: flowMode,
+          service_context: safeServiceContext,
+        });
+      }
     }
     if (stepNumber === 3) {
-      if (!date || !isValidYmd(date)) {
-        setFormError(date ? 'Please select a valid appointment date.' : 'Please select your preferred appointment date.');
-        return;
+      if (!isQuoteOnlyFlow) {
+        const err = validateScheduleDate(date);
+        if (err) {
+          setFormError(err);
+          trackBookingSubmitError({
+            errorStage: 'validation',
+            flowMode,
+            serviceContext: safeServiceContext,
+            stepNumber: 2,
+          });
+          return;
+        }
       }
-      if (isPastDate(date)) {
-        setFormError(PAST_DATE_MSG);
-        return;
+      if (!trackedStepsRef.current.has(3)) {
+        trackedStepsRef.current.add(3);
+        trackAppointmentStep(3, 'Customer Details & Review', {
+          flow_mode: flowMode,
+          service_context: safeServiceContext,
+        });
       }
-      if (isFridayDate(date)) {
-        setFormError(FRIDAY_MSG);
-        return;
-      }
-      trackAppointmentStep(3, 'Customer Details & Review', {
-        workshop_branch: locationId,
-        date,
-        time,
-      });
     }
     setCurrentStep(stepNumber);
     window.scrollTo({ top: 180, behavior: 'smooth' });
@@ -362,40 +492,72 @@ export const BookingView: React.FC<BookingViewProps> = ({
   const handleSubmitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    const flowMode: BookingFlowMode = isQuoteOnlyFlow ? 'ppf_quote' : 'appointment';
+    const safeServiceContext = selectedServiceObjects.map((s) => s.id).join(',') || 'none';
 
     const cleanName = customerName.trim();
     const cleanPhone = phone.trim();
     if (cleanName.length < 2) {
       setFormError('Please enter your full name (at least 2 characters).');
+      trackBookingSubmitError({
+        errorStage: 'validation',
+        flowMode,
+        serviceContext: safeServiceContext,
+        stepNumber: 3,
+      });
       return;
     }
     if (cleanPhone.replace(/\D/g, '').length < 7) {
       setFormError('Please enter a valid WhatsApp or phone number.');
+      trackBookingSubmitError({
+        errorStage: 'validation',
+        flowMode,
+        serviceContext: safeServiceContext,
+        stepNumber: 3,
+      });
       return;
     }
-    if (!date || !isValidYmd(date)) {
-      setFormError(date ? 'Please select a valid appointment date.' : 'Please select your preferred appointment date.');
-      return;
+    if (!isQuoteOnlyFlow) {
+      const err = validateScheduleDate(date);
+      if (err) {
+        setFormError(err);
+        trackBookingSubmitError({
+          errorStage: 'validation',
+          flowMode,
+          serviceContext: safeServiceContext,
+          stepNumber: 3,
+        });
+        return;
+      }
     }
-    if (isPastDate(date)) {
-      setFormError(PAST_DATE_MSG);
-      return;
-    }
-    if (isFridayDate(date)) {
-      setFormError(FRIDAY_MSG);
+    const maintCheck = checkMaint();
+    if (maintCheck.error) {
+      setFormError(maintCheck.error);
+      trackBookingSubmitError({
+        errorStage: 'validation',
+        flowMode,
+        serviceContext: safeServiceContext,
+        stepNumber: 3,
+      });
       return;
     }
 
     setIsSubmitting(true);
 
     const vehicleMakeName = make === 'Other' && customMake ? customMake : make;
+    const safeVehicleMake = POPULAR_BRANDS.includes(make) ? make : 'Other';
     const vehicleFull = `${year} ${vehicleMakeName} ${model || ''} (${fuelType})`.trim();
     const matchedLoc = locationsData.find((l) => l.id === locationId);
     const branchName = matchedLoc ? matchedLoc.branchName : 'HyperTune Garage - Islamabad Flagship Hub';
     const selectedServiceTitles =
       selectedServiceObjects.map((s) => s.title).join(', ') || 'Diagnostic Evaluation';
+    const hasMaintenanceDetails = Boolean(
+      isMaintenanceSelected &&
+        (maintCheck.odometer !== undefined || maintCheck.oilPreference || maintCheck.maintenanceRequirements)
+    );
 
-    const isNightExpress = /\(\s*Night Express\s*\)/i.test(time);
+    const effectiveTime = isQuoteOnlyFlow ? '' : time;
+    const isNightExpress = !isQuoteOnlyFlow && /\(\s*Night Express\s*\)/i.test(effectiveTime);
     const priority = isUrgent
       ? isNightExpress
         ? 'URGENT / EXPRESS'
@@ -405,6 +567,9 @@ export const BookingView: React.FC<BookingViewProps> = ({
         : 'STANDARD';
 
     const fullNotes = [
+      isQuoteOnlyFlow ? 'Intent: Preliminary PPF Quote (Flexible Schedule)' : '',
+      isPpfSelected && ppfCoverageArea.trim() ? `PPF Coverage: ${ppfCoverageArea.trim()}` : '',
+      isPpfSelected && ppfPaintCondition ? `Paint Status: ${ppfPaintCondition}` : '',
       symptoms ? `Symptoms/Issues: ${symptoms}` : '',
       priority !== 'STANDARD' ? `${priority} PRIORITY` : '',
       `Preferred Contact: ${preferredContact.toUpperCase()}`,
@@ -425,12 +590,17 @@ export const BookingView: React.FC<BookingViewProps> = ({
           year,
           location: branchName,
           service: selectedServiceTitles,
-          date,
-          time,
+          date: isQuoteOnlyFlow ? '' : date,
+          time: effectiveTime,
           isUrgent,
           pickup: needsTransport,
           priority,
           notes: fullNotes,
+          ...(isMaintenanceSelected && maintCheck.odometer !== undefined ? { odometer: maintCheck.odometer } : {}),
+          ...(isMaintenanceSelected && maintCheck.oilPreference ? { oilPreference: maintCheck.oilPreference } : {}),
+          ...(isMaintenanceSelected && maintCheck.maintenanceRequirements
+            ? { maintenanceRequirements: maintCheck.maintenanceRequirements }
+            : {}),
         }),
       });
 
@@ -445,23 +615,44 @@ export const BookingView: React.FC<BookingViewProps> = ({
         const resultPayload = {
           ref: data.bookingRef,
           whatsappUrl: data.whatsappUrl,
-          date,
-          time,
+          date: isQuoteOnlyFlow ? 'Flexible (Quote First)' : date,
+          time: isQuoteOnlyFlow ? 'Schedule after quote' : time,
           branch: branchName,
           services: selectedServiceTitles,
           vehicle: vehicleFull,
         };
-        trackAppointmentCompleted(data.bookingRef, selectedServiceTitles, branchName, vehicleFull);
+        trackAppointmentCompleted({
+          bookingReference: data.bookingRef,
+          services: selectedServiceTitles,
+          serviceContext: safeServiceContext,
+          workshopBranch: branchName,
+          flowMode,
+          hasMaintenanceDetails,
+          vehicleMake: safeVehicleMake,
+        });
         setBookingResult(resultPayload);
         setCurrentStep(4);
         window.scrollTo({ top: 100, behavior: 'smooth' });
       } else {
+        trackBookingSubmitError({
+          errorStage: 'api',
+          httpStatus: res.status,
+          flowMode,
+          serviceContext: safeServiceContext,
+          stepNumber: 3,
+        });
         setFormError(
           data?.error ||
             `We could not confirm your booking (status ${res.status}). Please verify your details or contact us at +92 333 0177717.`
         );
       }
     } catch {
+      trackBookingSubmitError({
+        errorStage: 'network',
+        flowMode,
+        serviceContext: safeServiceContext,
+        stepNumber: 3,
+      });
       setFormError(
         'Network error while submitting your booking. Your appointment was not confirmed — please try again or call/WhatsApp +92 333 0177717.'
       );
@@ -471,6 +662,8 @@ export const BookingView: React.FC<BookingViewProps> = ({
   };
 
   const handleResetForm = () => {
+    hasTrackedStartRef.current = false;
+    trackedStepsRef.current.clear();
     setFormError('');
     setCurrentStep(1);
     setBookingResult(null);
@@ -478,6 +671,13 @@ export const BookingView: React.FC<BookingViewProps> = ({
     setPhone('');
     setEmail('');
     setSymptoms('');
+    setPpfRequestMode('appointment');
+    setPpfCoverageArea('');
+    setPpfPaintCondition('');
+    setMaintenanceOdometer('');
+    setMaintenanceOdometerInvalid(false);
+    setMaintenanceOilPreference('');
+    setMaintenanceRequirements('');
     setIsUrgent(false);
     setNeedsTransport(false);
   };
@@ -535,22 +735,20 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
           {/* Value Assurance Badges */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800/80 text-xs">
-            <div className="flex items-center gap-2 text-slate-300 bg-[#070d17] p-2.5 rounded-xl border border-slate-800">
-              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="font-semibold">Itemized Written Estimates</span>
-            </div>
-            <div className="flex items-center gap-2 text-slate-300 bg-[#070d17] p-2.5 rounded-xl border border-slate-800">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="font-semibold">Transparent Parts Options</span>
-            </div>
-            <div className="flex items-center gap-2 text-slate-300 bg-[#070d17] p-2.5 rounded-xl border border-slate-800">
-              <Wrench className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="font-semibold">Express Diagnostic Bays</span>
-            </div>
-            <div className="flex items-center gap-2 text-slate-300 bg-[#070d17] p-2.5 rounded-xl border border-slate-800">
-              <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="font-semibold">WhatsApp Estimate &amp; Updates</span>
-            </div>
+            {[
+              [ShieldCheck, 'text-cyan-400', 'Itemized Written Estimates'],
+              [CheckCircle2, 'text-emerald-400', 'Transparent Parts Options'],
+              [Wrench, 'text-cyan-400', 'Express Diagnostic Bays'],
+              [MessageCircle, 'text-emerald-400', 'WhatsApp Estimate & Updates'],
+            ].map(([Icon, cls, label], i) => {
+              const BadgeIcon = Icon as React.FC<{ className?: string }>;
+              return (
+                <div key={i} className="flex items-center gap-2 text-slate-300 bg-[#070d17] p-2.5 rounded-xl border border-slate-800">
+                  <BadgeIcon className={`w-4 h-4 ${cls} shrink-0`} />
+                  <span className="font-semibold">{label as string}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -610,18 +808,18 @@ export const BookingView: React.FC<BookingViewProps> = ({
               {currentStep === 1 && (
                 <div className="space-y-6 animate-in fade-in duration-300">
                   <div className="space-y-1">
-                    <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                    <h2 className={H2_CLS}>
                       <Car className="w-6 h-6 text-cyan-400" />
                       <span>Step 1: Your Vehicle & Required Services</span>
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-400">
+                    <p className={SUB_CLS}>
                       Select your car manufacturer, model, and the services you would like performed.
                     </p>
                   </div>
 
                   {/* Vehicle Make Selection */}
                   <div className="space-y-2.5">
-                    <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                    <label className={LBL_2}>
                       Select Vehicle Manufacturer *
                     </label>
                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -633,7 +831,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all text-center ${
                             make === brand
                               ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-500/25 font-extrabold scale-[1.02]'
-                              : 'bg-[#070c14] text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+                              : `${DARK_B} text-slate-300 hover:border-slate-700 hover:text-white`
                           }`}
                         >
                           {brand}
@@ -657,49 +855,29 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   {/* Vehicle Model & Year & Engine */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                        Model / Variant *
-                      </label>
-                      <input
-                        type="text"
-                        value={model}
-                        onChange={(e) => setModel(e.target.value)}
-                        placeholder="e.g. Civic RS / Fortuner / 530i / Prius"
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      />
+                      <label className={LBL_CLS}>Model / Variant *</label>
+                      <input type="text" value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. Civic RS / Fortuner / 530i / Prius" className={INP_CLS} />
                     </div>
-
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                        Model Year
-                      </label>
-                      <select
-                        value={year}
-                        onChange={(e) => setYear(e.target.value)}
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      >
+                      <label className={LBL_CLS}>Model Year</label>
+                      <select value={year} onChange={(e) => setYear(e.target.value)} className={INP_CLS}>
                         {Array.from({ length: 25 }, (_, i) => 2026 - i).map((y) => (
-                          <option key={y} value={y.toString()}>
-                            {y}
-                          </option>
+                          <option key={y} value={y.toString()}>{y}</option>
                         ))}
                       </select>
                     </div>
-
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                        Engine / Powertrain
-                      </label>
-                      <select
-                        value={fuelType}
-                        onChange={(e) => setFuelType(e.target.value)}
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      >
-                        <option value="Petrol">Petrol / Gasoline</option>
-                        <option value="Turbo Petrol">Turbocharged Petrol</option>
-                        <option value="Hybrid / HEV">Hybrid (HEV / PHEV)</option>
-                        <option value="Diesel">Diesel / Turbo Diesel</option>
-                        <option value="Electric (EV)">Full Electric (EV)</option>
+                      <label className={LBL_CLS}>Engine / Powertrain</label>
+                      <select value={fuelType} onChange={(e) => setFuelType(e.target.value)} className={INP_CLS}>
+                        {[
+                          ['Petrol', 'Petrol / Gasoline'],
+                          ['Turbo Petrol', 'Turbocharged Petrol'],
+                          ['Hybrid / HEV', 'Hybrid (HEV / PHEV)'],
+                          ['Diesel', 'Diesel / Turbo Diesel'],
+                          ['Electric (EV)', 'Full Electric (EV)'],
+                        ].map(([v, l]) => (
+                          <option key={v} value={v}>{l}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -707,7 +885,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   {/* Service Selection Filter & List */}
                   <div className="space-y-3 pt-2">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                      <label className={LBL_2}>
                         Select Services Required ({selectedServices.length} Selected) *
                       </label>
                       <div className="relative w-full sm:w-64">
@@ -717,7 +895,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           value={serviceSearch}
                           onChange={(e) => setServiceSearch(e.target.value)}
                           placeholder="Search service..."
-                          className="w-full bg-[#070c14] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                          className={`w-full ${DARK_B} rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none`}
                         />
                       </div>
                     </div>
@@ -732,7 +910,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors font-semibold ${
                             serviceCategoryFilter === cat.id
                               ? 'bg-cyan-500 text-slate-950 font-bold'
-                              : 'bg-[#070c14] text-slate-400 hover:text-white border border-slate-800'
+                              : `${DARK_B} text-slate-400 hover:text-white`
                           }`}
                         >
                           {cat.label}
@@ -751,7 +929,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                             className={`p-4 rounded-2xl border cursor-pointer transition-all ${
                               isSelected
                                 ? 'bg-cyan-950/50 border-cyan-500 text-white shadow-md shadow-cyan-950/50'
-                                : 'bg-[#070c14] border-slate-800 text-slate-300 hover:border-slate-700'
+                                : `${DARK_B} text-slate-300 hover:border-slate-700`
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -768,12 +946,12 @@ export const BookingView: React.FC<BookingViewProps> = ({
                                 {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                               </div>
                             </div>
-                            <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                            <p className={`${TX4} mt-1 line-clamp-2`}>
                               {s.shortDesc}
                             </p>
                             <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-slate-800/60">
                               <span className="text-cyan-400 font-extrabold">
-                                {s.priceRange}
+                                {fmtBookingPrice(s)}
                               </span>
                               <span className="text-slate-400">
                                 Est: {s.estimatedTime}
@@ -785,9 +963,142 @@ export const BookingView: React.FC<BookingViewProps> = ({
                     </div>
                   </div>
 
+                  {isPpfSelected && (
+                    <div className={`${OPT_BOX} space-y-4`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                          Optional PPF Quote &amp; Paint Details
+                        </span>
+                        <div className="flex flex-wrap gap-1.5 text-[11px]">
+                          {[
+                            ['appointment', 'Book Workshop Slot'],
+                            ['quote', 'Preliminary Quote First (Flexible Date)'],
+                          ].map(([mode, lbl]) => (
+                            <button
+                              key={mode}
+                              type="button"
+                              onClick={() => setPpfRequestMode(mode as 'appointment' | 'quote')}
+                              className={`px-3 py-1 rounded-lg border font-bold transition-colors ${
+                                ppfRequestMode === mode
+                                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                                  : `${CARD_B} text-slate-300 hover:border-slate-700`
+                              }`}
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="ppf-coverage-area" className={PPF_LBL}>
+                            Preferred Coverage Area / Panels (Optional)
+                          </label>
+                          <input
+                            id="ppf-coverage-area"
+                            type="text"
+                            maxLength={140}
+                            value={ppfCoverageArea}
+                            onChange={(e) => setPpfCoverageArea(e.target.value)}
+                            placeholder="e.g. partial-area, front-end, full-body, or selected panels"
+                            className={SUB_INP}
+                          />
+                        </div>
+
+                        <div>
+                          <span className={PPF_LBL}>
+                            Paint Condition (Optional)
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {['Factory Paint', 'Repainted Panels', 'Not Sure / Inspect'].map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setPpfPaintCondition((prev) => (prev === opt ? '' : opt))}
+                                className={`px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-colors ${
+                                  ppfPaintCondition === opt
+                                    ? 'bg-cyan-950/70 border-cyan-500 text-cyan-300'
+                                    : `${CARD_B} text-slate-300 hover:border-slate-700`
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Optional enquiry details only — exact coverage scope, film options and quote are confirmed after workshop inspection.
+                      </p>
+                    </div>
+                  )}
+
+                  {isMaintenanceSelected && (
+                    <div className={`${OPT_BOX} space-y-3`}>
+                      <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider block">
+                        Optional Maintenance Details
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="maintenance-odometer" className={PPF_LBL}>
+                            Current Odometer Reading (km) (Optional)
+                          </label>
+                          <input
+                            id="maintenance-odometer"
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={2000000}
+                            step={1}
+                            value={maintenanceOdometer}
+                            onChange={(e) => {
+                              setFormError('');
+                              setMaintenanceOdometerInvalid(Boolean(e.currentTarget.validity?.badInput));
+                              setMaintenanceOdometer(e.target.value);
+                            }}
+                            placeholder="e.g. 65000"
+                            className={SUB_INP}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="maintenance-oil-preference" className={PPF_LBL}>
+                            Preferred Engine Oil or Spec (Optional)
+                          </label>
+                          <input
+                            id="maintenance-oil-preference"
+                            type="text"
+                            maxLength={100}
+                            value={maintenanceOilPreference}
+                            onChange={(e) => { setFormError(''); setMaintenanceOilPreference(e.target.value); }}
+                            placeholder="e.g. 0W-20 / 5W-30 API SP (optional)"
+                            className={SUB_INP}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="maintenance-requirements" className={PPF_LBL}>
+                          Additional Maintenance Requirements (Optional)
+                        </label>
+                        <textarea
+                          id="maintenance-requirements"
+                          rows={2}
+                          maxLength={300}
+                          value={maintenanceRequirements}
+                          onChange={(e) => { setFormError(''); setMaintenanceRequirements(e.target.value); }}
+                          placeholder="e.g. air/cabin filter check or coolant check"
+                          className={`${SUB_INP} resize-none`}
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        All optional — leave oil blank if unsure; market-available engine oil brands can be arranged on request subject to vehicle compatibility and supplier availability. Basic Maintenance starts from PKR 1,000; Oil Change &amp; Periodic Maintenance ranges PKR 6,000–18,000 (overall range PKR 1,000–20,000), depending on package, vehicle requirements, and confirmed scope.
+                      </p>
+                    </div>
+                  )}
+
                   {/* Vehicle Symptoms / Notes */}
                   <div className="space-y-2 pt-2">
-                    <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                    <label className={LBL_2}>
                       Specific Symptoms / Fault Codes / Requests (Optional)
                     </label>
                     
@@ -798,7 +1109,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           key={tag}
                           type="button"
                           onClick={() => handleAddSymptomTag(tag)}
-                          className="text-[11px] px-2.5 py-1 rounded-md bg-[#070c14] border border-slate-800 text-slate-400 hover:text-cyan-400 hover:border-cyan-500/40 transition-colors"
+                          className={`text-[11px] px-2.5 py-1 rounded-md ${DARK_B} text-slate-400 hover:text-cyan-400 hover:border-cyan-500/40 transition-colors`}
                         >
                           + {tag}
                         </button>
@@ -810,7 +1121,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                       value={symptoms}
                       onChange={(e) => setSymptoms(e.target.value)}
                       placeholder="Describe any unusual noises, dashboard warning lights, vibration under braking, or specific maintenance requests..."
-                      className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3 text-sm text-white focus:border-cyan-500 focus:outline-none resize-none"
+                      className={`${INP_CLS} resize-none`}
                     />
                   </div>
 
@@ -821,7 +1132,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleNextStep(2)}
-                      className="px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm flex items-center gap-2 shadow-xl shadow-cyan-500/25 active:scale-95 transition-all"
+                      className={PRI_BTN}
                     >
                       <span>Proceed to Branch & Schedule</span>
                       <ArrowRight className="w-4 h-4" />
@@ -838,11 +1149,11 @@ export const BookingView: React.FC<BookingViewProps> = ({
                       <Building2 className="w-3 h-3" />
                       <span>Default: HyperTune Garage - Islamabad Flagship Hub</span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 pt-1">
+                    <h2 className={`${H2_CLS} pt-1`}>
                       <MapPin className="w-6 h-6 text-cyan-400" />
                       <span>Step 2: Workshop Location & Preferred Time Slot</span>
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-400">
+                    <p className={SUB_CLS}>
                       All active appointments are scheduled at our Islamabad Flagship Hub. (Rawalpindi Hub is opening soon).
                     </p>
                   </div>
@@ -891,7 +1202,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           className={`p-5 rounded-2xl border cursor-pointer transition-all space-y-3 relative overflow-hidden ${
                             isSelected
                               ? 'bg-cyan-950/50 border-cyan-500 text-white shadow-xl shadow-cyan-950/50 ring-2 ring-cyan-400/80'
-                              : 'bg-[#070c14] border-slate-800 text-slate-300 hover:border-slate-700'
+                              : `${DARK_B} text-slate-300 hover:border-slate-700`
                           }`}
                         >
                           {isDefaultHub && (
@@ -917,12 +1228,12 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           </div>
 
                           {loc.address && (
-                            <p className="text-xs text-slate-400 leading-relaxed">
+                            <p className={`${TX4} leading-relaxed`}>
                               {loc.address}
                             </p>
                           )}
 
-                          <div className="space-y-1 text-xs text-slate-300 pt-2 border-t border-slate-800/80">
+                          <div className={`space-y-1 ${TX3} pt-2 border-t border-slate-800/80`}>
                             <div className="flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-cyan-400" />
                               <span>Sat - Thu: 10:00 AM - 10:00 PM (Fri Off)</span>
@@ -951,66 +1262,79 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   </div>
 
                   {/* Date & Time Slot Selector */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4 text-cyan-400" />
-                        <span>Preferred Appointment Date *</span>
-                      </label>
-                      <input
-                        type="date"
-                        min={minDate}
-                        value={date}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          if (!v) {
-                            setFormError('');
-                            setDate('');
-                            return;
-                          }
-                          if (!isValidYmd(v)) {
-                            setFormError('Please select a valid appointment date.');
-                            return;
-                          }
-                          if (isPastDate(v)) {
-                            setFormError(PAST_DATE_MSG);
-                            return;
-                          }
-                          if (isFridayDate(v)) {
-                            setFormError(FRIDAY_MSG);
-                            return;
-                          }
-                          setFormError('');
-                          setDate(v);
-                        }}
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      />
-                      <p className={`text-[11px] mt-1 ${formError === FRIDAY_MSG ? 'text-red-400 font-semibold' : 'text-amber-400'}`}>
-                        {formError === FRIDAY_MSG ? FRIDAY_MSG : 'Note: Fridays are weekly maintenance off days.'}
-                      </p>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-cyan-400" />
-                        <span>Preferred Time Slot *</span>
-                      </label>
-                      <select
-                        value={time}
-                        onChange={(e) => setTime(e.target.value)}
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                  {isQuoteOnlyFlow ? (
+                    <div className="p-4 rounded-2xl bg-[#070c14] border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider block">
+                          Preliminary Quote Mode — Flexible Schedule
+                        </span>
+                        <p className={TX3}>
+                          No fixed workshop date is required yet. Our Islamabad team will review your PPF enquiry and confirm timing after sharing an estimate.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPpfRequestMode('appointment')}
+                        className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white shrink-0 transition-colors"
                       >
-                        {TIME_SLOTS.map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Direct workshop bay & priority slot reserved for your vehicle.
-                      </p>
+                        Pick Specific Date Instead
+                      </button>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                      <div>
+                        <label className={`${LBL_2} mb-1.5 flex items-center gap-1.5`}>
+                          <Calendar className="w-4 h-4 text-cyan-400" />
+                          <span>Preferred Appointment Date *</span>
+                        </label>
+                        <input
+                          type="date"
+                          min={minDate}
+                          value={date}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            if (!v) {
+                              setFormError('');
+                              setDate('');
+                              return;
+                            }
+                            const err = validateScheduleDate(v);
+                            if (err) {
+                              setFormError(err);
+                              return;
+                            }
+                            setFormError('');
+                            setDate(v);
+                          }}
+                          className={INP_CLS}
+                        />
+                        <p className={`text-[11px] mt-1 ${formError === FRIDAY_MSG ? 'text-red-400 font-semibold' : 'text-amber-400'}`}>
+                          {formError === FRIDAY_MSG ? FRIDAY_MSG : 'Note: Fridays are weekly maintenance off days.'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className={`${LBL_2} mb-1.5 flex items-center gap-1.5`}>
+                          <Clock className="w-4 h-4 text-cyan-400" />
+                          <span>Preferred Time Slot *</span>
+                        </label>
+                        <select
+                          value={time}
+                          onChange={(e) => setTime(e.target.value)}
+                          className={INP_CLS}
+                        >
+                          {TIME_SLOTS.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          Direct workshop bay & priority slot reserved for your vehicle.
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   {errorBanner}
 
@@ -1022,7 +1346,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                         setFormError('');
                         setCurrentStep(1);
                       }}
-                      className="px-6 py-3.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-sm flex items-center gap-2 transition-colors"
+                      className={BACK_BTN}
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>Back to Vehicle</span>
@@ -1030,7 +1354,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleNextStep(3)}
-                      className="px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm flex items-center gap-2 shadow-xl shadow-cyan-500/25 active:scale-95 transition-all"
+                      className={PRI_BTN}
                     >
                       <span>Proceed to Customer Details</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1043,127 +1367,74 @@ export const BookingView: React.FC<BookingViewProps> = ({
               {currentStep === 3 && (
                 <form onSubmit={handleSubmitBooking} className="space-y-6 animate-in fade-in duration-300">
                   <div className="space-y-1">
-                    <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                    <h2 className={H2_CLS}>
                       <User className="w-6 h-6 text-cyan-400" />
                       <span>Step 3: Contact Information & Final Confirmation</span>
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-400">
+                    <p className={SUB_CLS}>
                       We will send your digital booking voucher and appointment reminder directly to your phone.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="e.g. Usman Malik"
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      />
+                      <label className={LBL_CLS}>Full Name *</label>
+                      <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="e.g. Usman Malik" className={INP_CLS} />
                     </div>
-
                     <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider">
-                        WhatsApp / Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="e.g. 0333 0177717 / +92 300 1234567"
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      />
+                      <label className={LBL_CLS}>WhatsApp / Phone Number *</label>
+                      <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 0333 0177717 / +92 300 1234567" className={INP_CLS} />
                     </div>
-
                     <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider">
-                        Email Address (Optional)
-                      </label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="e.g. usman@example.com"
-                        className="w-full bg-[#070c14] border border-slate-800 rounded-xl p-3.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                      />
+                      <label className={LBL_CLS}>Email Address (Optional)</label>
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. usman@example.com" className={INP_CLS} />
                     </div>
-
                     <div>
-                      <label className="block text-xs font-bold text-slate-200 mb-1.5 uppercase tracking-wider">
-                        Preferred Contact Mode
-                      </label>
+                      <label className={LBL_CLS}>Preferred Contact Mode</label>
                       <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPreferredContact('whatsapp')}
-                          className={`py-3 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                            preferredContact === 'whatsapp'
-                              ? 'bg-emerald-600/20 border-emerald-500 text-emerald-400 font-extrabold'
-                              : 'bg-[#070c14] border-slate-800 text-slate-400'
-                          }`}
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span>WhatsApp</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPreferredContact('call')}
-                          className={`py-3 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                            preferredContact === 'call'
-                              ? 'bg-cyan-600/20 border-cyan-500 text-cyan-400 font-extrabold'
-                              : 'bg-[#070c14] border-slate-800 text-slate-400'
-                          }`}
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>Phone Call</span>
-                        </button>
+                        {[
+                          ['whatsapp', 'WhatsApp', MessageCircle, 'bg-emerald-600/20 border-emerald-500 text-emerald-400 font-extrabold'],
+                          ['call', 'Phone Call', Phone, 'bg-cyan-600/20 border-cyan-500 text-cyan-400 font-extrabold'],
+                        ].map(([mode, lbl, IconComp, activeCls]) => {
+                          const Icon = IconComp as React.FC<{ className?: string }>;
+                          return (
+                            <button
+                              key={mode as string}
+                              type="button"
+                              onClick={() => setPreferredContact(mode as 'whatsapp' | 'call')}
+                              className={`py-3 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                                preferredContact === mode ? activeCls : `${DARK_B} text-slate-400`
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                              <span>{lbl as string}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
 
                   {/* Urgent & Transport Assistance Checkboxes */}
                   <div className="space-y-3">
-                    <div className="p-4 bg-[#070c14] border border-slate-800 rounded-2xl flex items-center justify-between gap-4">
-                      <label htmlFor="booking-urgent" className="text-xs space-y-0.5 cursor-pointer">
-                        <span className="font-bold text-white block">
-                          Mark as Urgent / Same-Day Express Service?
-                        </span>
-                        <span className="text-slate-400">
-                          For critical breakdowns, overheating, or emergency diagnostic scans.
-                        </span>
-                      </label>
-                      <input
-                        id="booking-urgent"
-                        type="checkbox"
-                        checked={isUrgent}
-                        onChange={(e) => setIsUrgent(e.target.checked)}
-                        className="w-5 h-5 accent-cyan-500 rounded cursor-pointer shrink-0"
-                      />
-                    </div>
-
-                    <div className="p-4 bg-[#070c14] border border-slate-800 rounded-2xl flex items-center justify-between gap-4">
-                      <label htmlFor="booking-transport" className="text-xs space-y-0.5 cursor-pointer">
-                        <span className="font-bold text-white block">
-                          Request Vehicle Transport Assistance? (Subject to confirmation)
-                        </span>
-                        <span className="text-slate-400">
-                          Workshop vehicle transport assistance is available subject to confirmation of applicable arrangements upon booking.
-                        </span>
-                      </label>
-                      <input
-                        id="booking-transport"
-                        type="checkbox"
-                        checked={needsTransport}
-                        onChange={(e) => setNeedsTransport(e.target.checked)}
-                        className="w-5 h-5 accent-cyan-500 rounded cursor-pointer shrink-0"
-                      />
-                    </div>
+                    {[
+                      ['booking-urgent', isUrgent, setIsUrgent, 'Mark as Urgent / Same-Day Express Service?', 'For critical breakdowns, overheating, or emergency diagnostic scans.'],
+                      ['booking-transport', needsTransport, setNeedsTransport, 'Request Vehicle Transport Assistance? (Subject to confirmation)', 'Workshop vehicle transport assistance is available subject to confirmation of applicable arrangements upon booking.'],
+                    ].map(([id, checked, setter, title, desc]) => (
+                      <div key={id as string} className={`p-4 ${DARK_B} rounded-2xl flex items-center justify-between gap-4`}>
+                        <label htmlFor={id as string} className="text-xs space-y-0.5 cursor-pointer">
+                          <span className="font-bold text-white block">{title as string}</span>
+                          <span className="text-slate-400">{desc as string}</span>
+                        </label>
+                        <input
+                          id={id as string}
+                          type="checkbox"
+                          checked={checked as boolean}
+                          onChange={(e) => (setter as (v: boolean) => void)(e.target.checked)}
+                          className="w-5 h-5 accent-cyan-500 rounded cursor-pointer shrink-0"
+                        />
+                      </div>
+                    ))}
                   </div>
 
                   {errorBanner}
@@ -1176,7 +1447,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                         setFormError('');
                         setCurrentStep(2);
                       }}
-                      className="px-6 py-3.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-sm flex items-center gap-2 transition-colors"
+                      className={BACK_BTN}
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>Back to Schedule</span>
@@ -1205,7 +1476,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
             {/* Right: Real-Time Sticky Order Summary Sidebar (4 Cols) */}
             <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-28">
-              <div className="bg-[#0b121e] border border-cyan-500/30 rounded-3xl p-6 shadow-xl space-y-6">
+              <div className={`${MAIN_BOX} p-6 space-y-6`}>
                 <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
@@ -1223,7 +1494,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   {/* Vehicle */}
                   <div className="space-y-1">
                     <span className="text-slate-400 block font-semibold">Selected Vehicle</span>
-                    <div className="font-extrabold text-white bg-[#070c14] p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
+                    <div className={`font-extrabold text-white ${DARK_B} p-2.5 rounded-xl flex items-center justify-between`}>
                       <span>{year} {make === 'Other' && customMake ? customMake : make} {model || 'Vehicle'}</span>
                       <span className="text-cyan-400 text-[11px] font-bold">{fuelType}</span>
                     </div>
@@ -1237,20 +1508,20 @@ export const BookingView: React.FC<BookingViewProps> = ({
                     </div>
                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                       {selectedServiceObjects.length === 0 ? (
-                        <div className="text-slate-500 italic p-2 bg-[#070c14] rounded-xl border border-slate-800">
+                        <div className={`text-slate-500 italic p-2 ${DARK_B} rounded-xl`}>
                           No service selected yet.
                         </div>
                       ) : (
                         selectedServiceObjects.map((s) => (
                           <div
                             key={s.id}
-                            className="bg-[#070c14] p-2.5 rounded-xl border border-slate-800 flex items-start justify-between gap-2"
+                            className={`${DARK_B} p-2.5 rounded-xl flex items-start justify-between gap-2`}
                           >
                             <div>
                               <span className="font-bold text-white block leading-tight">{s.title}</span>
                               <span className="text-[10px] text-slate-400">Est: {s.estimatedTime}</span>
                             </div>
-                            <span className="text-cyan-400 font-bold shrink-0 text-right">{s.priceRange}</span>
+                            <span className="text-cyan-400 font-bold shrink-0 text-right">{fmtBookingPrice(s)}</span>
                           </div>
                         ))
                       )}
@@ -1260,7 +1531,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   {/* Location & Time */}
                   <div className="space-y-1 pt-1 border-t border-slate-800/80">
                     <span className="text-slate-400 block font-semibold">Appointment Schedule</span>
-                    <div className="bg-[#070c14] p-2.5 rounded-xl border border-slate-800 space-y-1 text-slate-300">
+                    <div className={`${DARK_B} p-2.5 rounded-xl space-y-1 text-slate-300`}>
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         <span className="font-bold text-white">
@@ -1269,7 +1540,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 text-cyan-400 font-semibold">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{date} ({time.split(' ')[0]} {time.split(' ')[1]})</span>
+                        <span>{isQuoteOnlyFlow ? 'Flexible (Preliminary Quote First)' : `${date} (${time.split(' ')[0]} ${time.split(' ')[1]})`}</span>
                       </div>
                     </div>
                   </div>
@@ -1311,7 +1582,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
           </div>
         ) : (
           /* STEP 4: SUCCESS CONFIRMATION STATE */
-          <div className="max-w-3xl mx-auto bg-[#0b121e] border border-cyan-500/30 rounded-3xl p-8 md:p-12 shadow-2xl text-center space-y-8 animate-in zoom-in-95 duration-300">
+          <div className={`max-w-3xl mx-auto ${MAIN_BOX} p-8 md:p-12 text-center space-y-8 animate-in zoom-in-95 duration-300`}>
             <div className="w-20 h-20 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center mx-auto shadow-xl shadow-cyan-500/20">
               <CheckCircle2 className="w-12 h-12" />
             </div>
@@ -1340,27 +1611,19 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
             {/* Booking Summary Table */}
             {bookingResult && (
-              <div className="bg-[#070c14] p-6 rounded-2xl border border-slate-800 max-w-xl mx-auto text-xs text-left text-slate-300 space-y-3">
-                <div className="flex justify-between border-b border-slate-800 pb-2.5">
-                  <span className="text-slate-400">Customer:</span>
-                  <span className="font-bold text-white">{customerName} ({phone})</span>
-                </div>
-                <div className="flex justify-between border-b border-slate-800 pb-2.5">
-                  <span className="text-slate-400">Vehicle:</span>
-                  <span className="font-bold text-white">{bookingResult.vehicle}</span>
-                </div>
-                <div className="flex justify-between border-b border-slate-800 pb-2.5">
-                  <span className="text-slate-400">Workshop Location:</span>
-                  <span className="font-bold text-white">{bookingResult.branch}</span>
-                </div>
-                <div className="flex justify-between border-b border-slate-800 pb-2.5">
-                  <span className="text-slate-400">Scheduled Date & Time:</span>
-                  <span className="font-bold text-cyan-400">{bookingResult.date} • {bookingResult.time}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Services:</span>
-                  <span className="font-bold text-white text-right max-w-xs">{bookingResult.services}</span>
-                </div>
+              <div className={`${DARK_B} p-6 rounded-2xl max-w-xl mx-auto text-xs text-left text-slate-300 space-y-3`}>
+                {[
+                  ['Customer:', `${customerName} (${phone})`, 'text-white'],
+                  ['Vehicle:', bookingResult.vehicle, 'text-white'],
+                  ['Workshop Location:', bookingResult.branch, 'text-white'],
+                  ['Scheduled Date & Time:', `${bookingResult.date} • ${bookingResult.time}`, 'text-cyan-400'],
+                  ['Services:', bookingResult.services, 'text-white text-right max-w-xs'],
+                ].map(([k, v, cls], i) => (
+                  <div key={k} className={`flex justify-between${i < 4 ? ' border-b border-slate-800 pb-2.5' : ''}`}>
+                    <span className="text-slate-400">{k}</span>
+                    <span className={`font-bold ${cls}`}>{v}</span>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -1381,14 +1644,14 @@ export const BookingView: React.FC<BookingViewProps> = ({
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="w-full sm:w-auto px-6 py-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition-colors"
+                className={`${STEP4_BTN} bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition-colors`}
               >
                 Book Another Appointment
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('home')}
-                className="w-full sm:w-auto px-6 py-4 rounded-xl bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 font-bold text-sm hover:bg-cyan-950 transition-colors"
+                className={`${STEP4_BTN} bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 font-bold text-sm hover:bg-cyan-950 transition-colors`}
               >
                 Back to Home Page
               </button>
@@ -1415,7 +1678,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
           {APPOINTMENT_FAQS.map((faq, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-2xl bg-[#0b121e] border border-slate-800 space-y-2"
+              className={`p-6 rounded-2xl ${CARD_B} space-y-2`}
             >
               <h3 className="font-bold text-sm sm:text-base text-white flex items-start gap-2">
                 <HelpCircle className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
@@ -1437,7 +1700,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
               <MapPin className="w-4 h-4" />
               <span>Workshop Facilities</span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-white">
+            <h3 className={H2_CLS.replace('flex items-center gap-2', '')}>
               Visiting in Person? Here is Where to Find Us
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
@@ -1446,19 +1709,16 @@ export const BookingView: React.FC<BookingViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => onNavigate('locations')}
-              className="px-6 py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm transition-all shadow-lg shadow-cyan-500/20 active:scale-95"
-            >
-              View Branch Maps & Hours
-            </button>
-            <a
-              href="tel:+923330177717"
-              onClick={() => trackPhoneClick('booking_locations_strip')}
-              className="px-6 py-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-xs sm:text-sm hover:border-cyan-500/40 transition-colors"
-            >
-              Call +92 333 0177717
-            </a>
+            {[
+              ['btn', 'View Branch Maps & Hours', 'px-6 py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm transition-all shadow-lg shadow-cyan-500/20 active:scale-95'],
+              ['tel', 'Call +92 333 0177717', 'px-6 py-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-xs sm:text-sm hover:border-cyan-500/40 transition-colors'],
+            ].map(([kind, label, cls]) =>
+              kind === 'btn' ? (
+                <button key={kind} onClick={() => onNavigate('locations')} className={cls}>{label}</button>
+              ) : (
+                <a key={kind} href="tel:+923330177717" onClick={() => trackPhoneClick('booking_locations_strip')} className={cls}>{label}</a>
+              )
+            )}
           </div>
         </div>
       </section>

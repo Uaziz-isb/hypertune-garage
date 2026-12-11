@@ -4,8 +4,11 @@ import { brandsData } from '../data/brandsData';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
+import { buildAutoRepairSchema } from '../utils/serviceSchema';
+import { getBrandServiceSlug } from '../utils/brandServiceLinks';
 import { FAQSection } from '../components/FAQSection';
 import { NotFoundView } from './NotFoundView';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   Wrench,
   ShieldCheck,
@@ -17,7 +20,6 @@ import {
   ArrowRight,
   Calendar,
   Sparkles,
-  HelpCircle
 } from 'lucide-react';
 
 interface BrandDetailViewProps {
@@ -33,41 +35,10 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
 
   const brandUrl = `https://hypertunegarage.pk/brands/${brand.slug}/`;
   const brandBreadcrumbs = buildDetailBreadcrumbs('brands', brand.name, brand.slug);
-  const customSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        url: 'https://hypertunegarage.pk/',
-        telephone: '+923330177717',
-        priceRange: '$$$',
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'Shop 1-G, Ground Floor, Central Ave, O-9 Block E Police Foundation',
-          addressLocality: 'Islamabad',
-          addressRegion: 'PK-IS',
-          postalCode: '44000',
-          addressCountry: 'PK',
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: 33.5622113,
-          longitude: 73.1345365,
-        },
-        openingHoursSpecification: [
-          {
-            '@type': 'OpeningHoursSpecification',
-            dayOfWeek: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-            opens: '10:00',
-            closes: '22:00',
-          },
-        ],
-      },
-      buildBreadcrumbListSchema(brandBreadcrumbs, 'https://hypertunegarage.pk', false)!,
-    ],
-  };
+  const customSchema = [
+    buildAutoRepairSchema(brand.heroImage),
+    buildBreadcrumbListSchema(brandBreadcrumbs, 'https://hypertunegarage.pk', true)!,
+  ];
 
   return (
     <div className="bg-[#030712] text-slate-100 min-h-screen">
@@ -115,6 +86,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
                 href={`https://wa.me/923330177717?text=${encodeURIComponent(`Hi HyperTune Garage, I need specialized service/diagnostics for my ${brand.name.split(' ')[0]}.`)}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackWhatsAppClick('brand_detail_hero', brand.slug)}
                 className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold px-6 py-3 rounded-xl border border-slate-700 transition-colors"
               >
                 <MessageSquare className="w-4 h-4 text-emerald-400" /> WhatsApp Specialist
@@ -202,12 +174,31 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
                 Specialized Workshop Services Offered
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {brand.specializedServices.map((srv, idx) => (
-                  <div key={idx} className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
-                    <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0" />
-                    <span className="text-sm font-semibold text-slate-200 text-justify">{srv}</span>
-                  </div>
-                ))}
+                {brand.specializedServices.map((srv, idx) => {
+                  const targetSlug = getBrandServiceSlug(srv);
+                  if (targetSlug) {
+                    return (
+                      <a
+                        key={idx}
+                        href={`/services/${targetSlug}/`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('service-detail', targetSlug);
+                        }}
+                        className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-cyan-500/40 transition-colors group"
+                      >
+                        <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0" />
+                        <span className="text-sm font-semibold text-slate-200 group-hover:text-cyan-400 transition-colors text-justify">{srv}</span>
+                      </a>
+                    );
+                  }
+                  return (
+                    <div key={idx} className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
+                      <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0" />
+                      <span className="text-sm font-semibold text-slate-200 text-justify">{srv}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -263,6 +254,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
                 </button>
                 <a
                   href="tel:+923330177717"
+                  onClick={() => trackPhoneClick('brand_detail_hotline')}
                   className="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2 border border-slate-700"
                 >
                   <Phone className="w-4 h-4 text-cyan-400" /> Call Hotline (+92 333 0177717)

@@ -538,7 +538,25 @@ app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => 
       return res.status(400).json({ success: false, error: "Invalid booking payload." });
     }
 
-    const { name, phone, email, vehicleMake, vehicleModel, year, location, service, date, time, notes, priority, isUrgent, pickup } = req.body;
+    const {
+      name,
+      phone,
+      email,
+      vehicleMake,
+      vehicleModel,
+      year,
+      location,
+      service,
+      date,
+      time,
+      notes,
+      priority,
+      isUrgent,
+      pickup,
+      odometer,
+      oilPreference,
+      maintenanceRequirements,
+    } = req.body;
 
     if (typeof name !== "string" || name.trim().length < 2) {
       return res.status(400).json({ success: false, error: "Please provide a valid customer name." });
@@ -625,6 +643,70 @@ app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => 
         : "Flexible";
     const cleanNotes = typeof notes === "string" ? sanitizeSingleLine(notes, 500, /[\u0000-\u001F\u007F]/g) : "";
 
+    let cleanOdometer: number | undefined;
+    if (odometer !== undefined && odometer !== null && odometer !== "") {
+      if (typeof odometer === "number") {
+        if (!Number.isInteger(odometer) || odometer < 0 || odometer > 2000000) {
+          return res.status(400).json({
+            success: false,
+            error: "Please provide a valid whole-number odometer reading between 0 and 2,000,000 km.",
+          });
+        }
+        cleanOdometer = odometer;
+      } else if (typeof odometer === "string") {
+        const trimmedOdo = odometer.trim();
+        if (trimmedOdo.length > 0) {
+          if (!/^\d+$/.test(trimmedOdo)) {
+            return res.status(400).json({
+              success: false,
+              error: "Please provide a valid whole-number odometer reading between 0 and 2,000,000 km.",
+            });
+          }
+          const parsedOdo = Number(trimmedOdo);
+          if (!Number.isSafeInteger(parsedOdo) || parsedOdo < 0 || parsedOdo > 2000000) {
+            return res.status(400).json({
+              success: false,
+              error: "Please provide a valid whole-number odometer reading between 0 and 2,000,000 km.",
+            });
+          }
+          cleanOdometer = parsedOdo;
+        }
+      } else {
+        return res.status(400).json({
+          success: false,
+          error: "Please provide a valid whole-number odometer reading between 0 and 2,000,000 km.",
+        });
+      }
+    }
+
+    let cleanOilPreference = "";
+    if (oilPreference !== undefined && oilPreference !== null && oilPreference !== "") {
+      if (typeof oilPreference !== "string") {
+        return res.status(400).json({ success: false, error: "Invalid engine oil specification format." });
+      }
+      if (oilPreference.trim().length > 100) {
+        return res.status(400).json({
+          success: false,
+          error: "Preferred engine oil or specification must be 100 characters or fewer.",
+        });
+      }
+      cleanOilPreference = sanitizeSingleLine(oilPreference, 100, /[\u0000-\u001F\u007F<>]/g);
+    }
+
+    let cleanMaintenanceRequirements = "";
+    if (maintenanceRequirements !== undefined && maintenanceRequirements !== null && maintenanceRequirements !== "") {
+      if (typeof maintenanceRequirements !== "string") {
+        return res.status(400).json({ success: false, error: "Invalid maintenance requirements format." });
+      }
+      if (maintenanceRequirements.trim().length > 300) {
+        return res.status(400).json({
+          success: false,
+          error: "Additional maintenance requirements must be 300 characters or fewer.",
+        });
+      }
+      cleanMaintenanceRequirements = sanitizeSingleLine(maintenanceRequirements, 300, /[\u0000-\u001F\u007F<>]/g);
+    }
+
     if (isUrgent !== undefined && isUrgent !== null && typeof isUrgent !== "boolean") {
       return res.status(400).json({ success: false, error: "Invalid urgency flag." });
     }
@@ -680,6 +762,9 @@ app.post("/api/booking", createRateLimiter("booking", 15, 60000), (req, res) => 
       `*Scheduled:* ${cleanDate} (${cleanTime})\n` +
       `*Services:* ${cleanService}\n` +
       `${pickup === true ? "*Transport Request:* Requested (subject to confirmation)\n" : ""}` +
+      `${cleanOdometer !== undefined ? `*Odometer:* ${cleanOdometer.toLocaleString("en-US")} km\n` : ""}` +
+      `${cleanOilPreference ? `*Preferred Oil/Spec:* ${cleanOilPreference}\n` : ""}` +
+      `${cleanMaintenanceRequirements ? `*Maintenance Requirements:* ${cleanMaintenanceRequirements}\n` : ""}` +
       `${cleanNotes ? `*Notes:* ${cleanNotes}\n` : ""}` +
       `*Priority:* ${resolvedPriority}`
     );
@@ -849,7 +934,7 @@ app.get(["/llms.txt", "/.well-known/llms.txt"], (req, res) => {
 - [Car Detailing & Ceramic Coating](${baseUrl}/services/car-detailing/): Multi-stage paint correction, hydrophobic ceramic coating, and interior deep cleaning.
 - [Engine Repair & Overhaul](${baseUrl}/services/engine-services/): Precision engine rebuilding, cylinder head work, timing belt/chain replacement, and turbocharger servicing.
 - [Car Diagnostics & Pre-Purchase Inspection](${baseUrl}/services/inspection-diagnostics/): Multi-brand computerized diagnostic scanners and structured pre-purchase inspections.
-- [Periodic Maintenance & Lube Service](${baseUrl}/services/maintenance-servicing/): Scheduled synthetic oil changes, vehicle-matched filters, fluid checks, and safety inspections.
+- [Periodic Maintenance & Lube Service](${baseUrl}/services/maintenance-servicing/): Scheduled maintenance covering engine oil (market-available brands arranged on request per compatibility and availability), oil/air/cabin/fuel filters, spark plugs, and fluid/safety checks (Basic Maintenance from PKR 1,000; Oil Change & Periodic Maintenance PKR 6,000–18,000; overall range PKR 1,000–20,000).
 - [Brakes, Suspension & Alignment](${baseUrl}/services/brake-suspension-steering/): Brake servicing, air/coil suspension overhaul, steering rack repair, and computerized wheel alignment.
 - [Transmission & Gearbox Services](${baseUrl}/services/transmission-drivetrain/): Dual-clutch (DSG/DCT), CVT, and automatic torque-converter gearbox diagnostics, mechatronic repair, and fluid servicing.
 - [Vehicle Wrap & Color Change](${baseUrl}/services/vehicle-wrap/): Cast vinyl color-change wraps, stealth satin/gloss finishes, roof wraps, and chrome-delete styling.

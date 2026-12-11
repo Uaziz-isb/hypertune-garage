@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PageId } from '../types';
 import { Logo } from './Logo';
 import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
-import { brandsData } from '../data/brandsData';
+import { brandDirectory } from '../data/brandDirectory';
 import {
   Phone,
   Clock,
@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Shield,
   Palette,
-  Zap,
   Cpu,
   Sparkles,
   Disc,
@@ -315,7 +314,7 @@ export const Header: React.FC<HeaderProps> = ({
                               MULTI-BRAND DIAGNOSTICS &amp; SPECIALIST CARE
                             </span>
                             <p className="text-sm font-bold text-white mt-1">
-                              {brandsData.length} Dedicated Vehicle Brand Specialist Hubs
+                              {brandDirectory.length} Dedicated Vehicle Brand Specialist Hubs
                             </p>
                           </div>
                           <a
@@ -333,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                         {/* 4-Column Brands Grid */}
                         <div className="grid grid-cols-4 gap-1.5 max-h-[380px] overflow-y-auto pr-1">
-                          {brandsData.map((brand) => {
+                          {brandDirectory.map((brand) => {
                             const shortName = brand.name.replace(/ Repair.*| Service.*| Maintenance.*| Specialist.*/i, '') || brand.name;
                             const shortDiag = brand.diagnosticSoftware.split(',')[0].trim();
                             return (

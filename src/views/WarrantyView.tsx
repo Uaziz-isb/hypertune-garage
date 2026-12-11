@@ -2,7 +2,18 @@ import React from 'react';
 import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
-import { ShieldCheck, Award, CheckCircle2, AlertTriangle, FileCheck, PhoneCall, RefreshCw, Sparkles, Wrench, Lock, FileText, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Award, CheckCircle2, AlertTriangle, FileCheck, PhoneCall, RefreshCw, Sparkles, Wrench, Lock, FileText } from 'lucide-react';
+import { trackWhatsAppClick } from '../utils/analytics';
+
+const ELIGIBLE_PARTS_TERMS =
+  "Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer's or supplier's warranty terms, component eligibility and applicable conditions.";
+
+const ELIGIBLE_WARRANTY_CARDS = [
+  ['Engine Overhaul & Repair', 'Coverage confirmed on estimate and final invoice'],
+  ['Transmission & Drivetrain Repair', 'Road-test and fluid-level check completed before delivery'],
+  ['Brake, Suspension & Steering', 'Component eligibility specified in writing on invoice'],
+  ['Car AC Repair & Cooling', 'Pressure check and part terms recorded at handover'],
+] as const;
 
 interface WarrantyViewProps {
   onNavigate: (page: PageId) => void;
@@ -30,27 +41,27 @@ export const WarrantyView: React.FC<WarrantyViewProps> = ({ onNavigate, onOpenBo
 
       {/* Navigation Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-center gap-3 p-2 bg-[#0a101d] border border-slate-800 rounded-2xl">
-        <button
-          onClick={() => onNavigate('privacy')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <Lock className="w-4 h-4" />
-          <span>Privacy Policy</span>
-        </button>
-        <button
-          onClick={() => onNavigate('terms')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <FileText className="w-4 h-4" />
-          <span>Terms & Conditions</span>
-        </button>
-        <button
-          onClick={() => onNavigate('warranty')}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Warranty Specs</span>
-        </button>
+        {[
+          ['privacy', 'Privacy Policy', Lock],
+          ['terms', 'Terms & Conditions', FileText],
+          ['warranty', 'Warranty Specs', ShieldCheck],
+        ].map(([id, label, IconComp]) => {
+          const Icon = IconComp as React.FC<{ className?: string }>;
+          return (
+            <button
+              key={id as string}
+              onClick={() => onNavigate(id as PageId)}
+              className={`px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                id === 'warranty'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold shadow-lg shadow-cyan-500/20'
+                  : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold transition-all border border-slate-800'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label as string}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 4 Feature Highlights Grid */}
@@ -110,77 +121,25 @@ export const WarrantyView: React.FC<WarrantyViewProps> = ({ onNavigate, onOpenBo
 
           <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 text-xs text-slate-300 leading-relaxed">
             <strong className="text-emerald-400 block mb-1">12-Month Written Parts Warranty</strong>
-            Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer&apos;s or supplier&apos;s warranty terms, component eligibility and applicable conditions. Exact coverage is confirmed on the service estimate and final invoice. Labour, consumables and unrelated components are not automatically covered.
+            {ELIGIBLE_PARTS_TERMS} Exact coverage is confirmed on the service estimate and final invoice. Labour, consumables and unrelated components are not automatically covered.
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            {/* Engine & Overhaul */}
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-white text-sm">Engine Overhaul &amp; Repair</span>
-                <span className="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 font-bold border border-cyan-500/30 text-[10px]">
-                  12-Month Parts Terms
-                </span>
+            {ELIGIBLE_WARRANTY_CARDS.map(([title, note]) => (
+              <div key={title} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-white text-sm">{title}</span>
+                  <span className="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 font-bold border border-cyan-500/30 text-[10px]">
+                    12-Month Parts Terms
+                  </span>
+                </div>
+                <p className="text-slate-400 leading-relaxed">{ELIGIBLE_PARTS_TERMS}</p>
+                <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{note}</span>
+                </div>
               </div>
-              <p className="text-slate-400 leading-relaxed">
-                Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer&apos;s or supplier&apos;s warranty terms, component eligibility and applicable conditions.
-              </p>
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Coverage confirmed on estimate and final invoice</span>
-              </div>
-            </div>
-
-            {/* Transmission */}
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-white text-sm">Transmission &amp; Drivetrain Repair</span>
-                <span className="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 font-bold border border-cyan-500/30 text-[10px]">
-                  12-Month Parts Terms
-                </span>
-              </div>
-              <p className="text-slate-400 leading-relaxed">
-                Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer&apos;s or supplier&apos;s warranty terms, component eligibility and applicable conditions.
-              </p>
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Road-test and fluid-level check completed before delivery</span>
-              </div>
-            </div>
-
-            {/* Brake & Suspension */}
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-white text-sm">Brake, Suspension &amp; Steering</span>
-                <span className="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 font-bold border border-cyan-500/30 text-[10px]">
-                  12-Month Parts Terms
-                </span>
-              </div>
-              <p className="text-slate-400 leading-relaxed">
-                Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer&apos;s or supplier&apos;s warranty terms, component eligibility and applicable conditions.
-              </p>
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Component eligibility specified in writing on invoice</span>
-              </div>
-            </div>
-
-            {/* Car AC Repair */}
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-white text-sm">Car AC Repair &amp; Cooling</span>
-                <span className="px-2.5 py-1 rounded-full bg-cyan-950 text-cyan-400 font-bold border border-cyan-500/30 text-[10px]">
-                  12-Month Parts Terms
-                </span>
-              </div>
-              <p className="text-slate-400 leading-relaxed">
-                Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer&apos;s or supplier&apos;s warranty terms, component eligibility and applicable conditions.
-              </p>
-              <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Pressure check and part terms recorded at handover</span>
-              </div>
-            </div>
+            ))}
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 leading-relaxed">
@@ -248,6 +207,7 @@ export const WarrantyView: React.FC<WarrantyViewProps> = ({ onNavigate, onOpenBo
             href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20want%20to%20inquire%20about%20warranty%20coverage."
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackWhatsAppClick('warranty_cta')}
             className="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-2 transition-all"
           >
             <PhoneCall className="w-4 h-4 text-cyan-400" />

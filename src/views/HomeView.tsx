@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { PageId } from '../types';
 import { servicesData } from '../data/servicesData';
-import { brandsData, getBrandDisplayName } from '../data/brandsData';
+import { brandDirectory, getBrandDisplayName } from '../data/brandDirectory';
 import { locationsData } from '../data/locationsData';
 import { images } from '../data/images';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
 import { CostEstimator } from '../components/CostEstimator';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   Wrench,
   ShieldCheck,
@@ -145,6 +146,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20want%20to%20get%20an%20instant%20PPF%20and%20repair%20estimate."
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('home_hero')}
                 className="w-full sm:w-auto px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/20 active:scale-95 transition-all"
               >
                 <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
@@ -305,6 +307,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Automotive Engineering & Studio Offerings
             </span>
             <h2 className="text-3xl font-black text-white">All Main Services</h2>
+            <p className="text-xs text-slate-400">Indicative ranges depend on vehicle size, selected package or coverage, vehicle requirements, and confirmed scope.</p>
           </div>
 
           {/* Filter Pills */}
@@ -377,9 +380,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {service.shortDesc}
                   </p>
 
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                    <span className="text-slate-400">Est Range:</span>
-                    <span className="font-extrabold text-cyan-400">{service.priceRange.split('-')[0]}</span>
+                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-400 shrink-0">Indicative:</span>
+                    <span className="font-extrabold text-cyan-400 text-right">{service.priceRange.replace(/\s*-\s*PKR\s*/i, '–')}</span>
                   </div>
                 </div>
               </div>
@@ -412,7 +415,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="bg-[#0b121e] border border-slate-800/90 rounded-2xl p-5 md:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              Dedicated Brand Specialist Hubs ({brandsData.length} Makes)
+              Dedicated Brand Specialist Hubs ({brandDirectory.length} Makes)
             </p>
             <a
               href="/brands/"
@@ -426,7 +429,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </a>
           </div>
           <div className="flex flex-wrap gap-2">
-            {brandsData.map((brand) => (
+            {brandDirectory.map((brand) => (
               <a
                 key={brand.id}
                 href={`/brands/${brand.slug}/`}
@@ -666,6 +669,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <>
                       <a
                         href="tel:+923330177717"
+                        onClick={() => trackPhoneClick('home_locations_card')}
                         className="flex-1 py-2.5 px-3 rounded-xl bg-[#070c14] hover:bg-slate-800 text-white font-bold text-xs border border-slate-800 flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Phone className="w-3.5 h-3.5 text-cyan-400" />

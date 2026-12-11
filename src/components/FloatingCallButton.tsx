@@ -1,7 +1,7 @@
 import React from 'react';
 import { Phone } from 'lucide-react';
 import { locationsData } from '../data/locationsData';
-import { trackEvent } from '../utils/analytics';
+import { trackPhoneClick } from '../utils/analytics';
 import { FLOATING_BTN_CLASS } from './BackToTopButton';
 
 export const FloatingCallButton: React.FC = () => {
@@ -11,13 +11,7 @@ export const FloatingCallButton: React.FC = () => {
   return (
     <a
       href={`tel:${phone.replace(/\s+/g, '')}`}
-      onClick={() =>
-        trackEvent('phone_call_click', {
-          event_category: 'Engagement',
-          click_source: 'floating_call_button',
-          phone_number: phone,
-        })
-      }
+      onClick={() => trackPhoneClick('floating_call_button')}
       aria-label={label}
       title={label}
       className={`pointer-events-auto text-cyan-400 ${FLOATING_BTN_CLASS}`}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Search, ChevronRight, Wrench, ShieldCheck, MapPin, BookOpen, HelpCircle, Award } from 'lucide-react';
+import { X, Search, ChevronRight, Wrench, BookOpen, Award } from 'lucide-react';
 import { PageId } from '../types';
 import { servicesData } from '../data/servicesData';
 import { brandsData } from '../data/brandsData';

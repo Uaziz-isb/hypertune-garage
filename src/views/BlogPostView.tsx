@@ -1,18 +1,19 @@
 import React from 'react';
 import { PageId } from '../types';
 import { blogData } from '../data/blogData';
+import { servicesData } from '../data/servicesData';
 import { images } from '../data/images';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
 import { NotFoundView } from './NotFoundView';
 import { toIsoDate, toAbsoluteImageUrl } from '../utils/canonical';
-import { ArrowLeft, Clock, Calendar, Share2, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Calendar, Share2, Wrench } from 'lucide-react';
 
 interface BlogPostProps {
   slug?: string;
   onNavigate: (page: PageId, slug?: string) => void;
-  onOpenBooking: () => void;
+  onOpenBooking: (serviceId?: string) => void;
 }
 
 export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpenBooking }) => {
@@ -31,6 +32,11 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
   if (!post) {
     return <NotFoundView onNavigate={onNavigate} />;
   }
+
+  const relatedServiceItems = (post.relatedServices || [])
+    .map((relSlug) => servicesData.find((s) => s.slug === relSlug))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const primaryServiceSlug = relatedServiceItems[0]?.slug;
 
   const postUrl = `https://hypertunegarage.pk/blog/${post.slug}/`;
   const isoDate = toIsoDate(post.publishedDate);
@@ -190,6 +196,31 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
           </button>
         </div>
 
+        {/* Related Workshop Services */}
+        {relatedServiceItems.length > 0 && (
+          <section className="bg-[#070c14] border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3">
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-cyan-400">
+              Related Workshop Services
+            </h2>
+            <div className="flex flex-wrap gap-2.5">
+              {relatedServiceItems.map((rel) => (
+                <a
+                  key={rel.slug}
+                  href={`/services/${rel.slug}/`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('service-detail', rel.slug);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b121e] border border-slate-800 hover:border-cyan-500/40 text-xs font-bold text-slate-200 hover:text-cyan-400 transition-colors"
+                >
+                  <span>{rel.title}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Call to action */}
         <div className="bg-[#0b121e] border border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-xl">
           {post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? (
@@ -199,7 +230,7 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
                 HyperTune Garage provides general OBD fault-code scanning and routine mechanical care in Islamabad, and does not repair, rebuild, or rebalance hybrid battery packs. Consult a qualified hybrid-battery specialist for high-voltage pack work.
               </p>
               <button
-                onClick={onOpenBooking}
+                onClick={() => onOpenBooking(primaryServiceSlug)}
                 className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/30"
               >
                 Book General Vehicle Inspection
@@ -212,7 +243,7 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
                 Schedule a diagnostic check at our Islamabad Flagship Hub serving Islamabad &amp; Rawalpindi.
               </p>
               <button
-                onClick={onOpenBooking}
+                onClick={() => onOpenBooking(primaryServiceSlug)}
                 className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/30"
               >
                 Book Workshop Inspection Now

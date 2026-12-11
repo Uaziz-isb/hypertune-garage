@@ -37,7 +37,6 @@ export interface BrandItem {
   seo: {
     title: string;
     description: string;
-    keywords: string[];
   };
 }
 
@@ -80,6 +79,7 @@ export interface ServiceItem {
   faqs: { question: string; answer: string }[];
   relatedServiceSlugs?: string[];
   isFeatured?: boolean;
+  headings?: readonly [string, string, string, string, string, string];
   seo: {
     seoTitle: string;
     metaDescription: string;

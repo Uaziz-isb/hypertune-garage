@@ -3,6 +3,12 @@ import { images } from './images';
 import { getRouteMetadata } from './metadataRegistry';
 import { serviceGuideMap } from './guideData';
 
+const EDITORIAL_AUTHOR = {
+  name: 'HyperTune Garage Editorial Team',
+  role: 'Workshop Technical Documentation',
+  avatar: images.logo,
+};
+
 const baseBlogData: BlogPost[] = [
   {
     id: 'p0a80-hybrid-battery-repair-guide-pakistan',
@@ -10,11 +16,7 @@ const baseBlogData: BlogPost[] = [
     title: 'P0A80 Error Code Explained: Causes, Symptoms & Specialist Options in Pakistan',
     excerpt: 'Understand why P0A80 triggers on Toyota Prius, Aqua, and Honda Vezel hybrids in Pakistan, common heat causes, and when a hybrid-battery specialist is needed.',
     category: 'Hybrid Tech',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'August 18, 2026',
     readTime: '8 min read',
     featuredImage: images.blogHybridGuide,
@@ -31,11 +33,7 @@ const baseBlogData: BlogPost[] = [
     title: 'BMW Drivetrain Malfunction & Check Engine Light: Causes, Diagnostic Codes & Fixes in Pakistan',
     excerpt: 'Detailed technical guide explaining BMW Drivetrain Malfunction warnings, Valvetronic sensor drift, VANOS solenoids, electric water pump failures, and computerized diagnostic scanning.',
     category: 'German Cars',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'August 10, 2026',
     readTime: '9 min read',
     featuredImage: images.galleryBmwBrakes,
@@ -52,11 +50,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Mercedes-Benz Airmatic Suspension Dropping: Strut Leaks, Compressor Failure & Diagnostics in Pakistan',
     excerpt: 'How to diagnose and repair sagging Airmatic air suspension, "Car Too Low" warnings, valve block leaks, and air compressor burnout in Mercedes-Benz S-Class, E-Class, and ML/GLE models.',
     category: 'German Cars',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'August 04, 2026',
     readTime: '7 min read',
     featuredImage: images.heroG63Ceramic,
@@ -73,11 +67,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Audi DSG / S-Tronic Transmission Jerking & Mechatronic Unit Failure: Causes & Permanent Fixes',
     excerpt: 'Comprehensive troubleshooting guide for Audi S-Tronic (DQ200, DQ250, DL501) Dual-Clutch transmissions: mechatronic valve body rebuild, clutch pack wear, and fluid maintenance in Islamabad.',
     category: 'German Cars',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 26, 2026',
     readTime: '8 min read',
     featuredImage: images.galleryAudiService,
@@ -94,11 +84,7 @@ const baseBlogData: BlogPost[] = [
     title: 'PPF vs Ceramic Coating in Pakistan: Complete Comparison for Stone Chips, UV & Swirl Protection',
     excerpt: 'Expert comparison between TPU Paint Protection Film and Nano-Ceramic Coatings for Pakistani roads: stone chip defense, UV heat resistance, swirl marks, and hybrid setups.',
     category: 'PPF & Paint Protection',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 11, 2026',
     readTime: '12 min read',
     featuredImage: images.blogPpfGuide,
@@ -115,11 +101,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Car AC Blowing Warm Air in Pakistan: Compressor, Condenser & R134a Gas Troubleshooting',
     excerpt: 'Why automotive air conditioning systems lose cooling power in Pakistani 45°C summers, how to detect refrigerant leaks, and compressor magnetic clutch repairs.',
     category: 'Maintenance Tips',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 03, 2026',
     readTime: '6 min read',
     featuredImage: images.serviceElectrical,
@@ -136,11 +118,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Engine Overhaul vs Kabli/Used Engine Replacement: Cost, Reliability & Warranty in Islamabad',
     excerpt: 'Detailed comparison between rebuilding your original engine to manufacturer specifications versus swapping an imported used (Kabli) engine in Pakistan.',
     category: 'Engine Care',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'June 25, 2026',
     readTime: '8 min read',
     featuredImage: images.heroEngineOverhaul,
@@ -157,11 +135,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Choosing the Right Engine Oil (0W-20 vs 5W-30 vs 5W-40) for Extreme Pakistani Temperatures',
     excerpt: 'How to select the perfect synthetic motor oil viscosity for Japanese, German, and local vehicles facing 45°C summer heat in Islamabad and Rawalpindi.',
     category: 'Maintenance Tips',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'June 18, 2026',
     readTime: '7 min read',
     featuredImage: images.blogSummerCooling,
@@ -178,11 +152,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Pre-Purchase Used Car Inspection Checklist: Buyer Guide for Islamabad & Rawalpindi',
     excerpt: 'How our automotive inspection technicians check for flood damage, structural chassis welds, service-history warning signs, and repainted body panels before you buy a used car.',
     category: 'Buyer Guides',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'June 09, 2026',
     readTime: '8 min read',
     featuredImage: images.serviceDiagnostics,
@@ -199,11 +169,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Computerized Wheel Alignment vs Traditional Alignment: Preventing Tire Wear on Pakistani Roads',
     excerpt: 'Why computerized wheel alignment is essential for high-speed motorway stability, extended tire life, and steering wheel centering in Islamabad and Rawalpindi.',
     category: 'Maintenance Tips',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'May 30, 2026',
     readTime: '6 min read',
     featuredImage: images.serviceSuspension,
@@ -220,11 +186,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Honda Vezel Hybrid Transmission Warning & Clutch Actuator Overheating Solution',
     excerpt: 'How to diagnose and fix the "Transmission Temperature High" warning, replace degraded clutch fluid, and service i-DCD dual-clutch actuators in Pakistan.',
     category: 'Hybrid Tech',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'May 21, 2026',
     readTime: '7 min read',
     featuredImage: images.galleryStronicBox,
@@ -241,11 +203,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Porsche Maintenance & Service Guide: 911, Cayenne, Panamera & Macan in Pakistan',
     excerpt: 'Comprehensive maintenance schedules, PDK transmission oil changes, PASM air suspension care, and computerized diagnostics for Porsche owners in Islamabad and Rawalpindi.',
     category: 'German Cars',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'May 10, 2026',
     readTime: '8 min read',
     featuredImage: images.heroPorscheStudio,
@@ -262,11 +220,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Toyota Land Cruiser & Prado V8 Maintenance Guide: 1VD-FTV / 3UR-FE Longevity in Pakistan',
     excerpt: 'Essential maintenance practices to support Toyota Land Cruiser LC200/LC300 V8 diesel and petrol engine longevity in Pakistan.',
     category: 'Popular Brands',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'May 02, 2026',
     readTime: '8 min read',
     featuredImage: images.galleryLc300Alignment,
@@ -283,11 +237,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Car Vinyl Wrap Guide Pakistan: Cost, Care & Longevity',
     excerpt: 'Complete guide to vehicle vinyl wrapping in Pakistan: cast vs calendered films under summer sun, edge finishing, paint preservation, and maintenance wash protocols.',
     category: 'PPF & Paint Protection',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 18, 2026',
     readTime: '9 min read',
     featuredImage: images.serviceWrap,
@@ -304,11 +254,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Car Denting & Paint Repair Guide Pakistan',
     excerpt: 'How conventional dent repair, panel preparation, paint matching, and clear-coat refinishing restore damaged vehicle bodywork in Pakistan.',
     category: 'PPF & Paint Protection',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 20, 2026',
     readTime: '10 min read',
     featuredImage: images.servicePaint,
@@ -325,11 +271,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Car Body Kit & Modification Guide Pakistan | Styling',
     excerpt: 'Comprehensive guide to car body styling in Pakistan: ABS plastic and composite styling kits, speed breaker clearance, bumper fitment, and paint matching.',
     category: 'Maintenance Tips',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 22, 2026',
     readTime: '8 min read',
     featuredImage: images.serviceBodyMod,
@@ -346,11 +288,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Ceramic Coating Maintenance Guide Pakistan | Detailing',
     excerpt: 'Expert guide to maintaining ceramic coatings in Pakistan: multi-stage paint correction stages, hard water spot etching defense, and safe two-bucket washing.',
     category: 'PPF & Paint Protection',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 24, 2026',
     readTime: '9 min read',
     featuredImage: images.serviceDetailing,
@@ -367,11 +305,7 @@ const baseBlogData: BlogPost[] = [
     title: 'Car Overheating & Radiator Flush Guide Pakistan',
     excerpt: 'How to prevent summer engine overheating in Pakistan: proper automotive coolant vs tap water, fuel injector assessment, and radiator pressure testing.',
     category: 'Maintenance Tips',
-    author: {
-      name: 'HyperTune Garage Editorial Team',
-      role: 'Workshop Technical Documentation',
-      avatar: images.logo,
-    },
+    author: EDITORIAL_AUTHOR,
     publishedDate: 'July 26, 2026',
     readTime: '9 min read',
     featuredImage: images.serviceCooling,
@@ -396,7 +330,7 @@ export const blogData: BlogPost[] = baseBlogData.map((p) => {
 });
 
 // Set of canonical slugs featured in the dedicated "Service Guides" section
-export const serviceGuideSlugs = new Set(Object.values(serviceGuideMap).map((g) => g.slug));
+const serviceGuideSlugs = new Set(Object.values(serviceGuideMap).map((g) => g.slug));
 
 // Dedicated listing dataset for the "Blogs & Articles" section on /blog/
 // Excludes all articles that are already represented in Service Guides

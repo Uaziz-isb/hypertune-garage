@@ -42,10 +42,14 @@ export const initGA = (measurementId: string = GA_MEASUREMENT_ID) => {
 
   if (!configuredMeasurementIds.has(measurementId)) {
     configuredMeasurementIds.add(measurementId);
-    window.gtag('config', measurementId, {
-      send_page_view: false,
-      transport_type: 'beacon',
-    });
+    try {
+      window.gtag('config', measurementId, {
+        send_page_view: false,
+        transport_type: 'beacon',
+      });
+    } catch {
+      // Ignore gtag config failure
+    }
   }
 
   if (window.__htgGtagManaged || document.getElementById('gtag-js')) {
@@ -61,11 +65,15 @@ export const initGA = (measurementId: string = GA_MEASUREMENT_ID) => {
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
     document.head.appendChild(script);
 
-    window.gtag?.('js', new Date());
-    window.gtag?.('config', measurementId, {
-      send_page_view: false,
-      transport_type: 'beacon',
-    });
+    try {
+      window.gtag?.('js', new Date());
+      window.gtag?.('config', measurementId, {
+        send_page_view: false,
+        transport_type: 'beacon',
+      });
+    } catch {
+      // Ignore gtag initialization failure
+    }
   };
 
   const win = window as any;
@@ -73,6 +81,15 @@ export const initGA = (measurementId: string = GA_MEASUREMENT_ID) => {
     win.requestIdleCallback(() => setTimeout(scheduleLoad, 6000), { timeout: 9000 });
   } else {
     window.addEventListener('load', () => setTimeout(scheduleLoad, 6000), { once: true });
+  }
+};
+
+const pushToDataLayer = (payload: Record<string, any>) => {
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(payload);
+  } catch {
+    // Never let analytics failure interrupt user interactions
   }
 };
 
@@ -90,24 +107,22 @@ export const trackPageView = (path: string, title?: string) => {
   lastTrackedPageKey = currentPath;
 
   const fullUrl = window.location.origin + currentPath;
+  const payload = {
+    page_title: currentTitle,
+    page_location: fullUrl,
+    page_path: currentPath,
+    send_to: GA_MEASUREMENT_ID,
+  };
 
   if (typeof window.gtag === 'function') {
-    window.gtag('event', 'page_view', {
-      page_title: currentTitle,
-      page_location: fullUrl,
-      page_path: currentPath,
-      send_to: GA_MEASUREMENT_ID,
-    });
-  } else {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'page_view',
-      page_title: currentTitle,
-      page_location: fullUrl,
-      page_path: currentPath,
-      send_to: GA_MEASUREMENT_ID,
-    });
+    try {
+      window.gtag('event', 'page_view', payload);
+      return;
+    } catch {
+      // Fall back to dataLayer if gtag throws
+    }
   }
+  pushToDataLayer({ event: 'page_view', ...payload });
 };
 
 /**
@@ -119,38 +134,58 @@ export const trackEvent = (
 ) => {
   if (typeof window === 'undefined') return;
 
+  const payload = {
+    ...eventParams,
+    send_to: GA_MEASUREMENT_ID,
+  };
+
   if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, {
-      ...eventParams,
-      send_to: GA_MEASUREMENT_ID,
-    });
-  } else {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: eventName,
-      ...eventParams,
-      send_to: GA_MEASUREMENT_ID,
-    });
+    try {
+      window.gtag('event', eventName, payload);
+      return;
+    } catch {
+      // Fall back to dataLayer if gtag throws
+    }
   }
+  pushToDataLayer({ event: eventName, ...payload });
 };
 
+export type BookingFlowMode = 'appointment' | 'ppf_quote';
+
+export interface BookingLeadDetails {
+  bookingReference: string;
+  services: string;
+  serviceContext: string;
+  workshopBranch: string;
+  flowMode: BookingFlowMode;
+  hasMaintenanceDetails: boolean;
+  vehicleMake: string;
+}
+
+export interface BookingSubmitErrorDetails {
+  errorStage: 'validation' | 'api' | 'network';
+  httpStatus?: number;
+  flowMode: BookingFlowMode;
+  serviceContext?: string;
+  stepNumber?: number;
+}
+
 /**
- * Track Conversion Actions (e.g. Appointment Booked, Call Made)
+ * Track Booking Form Start (Non-key funnel start event)
  */
-export const trackConversion = (
-  conversionName: string,
-  value?: number,
-  details: Record<string, any> = {}
+export const trackBookingFormStart = (
+  serviceContext?: string,
+  entrySource?: string
 ) => {
-  trackEvent(conversionName, {
-    event_category: 'Conversion',
-    value: value || 1,
-    ...details,
+  trackEvent('booking_form_start', {
+    event_category: 'Booking',
+    service_context: serviceContext || 'general',
+    entry_source: entrySource || 'direct',
   });
 };
 
 /**
- * Track Appointment Wizard Progression
+ * Track Appointment Wizard Progression (Non-key funnel step event, without PII/dates/vehicle free-text)
  */
 export const trackAppointmentStep = (
   stepNumber: number,
@@ -158,6 +193,7 @@ export const trackAppointmentStep = (
   extra: Record<string, any> = {}
 ) => {
   trackEvent('booking_step_view', {
+    event_category: 'Booking',
     step_number: stepNumber,
     step_name: stepName,
     ...extra,
@@ -165,26 +201,58 @@ export const trackAppointmentStep = (
 };
 
 /**
- * Track Successful Appointment Booking
+ * Track API-Accepted Booking or Preliminary PPF Quote Request (without customer PII)
+ * Note: Represents an API-accepted request, not a confirmed workshop bay appointment.
  */
-export const trackAppointmentCompleted = (
-  bookingRef: string,
-  services: string,
-  branch: string,
-  vehicle: string
-) => {
+export const trackAppointmentCompleted = ({
+  bookingReference,
+  services,
+  serviceContext,
+  workshopBranch,
+  flowMode,
+  hasMaintenanceDetails,
+  vehicleMake,
+}: BookingLeadDetails) => {
   trackEvent('generate_lead', {
     event_category: 'Booking',
-    event_label: bookingRef,
-    booking_reference: bookingRef,
+    event_label: bookingReference,
+    booking_reference: bookingReference,
     services,
-    workshop_branch: branch,
-    vehicle_info: vehicle,
+    service_context: serviceContext || 'general',
+    workshop_branch: workshopBranch,
+    flow_mode: flowMode,
+    has_maintenance_details: hasMaintenanceDetails,
+    vehicle_make: vehicleMake,
   });
 };
 
 /**
- * Track WhatsApp Contact Inquiries
+ * Track Booking Validation, API, or Network Errors without exposing user inputs
+ */
+export const trackBookingSubmitError = ({
+  errorStage,
+  httpStatus,
+  flowMode,
+  serviceContext,
+  stepNumber,
+}: BookingSubmitErrorDetails) => {
+  const params: Record<string, any> = {
+    event_category: 'Booking',
+    error_stage: errorStage,
+    flow_mode: flowMode,
+    service_context: serviceContext || 'general',
+  };
+  if (typeof httpStatus === 'number') {
+    params.http_status = httpStatus;
+  }
+  if (typeof stepNumber === 'number') {
+    params.step_number = stepNumber;
+  }
+  trackEvent('booking_submit_error', params);
+};
+
+/**
+ * Track WhatsApp Contact Inquiries (Outbound link click only)
  */
 export const trackWhatsAppClick = (source: string, service?: string) => {
   trackEvent('contact_whatsapp', {
@@ -195,7 +263,7 @@ export const trackWhatsAppClick = (source: string, service?: string) => {
 };
 
 /**
- * Track Phone Call Inquiries
+ * Track Phone Call Inquiries (Outbound tel: click only)
  */
 export const trackPhoneClick = (source: string, phoneNumber: string = '+92 333 0177717') => {
   trackEvent('contact_phone', {
@@ -206,10 +274,10 @@ export const trackPhoneClick = (source: string, phoneNumber: string = '+92 333 0
 };
 
 /**
- * Track Contact Form Submission without PII or form field contents
+ * Track Contact Form WhatsApp Message Preparation without PII or message contents
  */
-export const trackContactFormSubmit = (source: string = 'contact_page') => {
-  trackEvent('contact_form_submit', {
+export const trackContactFormPrepare = (source: string = 'contact_page') => {
+  trackEvent('contact_form_prepare', {
     event_category: 'Engagement',
     form_location: source,
   });

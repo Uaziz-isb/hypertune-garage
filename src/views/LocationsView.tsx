@@ -4,7 +4,8 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { locationsData } from '../data/locationsData';
 import { images } from '../data/images';
-import { MapPin, Phone, Clock, ArrowRight, Building2, MessageCircle, Navigation, ExternalLink, Sparkles } from 'lucide-react';
+import { MapPin, Phone, Clock, ArrowRight, MessageCircle, Navigation, ExternalLink, Sparkles } from 'lucide-react';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 
 interface LocationsViewProps {
   onNavigate: (page: PageId, slug?: string) => void;
@@ -91,7 +92,11 @@ export const LocationsView: React.FC<LocationsViewProps> = ({ onNavigate }) => {
                     {loc.phone && (
                       <div className="flex items-center gap-3 text-xs text-slate-300">
                         <Phone className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <a href={`tel:${loc.phone}`} className="hover:text-cyan-400 font-bold">
+                        <a
+                          href={`tel:${loc.phone}`}
+                          onClick={() => trackPhoneClick('locations_directory_card')}
+                          className="hover:text-cyan-400 font-bold"
+                        >
                           {loc.phone}
                         </a>
                       </div>
@@ -184,6 +189,7 @@ export const LocationsView: React.FC<LocationsViewProps> = ({ onNavigate }) => {
                     href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20would%20like%20to%20inquire%20about%20the%20upcoming%20Rawalpindi%20Hub."
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppClick('locations_directory_rawalpindi', loc.slug)}
                     className="px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20"
                   >
                     <MessageCircle className="w-4 h-4" />
@@ -210,59 +216,23 @@ export const LocationsView: React.FC<LocationsViewProps> = ({ onNavigate }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">Sector O-9 & Police Foundation</h3>
-                <span className="text-[10px] bg-cyan-950 text-cyan-400 px-2 py-0.5 rounded border border-cyan-800/50 font-bold">Flagship Hub</span>
+            {[
+              ['Sector O-9 & Police Foundation', 'Flagship Hub', 'bg-cyan-950 text-cyan-400 border border-cyan-800/50', 'Central Avenue Block E. Mechanical bays, indoor PPF studio bay, computerized wheel alignment & diagnostic testing.', 'Areas: PWD, Media Town, CBR Town, Police Foundation'],
+              ['DHA & Bahria Town', '8–12 mins', 'bg-slate-800 text-slate-300', 'Direct workshop scheduling for luxury European sports cars, SUVs, PPF, detailing, and engine overhauls.', 'Areas: DHA Phase 1, 2, 3, 5 & Bahria Phases 1–8'],
+              ['Sectors F-6, F-7, F-8, F-10, F-11', 'Islamabad Hub', 'bg-slate-800 text-slate-300', 'Diagnostics, periodic maintenance, and ceramic detailing at our Islamabad Flagship Hub, with transport inquiries confirmed on booking.', 'Areas: F-6 Super, F-7 Jinnah, F-10/F-11 Markaz'],
+              ['Sectors G-8, G-9, G-10, G-11, I-8', 'Full Maintenance', 'bg-slate-800 text-slate-300', 'Computerized scanning, computerized wheel alignment, synthetic oil packages, and brake overhauls.', 'Areas: G-8, G-9, G-10, G-11, G-13 & I-8 Markaz'],
+              ['Gulberg Greens & E-11', 'Direct Access', 'bg-slate-800 text-slate-300', 'SUV & Sedan ceramic coating, PPF armor, suspension upgrades, and factory servicing.', 'Areas: Gulberg Greens, E-11, B-17, Park View'],
+              ['Rawalpindi Cantt, Saddar & Chaklala', 'Coming Soon', 'bg-amber-950 text-amber-300 border border-amber-800/50', 'Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub with workshop support confirmed on booking.', 'Areas: Saddar, Mall Road, Chaklala 3, Westridge'],
+            ].map(([title, badge, badgeCls, desc, areas]) => (
+              <div key={title} className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-bold text-white">{title}</h3>
+                  <span className={`text-[10px] ${badgeCls} px-2 py-0.5 rounded font-bold`}>{badge}</span>
+                </div>
+                <p className="text-xs text-slate-400 mb-3">{desc}</p>
+                <div className="text-[11px] text-cyan-300 font-medium">{areas}</div>
               </div>
-              <p className="text-xs text-slate-400 mb-3">Central Avenue Block E. Mechanical bays, indoor PPF studio bay, computerized wheel alignment &amp; diagnostic testing.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: PWD, Media Town, CBR Town, Police Foundation</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">DHA & Bahria Town</h3>
-                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-bold">8–12 mins</span>
-              </div>
-              <p className="text-xs text-slate-400 mb-3">Direct workshop scheduling for luxury European sports cars, SUVs, PPF, detailing, and engine overhauls.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: DHA Phase 1, 2, 3, 5 & Bahria Phases 1–8</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">Sectors F-6, F-7, F-8, F-10, F-11</h3>
-                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-bold">Islamabad Hub</span>
-              </div>
-              <p className="text-xs text-slate-400 mb-3">Diagnostics, periodic maintenance, and ceramic detailing at our Islamabad Flagship Hub, with transport inquiries confirmed on booking.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: F-6 Super, F-7 Jinnah, F-10/F-11 Markaz</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">Sectors G-8, G-9, G-10, G-11, I-8</h3>
-                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-bold">Full Maintenance</span>
-              </div>
-              <p className="text-xs text-slate-400 mb-3">Computerized scanning, computerized wheel alignment, synthetic oil packages, and brake overhauls.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: G-8, G-9, G-10, G-11, G-13 & I-8 Markaz</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">Gulberg Greens & E-11</h3>
-                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-bold">Direct Access</span>
-              </div>
-              <p className="text-xs text-slate-400 mb-3">SUV & Sedan ceramic coating, PPF armor, suspension upgrades, and factory servicing.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: Gulberg Greens, E-11, B-17, Park View</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#070c14] border border-slate-800/80">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">Rawalpindi Cantt, Saddar & Chaklala</h3>
-                <span className="text-[10px] bg-amber-950 text-amber-300 px-2 py-0.5 rounded border border-amber-800/50 font-bold">Coming Soon</span>
-              </div>
-              <p className="text-xs text-slate-400 mb-3">Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub with workshop support confirmed on booking.</p>
-              <div className="text-[11px] text-cyan-300 font-medium">Areas: Saddar, Mall Road, Chaklala 3, Westridge</div>
-            </div>
+            ))}
           </div>
         </div>
       </section>

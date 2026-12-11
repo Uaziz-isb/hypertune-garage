@@ -2,15 +2,13 @@ import React from 'react';
 import { PageId } from '../types';
 import { servicesData } from '../data/servicesData';
 import { SEOHead } from '../components/SEOHead';
+import { trackWhatsAppClick } from '../utils/analytics';
 import {
   Wrench,
-  ShieldCheck,
-  Compass,
   ArrowLeft,
   MessageCircle,
   MapPin,
   Car,
-  Search
 } from 'lucide-react';
 
 interface NotFoundViewProps {
@@ -59,6 +57,7 @@ export const NotFoundView: React.FC<NotFoundViewProps> = ({ onNavigate }) => {
             href="https://wa.me/923330177717"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackWhatsAppClick('not_found_cta')}
             className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-600/20"
           >
             <MessageCircle className="w-4 h-4" />

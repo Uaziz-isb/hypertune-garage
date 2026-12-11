@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Calculator, Clock, ShieldCheck, CheckCircle2, Wrench } from 'lucide-react';
 import { servicesData } from '../data/servicesData';
-import { brandsData, getBrandDisplayName } from '../data/brandsData';
+import { brandDirectory, getBrandDisplayName } from '../data/brandDirectory';
 
 interface CostEstimatorProps {
   onBookService?: (serviceId: string) => void;
 }
 
-const estimatorBrands = brandsData.map((b) => ({
+const estimatorBrands = brandDirectory.map((b) => ({
   id: b.slug,
   name: getBrandDisplayName(b.name),
 }));
+
+const fmtRange = (v: string) => v.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–');
+const CE_IDLE = 'bg-[#070c14] text-slate-300 border-slate-800 hover:border-slate-700';
 
 export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) => {
   const [selectedBrand, setSelectedBrand] = useState('toyota-repair-islamabad');
@@ -50,7 +53,7 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) =
                   className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
                     selectedBrand === b.id
                       ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-500/20 font-extrabold'
-                      : 'bg-[#070c14] text-slate-300 border-slate-800 hover:border-slate-700'
+                      : CE_IDLE
                   }`}
                 >
                   {b.name}
@@ -72,11 +75,11 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) =
                   className={`w-full flex items-center justify-between p-3 rounded-xl text-xs font-bold border transition-all text-left ${
                     selectedServiceId === s.id
                       ? 'bg-cyan-950/40 border-cyan-500 text-white'
-                      : 'bg-[#070c14] text-slate-300 border-slate-800 hover:border-slate-700'
+                      : CE_IDLE
                   }`}
                 >
                   <span className="truncate pr-2">{s.title}</span>
-                  <span className="text-cyan-400/80 text-[11px] shrink-0 font-semibold">{s.priceRange.split('-')[0]}</span>
+                  <span className="text-cyan-400/80 text-[11px] shrink-0 font-semibold">{fmtRange(s.priceRange)}</span>
                 </button>
               ))}
             </div>
@@ -95,9 +98,9 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) =
                 <p className="text-xs text-cyan-400 font-semibold mt-0.5">Vehicle: {activeBrand.name}</p>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-400 block">Est Price Range</span>
+                <span className="text-xs text-slate-400 block">Indicative Price Range</span>
                 <span className="text-lg md:text-xl font-black text-cyan-400">
-                  {activeService.priceRange}
+                  {fmtRange(activeService.priceRange)}
                 </span>
               </div>
             </div>
@@ -124,7 +127,9 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) =
                   {activeService.subServicePrices.map((sub, idx) => (
                     <div key={idx} className="flex items-center justify-between text-[11px] bg-[#0b121e] px-2.5 py-1 rounded-lg border border-slate-800">
                       <span className="text-slate-300 font-semibold">{sub.name}</span>
-                      <span className="text-cyan-400 font-bold">{sub.price}</span>
+                      <span className="text-cyan-400 font-bold">
+                        {activeService.id === 'paint-protection-film-ppf' || activeService.id === 'maintenance-servicing' ? fmtRange(sub.price) : sub.price}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -146,7 +151,9 @@ export const CostEstimator: React.FC<CostEstimatorProps> = ({ onBookService }) =
           </div>
 
           <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 text-center italic">
-            * Estimated price range based on standard vehicle specs. Final quote confirmed after diagnostic evaluation.
+            {activeService.id === 'maintenance-servicing'
+              ? '* Basic Maintenance starts from PKR 1,000; Oil Change & Periodic Maintenance ranges PKR 6,000–18,000; final pricing depends on selected package, vehicle requirements, and confirmed scope.'
+              : '* Indicative price range only — final estimate depends on vehicle size, selected coverage and workshop inspection.'}
           </div>
         </div>
       </div>

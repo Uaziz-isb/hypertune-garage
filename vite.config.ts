@@ -35,6 +35,9 @@ export default defineConfig(({ command }) => {
             if (id.includes('/data/servicesData')) {
               return 'data-services';
             }
+            if (id.includes('/data/brandsData')) {
+              return 'data-brands';
+            }
             if (id.includes('/data/faqData')) {
               return 'data-faq';
             }
@@ -50,6 +53,9 @@ export default defineConfig(({ command }) => {
           },
         },
       },
+    },
+    esbuild: {
+      legalComments: 'none',
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

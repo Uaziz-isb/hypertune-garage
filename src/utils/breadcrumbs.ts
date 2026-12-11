@@ -34,7 +34,7 @@ const DETAIL_PARENT_MAP: Record<
   blog: { label: 'Blog', path: '/blog/', page: 'blog', detailPage: 'blog-post' },
 };
 
-export function normalizeBreadcrumbPath(rawPath: string): string {
+function normalizeBreadcrumbPath(rawPath: string): string {
   const cleaned = (rawPath.split('?')[0].split('#')[0] || '/').replace(/\/{2,}/g, '/');
   const trimmed = cleaned.replace(/^\/+|\/+$/g, '').toLowerCase();
   return trimmed ? `/${trimmed}/` : '/';

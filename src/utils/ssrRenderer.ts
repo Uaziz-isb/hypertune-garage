@@ -4,6 +4,7 @@ import { servicesDataSSR, brandsDataSSR, locationsDataSSR, blogDataSSR, findServ
 import { servicesData } from '../data/servicesData';
 import { brandsData, getBrandDisplayName } from '../data/brandsData';
 import { locationsData } from '../data/locationsData';
+import { blogData } from '../data/blogData';
 import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
 import { googleBusinessData } from '../data/reviewsData';
 import { faqData } from '../data/faqData';
@@ -11,6 +12,7 @@ import { getRouteMetadata } from '../data/metadataRegistry';
 import { normalizeCanonicalUrl, toIsoDate, toAbsoluteImageUrl } from './canonical';
 import { DEFAULT_OG_IMAGE_ALT, resolveOgImageMetadata } from './ogImageMeta';
 import { buildAutoRepairSchema, buildServiceSchema } from './serviceSchema';
+import { getBrandServiceSlug, SERVICE_INLINE_LINKS, PRIORITY_SERVICE_LINKS } from './brandServiceLinks';
 import {
   BreadcrumbItem,
   getCoreBreadcrumbs,
@@ -130,7 +132,10 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
         };
         const serviceImage = toAbsoluteImageUrl(SERVICE_IMAGE_MAP[service.slug] || ogImage, baseUrl);
         ogImage = serviceImage;
-        ogImageAlt = `${service.title} service at HyperTune Garage Islamabad`;
+        ogImageAlt =
+          service.slug === 'maintenance-servicing'
+            ? 'HyperTune Garage indoor workshop in Islamabad with a vehicle on a two-post lift beside a wheel alignment bay'
+            : `${service.title} service at HyperTune Garage Islamabad`;
         schemas[0] = BASE_BUSINESS_SCHEMA(serviceImage, baseUrl);
         title = `${service.title} in Islamabad & Rawalpindi | HyperTune Garage`;
         description = service.seo?.metaDescription || (service.shortDesc.length > 155 ? service.shortDesc.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : service.shortDesc);
@@ -168,6 +173,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
         if (clientBrand?.heroImage) {
           ogImage = toAbsoluteImageUrl(clientBrand.heroImage, baseUrl);
           ogImageAlt = `${brand.name} at HyperTune Garage Islamabad`;
+          schemas[0] = BASE_BUSINESS_SCHEMA(ogImage, baseUrl);
         }
         title = `${brand.name} | HyperTune Garage`;
         const cleanTagline = brand.tagline.replace(/\.+$/, '').trim();
@@ -221,6 +227,8 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
               url: 'https://hypertunegarage.pk/',
             },
           };
+        } else {
+          schemas[0] = BASE_BUSINESS_SCHEMA(ogImage, baseUrl);
         }
 
         resolvedBreadcrumbs = buildDetailBreadcrumbs('locations', location.branchName, location.slug);
@@ -572,13 +580,27 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         'car-ac-repair',
       ]);
       const hasVerifiedWarranty = verifiedRepairWarrantySlugs.has(service.slug);
+      const isPpf = service.slug === 'paint-protection-film-ppf';
+      const isMaint = service.slug === 'maintenance-servicing';
+      const maintHeroAlt =
+        'HyperTune Garage indoor workshop in Islamabad with a vehicle on a two-post lift beside a wheel alignment bay';
+      const formatIndicative = (val: string) =>
+        isPpf || isMaint ? val.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–') : val;
       const clientService = servicesData.find((s) => s.slug === service.slug);
       const keywordParagraph = clientService?.seo?.keywordParagraph;
+      const h = clientService?.headings;
       const relatedSsrServices = service.relatedServiceSlugs?.length
         ? service.relatedServiceSlugs
             .map((relSlug) => servicesDataSSR.find((s) => s.slug === relSlug))
             .filter((s): s is NonNullable<typeof s> => Boolean(s))
         : [];
+      const bookingHref = `/book-appointment/?service=${escapeHtml(service.slug)}`;
+      const ppfWhatsAppHref = `https://wa.me/923330177717?text=${encodeURIComponent(
+        'Hi HyperTune Garage, I would like to enquire about Paint Protection Film (PPF).\n\nOptional details:\n- Vehicle Make & Model:\n- Vehicle Year:\n- Coverage Area / Panels:\n- Paint Status (Factory / Repainted Panels):\n- Request (Preliminary Quote or Appointment):'
+      )}`;
+      const maintWhatsAppHref = `https://wa.me/923330177717?text=${encodeURIComponent(
+        'Hi HyperTune Garage, I would like to enquire about a Car Oil Change / Scheduled Maintenance.\n\nOptional details:\n- Make & Model:\n- Model Year:\n- Engine Type (Petrol / Hybrid / Turbo / Diesel):\n- Current Odometer (km):\n- Preferred Engine Oil / Spec (if known):\n- Requested Scope (Oil & Filter Change / Preventive Maintenance):\n- Last Service Timing or Dashboard Warnings:'
+      )}`;
 
       mainContentHtml = `
       <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
@@ -593,14 +615,34 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <p style="font-size:15px;font-weight:600;color:#a5f3fc;line-height:1.6;margin-bottom:16px;max-width:900px;">
           ${escapeHtml(service.shortDesc)}
         </p>
-        <p style="font-size:16px;color:#94a3b8;line-height:1.6;margin-bottom:24px;max-width:900px;text-align:justify;">
-          ${escapeHtml(service.fullDesc)}
-        </p>
+        ${service.fullDesc.split('\n\n').map((para) => `<p style="font-size:16px;color:#94a3b8;line-height:1.6;margin-bottom:16px;max-width:900px;text-align:justify;">${escapeHtml(para)}</p>`).join('')}
+
+        ${(isPpf || isMaint) && clientService ? `
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 24px 0;">
+          <a href="${bookingHref}" style="background:#06b6d4;color:#030712;padding:12px 22px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none;display:inline-block;">Book Appointment For This Service</a>
+          <a href="${escapeHtml(isPpf ? ppfWhatsAppHref : maintWhatsAppHref)}" target="_blank" rel="noopener noreferrer" style="background:#059669;color:#ffffff;padding:12px 22px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none;display:inline-block;">WhatsApp Inquire</a>
+        </div>
+        <div style="margin-bottom:28px;max-width:640px;border-radius:20px;overflow:hidden;border:1px solid rgba(6,182,212,0.3);">
+          <img src="${escapeHtml(clientService.image)}"${clientService.imageSrcSet ? ` srcset="${escapeHtml(clientService.imageSrcSet)}" sizes="(max-width: 1023px) 100vw, 520px"` : ''} alt="${escapeHtml(isMaint ? maintHeroAlt : `${service.title} - HyperTune Garage Islamabad & Rawalpindi`)}" width="640" height="430" fetchpriority="high" decoding="async" style="width:100%;height:auto;max-height:430px;object-fit:cover;display:block;" />
+        </div>
+        ` : ''}
+
+        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${h?.[0] ? escapeHtml(h[0]) : (service.subServicePrices?.length ? 'Service &amp; Sub-Service Price Breakdown' : 'Included Service Packages')}</h2>
+        ${service.subServicePrices?.length ? `
+        <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:${isPpf || isMaint ? '10px' : '24px'};">
+          ${service.subServicePrices.map((subItem) => `<li><strong>${escapeHtml(subItem.name)}</strong>: ${escapeHtml(formatIndicative(subItem.price))}</li>`).join('')}
+        </ul>
+        ` : `
+        <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:${isPpf || isMaint ? '10px' : '24px'};">
+          ${service.subServices.map((subItem) => `<li>${escapeHtml(subItem)}</li>`).join('')}
+        </ul>
+        `}
+        ${isPpf ? `<p style="font-size:12px;color:#94a3b8;margin-bottom:24px;">Indicative range only — final estimate depends on vehicle size, selected coverage and pre-fitment paint inspection.</p>` : isMaint ? `<p style="font-size:12px;color:#94a3b8;margin-bottom:24px;">Final pricing depends on the selected package, vehicle requirements, and confirmed service scope.</p>` : ''}
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:24px;margin-bottom:32px;">
           <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:20px;">
-            <h3 style="font-size:16px;font-weight:700;color:#06b6d4;margin-bottom:8px;">Estimated Pricing &amp; Turnaround</h3>
-            <p style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:4px;">${escapeHtml(service.priceRange)}</p>
+            <span style="display:block;font-size:14px;font-weight:700;color:#06b6d4;margin-bottom:8px;">${isPpf ? 'Indicative Price Range &amp; Turnaround' : isMaint ? 'Overall Preventive Car Maintenance &amp; Turnaround' : 'Estimated Pricing &amp; Turnaround'}</span>
+            <p style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:4px;">${escapeHtml(formatIndicative(service.priceRange))}</p>
             <p style="font-size:13px;color:#94a3b8;">Estimated Turnaround: ${escapeHtml(service.estimatedTime)}</p>
           </div>
           ${hasVerifiedWarranty ? `
@@ -612,19 +654,8 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           ` : ''}
         </div>
 
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${service.subServicePrices?.length ? 'Service &amp; Sub-Service Price Breakdown' : 'Included Service Packages'}</h2>
-        ${service.subServicePrices?.length ? `
-        <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:32px;">
-          ${service.subServicePrices.map((subItem) => `<li><strong>${escapeHtml(subItem.name)}</strong>: ${escapeHtml(subItem.price)}</li>`).join('')}
-        </ul>
-        ` : `
-        <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:32px;">
-          ${service.subServices.map((subItem) => `<li>${escapeHtml(subItem)}</li>`).join('')}
-        </ul>
-        `}
-
         ${service.symptoms && service.symptoms.length > 0 ? `
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">When Does Your Vehicle Need ${escapeHtml(service.title)}?</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${escapeHtml(h?.[1] || `When Does Your Vehicle Need ${service.title}?`)}</h2>
         <ul style="color:#cbd5e1;font-size:14px;line-height:1.8;padding-left:24px;margin-bottom:32px;">
           ${service.symptoms.map((sym) => `<li>${escapeHtml(sym)}</li>`).join('')}
         </ul>
@@ -634,7 +665,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:24px;margin-bottom:32px;">
           ${service.keyBenefits && service.keyBenefits.length > 0 ? `
           <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:20px;">
-            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">Key Engineering Benefits</h2>
+            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">${escapeHtml(h?.[2] || 'Key Engineering Benefits')}</h2>
             <ul style="color:#cbd5e1;font-size:13px;line-height:1.7;padding-left:20px;margin:0;">
               ${service.keyBenefits.map((benefit) => `<li style="margin-bottom:6px;">${escapeHtml(benefit)}</li>`).join('')}
             </ul>
@@ -642,7 +673,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           ` : ''}
           ${service.whyChooseUs && service.whyChooseUs.length > 0 ? `
           <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:20px;">
-            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">Why Choose HyperTune Garage</h2>
+            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">${escapeHtml(h?.[3] || 'Why Choose HyperTune Garage')}</h2>
             <ul style="color:#cbd5e1;font-size:13px;line-height:1.7;padding-left:20px;margin:0;">
               ${service.whyChooseUs.map((reason) => `<li style="margin-bottom:6px;">${escapeHtml(reason)}</li>`).join('')}
             </ul>
@@ -652,7 +683,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         ` : ''}
 
         ${service.processSteps && service.processSteps.length > 0 ? `
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">Service Workflow</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${escapeHtml(h?.[4] || 'Service Workflow')}</h2>
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;margin-bottom:32px;">
           ${service.processSteps.map((step, idx) => `
             <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:16px;">
@@ -666,17 +697,75 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
         ${keywordParagraph ? `
         <div style="background:#070c14;border:1px solid rgba(6,182,212,0.2);border-radius:16px;padding:24px;margin-bottom:32px;">
-          <h2 style="font-size:18px;font-weight:800;color:#ffffff;margin:0 0 10px 0;">Service Overview &amp; Scope</h2>
-          <p style="font-size:14px;color:#cbd5e1;line-height:1.65;margin:0;text-align:justify;">${escapeHtml(keywordParagraph)}</p>
+          <h2 style="font-size:18px;font-weight:800;color:#ffffff;margin:0 0 10px 0;">${escapeHtml(h?.[5] || 'Service Overview & Scope')}</h2>
+          ${keywordParagraph.split('\n\n').map((para, idx, arr) => {
+            let htmlPara = escapeHtml(para);
+            const pairs = SERVICE_INLINE_LINKS[service.slug];
+            if (pairs) {
+              for (const [label, targetSlug] of pairs) {
+                const escLabel = escapeHtml(label);
+                htmlPara = htmlPara.replace(escLabel, `<a href="/services/${escapeHtml(targetSlug)}/" style="color:#22d3ee;font-weight:600;text-decoration:underline;">${escLabel}</a>`);
+              }
+            }
+            return `<p style="font-size:14px;color:#cbd5e1;line-height:1.65;margin:${idx < arr.length - 1 ? '0 0 12px 0' : '0'};text-align:justify;">${htmlPara}</p>`;
+          }).join('')}
         </div>
         ` : ''}
 
+        ${isPpf ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:24px;margin-bottom:32px;">
+          <div style="background:#0b121e;border:1px solid #1e293b;border-radius:16px;padding:24px;">
+            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin:0 0 10px 0;">PPF Coverage Enquiry Options</h2>
+            <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin:0 0 14px 0;">Enquire about the protection scope that matches your vehicle and driving routes. Final panel scope, film specifications and pricing are confirmed after paint inspection—these options are enquiry topics rather than fixed packages.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:12px;">
+              <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:12px;"><h3 style="font-size:14px;font-weight:700;color:#ffffff;margin:0 0 4px 0;">Partial-Area Protection</h3><p style="font-size:12px;color:#94a3b8;margin:0;line-height:1.5;">Enquire about high-wear zones or targeted entry and splash areas based on daily routes.</p></div>
+              <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:12px;"><h3 style="font-size:14px;font-weight:700;color:#ffffff;margin:0 0 4px 0;">Front-End Protection</h3><p style="font-size:12px;color:#94a3b8;margin:0;line-height:1.5;">Enquire about front bumper, bonnet, front fenders and side mirrors exposed to highway gravel.</p></div>
+              <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:12px;"><h3 style="font-size:14px;font-weight:700;color:#ffffff;margin:0 0 4px 0;">Full-Body Protection</h3><p style="font-size:12px;color:#94a3b8;margin:0;line-height:1.5;">Enquire about full exterior painted panel protection for uniform gloss and tight urban parking.</p></div>
+              <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:12px;"><h3 style="font-size:14px;font-weight:700;color:#ffffff;margin:0 0 4px 0;">Selected-Panel Protection</h3><p style="font-size:12px;color:#94a3b8;margin:0;line-height:1.5;">Enquire about protecting individual panels or replacing film on a single scuffed section.</p></div>
+            </div>
+          </div>
+          <div style="background:#0b121e;border:1px solid rgba(6,182,212,0.2);border-radius:16px;padding:24px;">
+            <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin:0 0 10px 0;">Islamabad PPF Workshop &amp; Rawalpindi Access</h2>
+            <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin:0 0 12px 0;">Physical PPF preparation and installation take place indoors at our Islamabad workshop. We serve Rawalpindi drivers from Sector O-9 while our planned Rawalpindi Hub remains <strong style="color:#fcd34d;">Opening Soon</strong>.</p>
+            <ul style="color:#cbd5e1;font-size:12px;line-height:1.8;padding-left:18px;margin:0 0 12px 0;">
+              <li>Shop 1-G, Ground Floor, Central Avenue, Sector O-9 Block E Police Foundation, Islamabad 44000</li>
+              <li>Saturday–Thursday, 10:00 AM–10:00 PM (Friday closed)</li>
+              <li>Phone / WhatsApp: <a href="tel:+923330177717" style="color:#22d3ee;font-weight:700;text-decoration:none;">+92 333 0177717</a></li>
+            </ul>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;">
+              <a href="/locations/islamabad-workshop/" style="color:#22d3ee;text-decoration:none;">Islamabad Hub Details &rarr;</a>
+              <a href="/locations/rawalpindi-workshop/" style="color:#cbd5e1;text-decoration:none;">Rawalpindi Service Info &rarr;</a>
+            </div>
+          </div>
+        </div>
+        ` : ''}
+
+        ${isMaint ? (() => {
+          const isb = locationsData.find((l) => l.slug === 'islamabad-workshop');
+          const rwp = locationsData.find((l) => l.slug === 'rawalpindi-workshop');
+          if (!isb) return '';
+          return `
+        <div style="background:#0b121e;border:1px solid rgba(6,182,212,0.2);border-radius:16px;padding:24px;margin-bottom:32px;">
+          <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin:0 0 10px 0;">Islamabad Maintenance Workshop &amp; Rawalpindi Access</h2>
+          <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin:0 0 12px 0;">Scheduled oil changes and preventive maintenance take place indoors at our Islamabad workshop. We serve Rawalpindi drivers from Sector O-9 while our planned ${escapeHtml(rwp?.branchName || 'Rawalpindi Hub')} remains <strong style="color:#fcd34d;">Opening Soon</strong>.</p>
+          <ul style="color:#cbd5e1;font-size:12px;line-height:1.8;padding-left:18px;margin:0 0 12px 0;">
+            <li>${escapeHtml(isb.address || '')}</li>
+            <li>${escapeHtml(isb.hours?.weekdays || '10:00 AM - 10:00 PM (Sat - Thu)')} &bull; Fri: ${escapeHtml(isb.hours?.friday || 'CLOSED')}</li>
+            <li>Phone / WhatsApp: <a href="tel:${escapeHtml((isb.phone || '+923330177717').replace(/\s+/g, ''))}" style="color:#22d3ee;font-weight:700;text-decoration:none;">${escapeHtml(isb.phone || '+92 333 0177717')}</a></li>
+          </ul>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;">
+            <a href="/locations/islamabad-workshop/" style="color:#22d3ee;text-decoration:none;">Islamabad Hub Details &rarr;</a>
+            <a href="/locations/rawalpindi-workshop/" style="color:#cbd5e1;text-decoration:none;">Rawalpindi Hub (Opening Soon) &rarr;</a>
+          </div>
+        </div>`;
+        })() : ''}
+
         ${service.faqs && service.faqs.length > 0 ? `
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">Frequently Asked Questions</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${escapeHtml(service.title)} FAQs</h2>
         <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
           ${service.faqs.map((faq) => `
             <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:16px;">
-              <h3 style="font-size:15px;font-weight:700;color:#ffffff;margin-bottom:6px;">${escapeHtml(faq.question)}</h3>
+              <p style="font-size:15px;font-weight:700;color:#ffffff;margin:0 0 6px 0;">${escapeHtml(faq.question)}</p>
               <p style="font-size:13px;color:#94a3b8;line-height:1.5;text-align:justify;">${escapeHtml(faq.answer)}</p>
             </div>
           `).join('')}
@@ -693,7 +782,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           return `
           <div style="background:#070c14;border:1px solid rgba(6,182,212,0.3);border-radius:16px;padding:24px;margin-bottom:32px;">
             <span style="font-size:11px;font-weight:700;color:#06b6d4;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:6px;">Featured Workshop Technical Guide</span>
-            <h3 style="font-size:18px;font-weight:800;color:#ffffff;margin:0 0 8px 0;">${escapeHtml(guide.title)}</h3>
+            <h2 style="font-size:18px;font-weight:800;color:#ffffff;margin:0 0 8px 0;">${escapeHtml(guide.title)}</h2>
             <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:14px;">${escapeHtml(guide.desc)}</p>
             <a href="/blog/${guide.slug}/" style="color:#06b6d4;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${escapeHtml(guide.buttonText)} &rarr;</a>
           </div>`;
@@ -717,15 +806,17 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         ` : ''}
 
         <div style="background:#0b121e;border:1px solid #06b6d4;border-radius:16px;padding:24px;text-align:center;">
-          <h3 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:8px;">Ready to Book Your Service?</h3>
+          <p style="font-size:20px;font-weight:800;color:#ffffff;margin:0 0 8px 0;">Ready to Book Your Service?</p>
           <p style="font-size:14px;color:#94a3b8;margin-bottom:16px;">Reserve a workshop slot at HyperTune Garage Islamabad.</p>
-          <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">Book Appointment Online</a>
+          <a href="${bookingHref}" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">Book Appointment Online</a>
         </div>
       </main>`;
     }
   } else if (root === 'brands' && sub) {
     const brand = brandsDataSSR.find((b) => b.slug === sub);
+    const clientBrand = brandsData.find((b) => b.slug === sub);
     if (brand) {
+      const ssrSpecializedServices = clientBrand?.specializedServices || brand.specializedServices;
       mainContentHtml = `
       <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
         ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('brands', brand.name, brand.slug))}
@@ -754,7 +845,12 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
 
         <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">Specialized Engineering Services</h2>
         <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:32px;">
-          ${brand.specializedServices.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
+          ${ssrSpecializedServices.map((s) => {
+            const targetSlug = getBrandServiceSlug(s);
+            return targetSlug
+              ? `<li><a href="/services/${escapeHtml(targetSlug)}/" style="color:#cbd5e1;text-decoration:underline;text-decoration-color:rgba(6,182,212,0.5);">${escapeHtml(s)}</a></li>`
+              : `<li>${escapeHtml(s)}</li>`;
+          }).join('')}
         </ul>
 
         <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">Common Issues &amp; Technical Repair Solutions</h2>
@@ -799,9 +895,17 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <h1 style="font-size:36px;font-weight:900;color:#ffffff;line-height:1.2;margin-bottom:16px;">
           ${escapeHtml(location.branchName)}
         </h1>
+        ${location.isOperational ? `
         <p style="font-size:16px;color:#94a3b8;line-height:1.6;margin-bottom:24px;max-width:900px;">
           ${escapeHtml(location.address || '')}
         </p>
+        ` : `
+        <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:16px;margin-bottom:24px;max-width:900px;">
+          <p style="font-size:14px;font-weight:700;color:#fcd34d;margin:0 0 8px 0;">Upcoming Facility Announcement — Opening Soon</p>
+          <p style="font-size:14px;color:#fde68a;line-height:1.6;margin:0 0 8px 0;">${escapeHtml(location.statusNotice || 'Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub.')}</p>
+          <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin:0;">All services for Rawalpindi drivers are currently performed at our operational <a href="/locations/islamabad-workshop/" style="color:#22d3ee;font-weight:700;text-decoration:underline;">Islamabad Flagship Hub (Sector O-9)</a> while our Rawalpindi facility remains under development.</p>
+        </div>
+        `}
 
         <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:20px;margin-bottom:32px;">
           <h3 style="font-size:16px;font-weight:700;color:#06b6d4;margin-bottom:8px;">Contact &amp; Bookings</h3>
@@ -809,10 +913,15 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <a href="https://wa.me/${location.whatsapp || '923330177717'}" style="color:#06b6d4;text-decoration:none;font-weight:700;">Chat on WhatsApp &rarr;</a>
         </div>
 
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">Facility Specs &amp; Workshop Amenities</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${location.isOperational ? 'Facility Specs &amp; Workshop Amenities' : 'Planned Specifications &amp; Capabilities'}</h2>
         <ul style="color:#cbd5e1;font-size:14px;line-height:2;padding-left:24px;margin-bottom:32px;">
           ${(location.workshopSpecs || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
         </ul>
+
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">${location.isOperational ? 'Core Services Available at Sector O-9 Islamabad' : 'Services Available via Our Islamabad Flagship Hub'}</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px;">
+          ${PRIORITY_SERVICE_LINKS.map(([label, sSlug]) => `<a href="/services/${escapeHtml(sSlug)}/" style="background:#0b121e;border:1px solid #1e293b;color:#22d3ee;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;">${escapeHtml(label)}</a>`).join('')}
+        </div>
       </main>`;
     }
   } else if (root === 'blog' && sub) {
@@ -844,6 +953,15 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         }).join('');
       }
 
+      const clientPost = blogData.find((b) => b.slug === post.slug);
+      const blogRelatedServices = (clientPost?.relatedServices || [])
+        .map((relSlug) => servicesData.find((s) => s.slug === relSlug))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s));
+      const primaryServiceSlug = blogRelatedServices[0]?.slug;
+      const blogBookingHref = primaryServiceSlug
+        ? `/book-appointment/?service=${escapeHtml(primaryServiceSlug)}`
+        : '/book-appointment/';
+
       mainContentHtml = `
       <main id="blog-post-content" style="max-width:900px;margin:32px auto;padding:0 16px;">
         ${renderSSRBreadcrumbHtml(buildDetailBreadcrumbs('blog', post.title, post.slug))}
@@ -865,10 +983,19 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           ${articleBody}
         </div>
 
+        ${blogRelatedServices.length > 0 ? `
+        <div style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:20px 24px;margin-bottom:24px;">
+          <h2 style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#22d3ee;margin:0 0 12px 0;">Related Workshop Services</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            ${blogRelatedServices.map((rel) => `<a href="/services/${escapeHtml(rel.slug)}/" style="background:#0b121e;border:1px solid #1e293b;color:#e2e8f0;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">${escapeHtml(rel.title)} &rarr;</a>`).join('')}
+          </div>
+        </div>
+        ` : ''}
+
         <div style="background:#070c14;border:1px solid #06b6d4;border-radius:16px;padding:24px;text-align:center;">
           <h3 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:8px;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'Need General OBD Fault-Code Scanning or Routine Maintenance?' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Need Expert Paint Protection Advice?' : 'Need Expert Diagnostic Help?')}</h3>
           <p style="font-size:14px;color:#94a3b8;margin-bottom:16px;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'HyperTune Garage provides general OBD fault-code scanning and routine mechanical care in Islamabad, and does not repair, rebuild, or rebalance hybrid battery packs. Consult a qualified hybrid-battery specialist for high-voltage pack work.' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Schedule an in-person paint inspection and thickness check at HyperTune Garage Islamabad.' : 'Schedule a live scanner evaluation at HyperTune Garage Islamabad.')}</p>
-          <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'Book General Vehicle Inspection' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Book Paint Protection Consultation' : 'Book Diagnostic Scan')}</a>
+          <a href="${blogBookingHref}" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">${post.slug === 'p0a80-hybrid-battery-repair-guide-pakistan' ? 'Book General Vehicle Inspection' : (post.category.includes('PPF') || post.category.includes('Paint') ? 'Book Paint Protection Consultation' : 'Book Diagnostic Scan')}</a>
         </div>
       </main>`;
     }
@@ -889,9 +1016,13 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
             <div>
               <span style="font-size:11px;font-weight:700;color:#06b6d4;text-transform:uppercase;letter-spacing:1px;">${escapeHtml(s.category)}</span>
               <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin:8px 0 12px;">${escapeHtml(s.title)}</h2>
+              ${s.slug === 'maintenance-servicing' && s.subServicePrices?.length ? `
+              <ul style="font-size:12px;color:#cbd5e1;padding-left:18px;margin:0 0 12px 0;line-height:1.7;">
+                ${s.subServicePrices.map((sub) => `<li><strong>${escapeHtml(sub.name)}:</strong> <span style="color:#06b6d4;">${escapeHtml(sub.price.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–'))}</span></li>`).join('')}
+              </ul>` : ''}
               <p style="font-size:14px;color:#94a3b8;line-height:1.6;margin-bottom:16px;text-align:justify;">${escapeHtml(s.shortDesc)}</p>
               <div style="font-size:13px;color:#cbd5e1;margin-bottom:16px;">
-                <strong>Est Range:</strong> <span style="color:#06b6d4;">${escapeHtml(s.priceRange)}</span>
+                <strong>Est Range:</strong> <span style="color:#06b6d4;">${escapeHtml(s.slug === 'maintenance-servicing' ? s.priceRange.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–') : s.priceRange)}</span>
               </div>
             </div>
             <a href="/services/${s.slug}/" style="background:#06b6d4;color:#030712;padding:10px 16px;border-radius:8px;font-weight:800;text-decoration:none;text-align:center;display:block;">
@@ -1131,7 +1262,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
             <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin-bottom:8px;">4. Preventive Maintenance and Mechanical Repair</h3>
-            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Imported synthetic oil changes, vehicle-matched filters, spark plug replacement, and a documented vehicle safety check.</p>
+            <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin-bottom:10px;">Scheduled oil changes (market-available oil brands arranged on request subject to vehicle compatibility and supplier availability), oil, air, cabin, and fuel filters, spark plug service, and a documented safety inspection based on your selected package.</p>
             <a href="/services/maintenance-servicing/" style="color:#22d3ee;font-size:13px;font-weight:700;text-decoration:none;">Explore Maintenance Packages</a>
           </div>
           <div style="background:#070c14;border:1px solid #1e293b;border-radius:12px;padding:20px;">
@@ -1675,6 +1806,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <div>
             <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">Automotive Engineering &amp; Studio Offerings</span>
             <h2 class="text-3xl font-black text-white mt-1">All Main Services</h2>
+            <p class="text-xs text-slate-400">Indicative ranges depend on vehicle size, selected coverage and inspection.</p>
           </div>
           <a href="/services/" class="text-cyan-400 font-bold text-sm hover:underline">All Services &rarr;</a>
         </div>
@@ -1706,7 +1838,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
               <p class="text-xs text-slate-400 leading-relaxed">${brandsData.map((b) => escapeHtml(getBrandDisplayName(b.name))).join(', ')}</p>
               <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">2. Select Required Service</p>
               <ul class="space-y-1 text-xs text-slate-300">
-                ${servicesData.map((s) => `<li class="flex items-center justify-between"><span>${escapeHtml(s.title)}</span><span class="text-cyan-400">${escapeHtml(s.priceRange.split('-')[0])}</span></li>`).join('')}
+                ${servicesData.map((s) => `<li class="flex items-center justify-between"><span>${escapeHtml(s.title)}</span><span class="text-cyan-400">${escapeHtml(s.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span></li>`).join('')}
               </ul>
             </div>
             <div class="lg:col-span-6 bg-[#070c14] border border-cyan-500/20 rounded-2xl p-6 space-y-3">
@@ -1717,8 +1849,8 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
                   <p class="text-xs text-cyan-400 font-semibold">Vehicle: Toyota</p>
                 </div>
                 <div class="text-right">
-                  <span class="text-xs text-slate-400 block">Est Price Range</span>
-                  <span class="text-lg md:text-xl font-black text-cyan-400">${escapeHtml(defaultService.priceRange)}</span>
+                  <span class="text-xs text-slate-400 block">Indicative Price Range</span>
+                  <span class="text-lg md:text-xl font-black text-cyan-400">${escapeHtml(defaultService.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span>
                 </div>
               </div>
               <p class="text-xs text-slate-300">Estimated Time Required: <strong class="text-white">${escapeHtml(defaultService.estimatedTime)}</strong></p>
@@ -1730,7 +1862,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
                 ${defaultService.subServicePrices.map((sub) => `<div class="flex items-center justify-between text-[11px] bg-[#0b121e] px-2.5 py-1 rounded-lg border border-slate-800"><span class="text-slate-300 font-semibold">${escapeHtml(sub.name)}</span><span class="text-cyan-400 font-bold">${escapeHtml(sub.price)}</span></div>`).join('')}
               </div>` : ''}
               <a href="/book-appointment/" class="inline-block py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs">Book Service Appointment for this Estimate</a>
-              <p class="text-[11px] text-slate-400 text-center italic pt-2 border-t border-slate-800">* Estimated price range based on standard vehicle specs. Final quote confirmed after diagnostic evaluation.</p>
+              <p class="text-[11px] text-slate-400 text-center italic pt-2 border-t border-slate-800">* Indicative price range only — final estimate depends on vehicle size, selected coverage and workshop inspection.</p>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { ShieldCheck, Lock, FileText, CheckCircle2, PhoneCall, ArrowRight, Eye, Database, Bell } from 'lucide-react';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 interface PrivacyViewProps {
   onNavigate: (page: PageId) => void;
@@ -30,27 +31,27 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
 
       {/* Navigation Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-center gap-3 p-2 bg-[#0a101d] border border-slate-800 rounded-2xl">
-        <button
-          onClick={() => onNavigate('privacy')}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20"
-        >
-          <Lock className="w-4 h-4" />
-          <span>Privacy Policy</span>
-        </button>
-        <button
-          onClick={() => onNavigate('terms')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <FileText className="w-4 h-4" />
-          <span>Terms & Conditions</span>
-        </button>
-        <button
-          onClick={() => onNavigate('warranty')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Warranty Specs</span>
-        </button>
+        {[
+          ['privacy', 'Privacy Policy', Lock],
+          ['terms', 'Terms & Conditions', FileText],
+          ['warranty', 'Warranty Specs', ShieldCheck],
+        ].map(([id, label, IconComp]) => {
+          const Icon = IconComp as React.FC<{ className?: string }>;
+          return (
+            <button
+              key={id as string}
+              onClick={() => onNavigate(id as PageId)}
+              className={`px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                id === 'privacy'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold shadow-lg shadow-cyan-500/20'
+                  : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold transition-all border border-slate-800'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label as string}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Content Body */}
@@ -161,6 +162,7 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
               href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20have%20a%20privacy%20or%20data%20request."
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick('privacy_data_request')}
               className="inline-flex items-center gap-2 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
             >
               <PhoneCall className="w-4 h-4 text-cyan-400" />

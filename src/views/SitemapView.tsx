@@ -6,6 +6,7 @@ import { locationsData } from '../data/locationsData';
 import { blogData } from '../data/blogData';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   MapPin,
   Wrench,
@@ -396,6 +397,7 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
                     )}
                     <a
                       href={`tel:${loc.phone}`}
+                      onClick={() => trackPhoneClick('sitemap_location_card')}
                       className="text-cyan-400 hover:underline font-bold font-mono"
                     >
                       📞 {loc.phone}
@@ -492,6 +494,7 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
             href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20need%20an%20instant%20repair%20quote."
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackWhatsAppClick('sitemap_utility_portal')}
             className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-between shadow-lg transition-all active:scale-95"
           >
             <div className="flex items-center gap-2">
@@ -503,6 +506,7 @@ export const SitemapView: React.FC<SitemapViewProps> = ({ onNavigate, onOpenBook
 
           <a
             href="tel:+923330177717"
+            onClick={() => trackPhoneClick('sitemap_utility_portal')}
             className="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-cyan-500/30 font-bold text-xs flex items-center justify-between shadow-lg transition-all active:scale-95"
           >
             <div className="flex items-center gap-2">

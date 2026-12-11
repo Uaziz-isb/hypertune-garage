@@ -268,51 +268,31 @@ export function App() {
 
   const coreRouteSchema =
     currentPage === 'faq'
-      ? {
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
+      ? [
+          buildAutoRepairSchema(),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            '@id': 'https://hypertunegarage.pk/faq/',
+            url: 'https://hypertunegarage.pk/faq/',
+            name: seoTitle,
+            description: seoDesc,
+            publisher: {
               '@type': 'AutoRepair',
               '@id': 'https://hypertunegarage.pk/#business',
               name: 'HyperTune Garage',
               url: 'https://hypertunegarage.pk/',
-              logo: {
-                '@type': 'ImageObject',
-                url: 'https://hypertunegarage.pk/images/hypertune_logo.webp',
-              },
+            },
+            isPartOf: {
+              '@type': 'AutoRepair',
+              '@id': 'https://hypertunegarage.pk/#business',
+              name: 'HyperTune Garage',
+              url: 'https://hypertunegarage.pk/',
               telephone: '+923330177717',
-              address: {
-                '@type': 'PostalAddress',
-                streetAddress: 'Shop 1-G, Ground Floor, Central Ave, O-9 Block E Police Foundation',
-                addressLocality: 'Islamabad',
-                addressRegion: 'PK-IS',
-                postalCode: '44000',
-                addressCountry: 'PK',
-              },
             },
-            {
-              '@type': 'WebPage',
-              '@id': 'https://hypertunegarage.pk/faq/',
-              url: 'https://hypertunegarage.pk/faq/',
-              name: seoTitle,
-              description: seoDesc,
-              publisher: {
-                '@type': 'AutoRepair',
-                '@id': 'https://hypertunegarage.pk/#business',
-                name: 'HyperTune Garage',
-                url: 'https://hypertunegarage.pk/',
-              },
-              isPartOf: {
-                '@type': 'AutoRepair',
-                '@id': 'https://hypertunegarage.pk/#business',
-                name: 'HyperTune Garage',
-                url: 'https://hypertunegarage.pk/',
-                telephone: '+923330177717',
-              },
-            },
-            buildBreadcrumbListSchema(coreBreadcrumbs, 'https://hypertunegarage.pk', false)!,
-          ],
-        }
+          },
+          buildBreadcrumbListSchema(coreBreadcrumbs, 'https://hypertunegarage.pk', true)!,
+        ]
       : coreBreadcrumbSchema
         ? [buildAutoRepairSchema(), coreBreadcrumbSchema]
         : undefined;
@@ -406,7 +386,7 @@ export function App() {
             <BlogPostView
               slug={currentSlug}
               onNavigate={navigateTo}
-              onOpenBooking={() => handleOpenBooking()}
+              onOpenBooking={handleOpenBooking}
             />
           )}
           {currentPage === 'gallery' && (

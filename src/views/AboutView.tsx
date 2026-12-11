@@ -3,6 +3,7 @@ import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { images } from '../data/images';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   Award,
   ShieldCheck,
@@ -62,7 +63,7 @@ const CAPABILITIES: CapItem[] = [
   [Cpu, '1. Automotive Diagnostics and Inspection', 'Multi-system computerized OBD fault-code scans across engine, transmission, ABS, airbag, and warning modules, plus structured in-workshop pre-purchase inspections with paint thickness checks and mechanical condition assessments.', 'inspection-diagnostics', 'Diagnostics & Inspection'],
   [Wrench, '2. Engine Repair and Overhaul', 'Cylinder head repairs, timing chain replacements, cooling flushes, fuel injector servicing, and complete engine overhauls with vehicle-matched parts and machining support.', 'engine-services', 'Engine Services', true, ['Cooling, Fuel & Exhaust', 'cooling-fuel-exhaust']],
   [Settings, '3. Transmission and Drivetrain Services', 'Automatic, CVT, manual, and dual-clutch (DCT/DSG) repairs covering TCU scanning, fluid exchanges, valve body repairs, supported transmission adaptation checks, and 4x4 differentials.', 'transmission-drivetrain', 'Transmission Services'],
-  [Wrench, '4. Preventive Maintenance and Mechanical Repair', 'Scheduled synthetic oil changes, OEM or approved oil, air, cabin, and fuel filter replacements, spark plug service, and a documented safety inspection.', 'maintenance-servicing', 'Maintenance & Servicing'],
+  [Wrench, '4. Preventive Maintenance and Mechanical Repair', 'Scheduled oil changes (market-available oil brands arranged on request subject to vehicle compatibility and supplier availability), oil, air, cabin, and fuel filters, spark plug service, and a documented safety inspection based on your selected package.', 'maintenance-servicing', 'Maintenance & Servicing'],
   [Gauge, '5. Brake, Suspension and Steering Services', 'Brake pad and disc inspection and replacement, shock and suspension bushing replacement, air-suspension leak repair, steering rack service, and computerized wheel alignment.', 'brake-suspension-steering', 'Brake & Suspension'],
   [Wind, '6. Automotive AC and Electrical Diagnostics', 'AC servicing, pressure leak testing, compressor servicing and replacement, parasitic battery drain tracing, circuit testing, and module diagnostics.', 'car-ac-repair', 'AC & Electrical'],
   [Shield, '7. Paint Protection Film (PPF)', 'Blade-free installation of Paint Protection Film using computerized CAD pre-cut templates inside our indoor PPF studio bay.', 'paint-protection-film-ppf', 'Indoor PPF Studio', true],
@@ -81,7 +82,7 @@ const FACILITY_ITEMS: [string, string][] = [
 const PROCESS_ITEMS: [string, string][] = [
   ['Inspection Before Repair:', 'Technicians perform ECU fault scans, mechanical condition checks, AC pressure leak tests, or paint thickness checks before quoting labor.'],
   ['Inspection Photos & Itemized Quotes:', 'We send clear photos and inspection updates to your WhatsApp alongside a line-by-line quote for approval prior to work.'],
-  ['Vehicle-Matched Parts & Fluids:', 'Repairs use OEM or approved aftermarket parts, factory-spec refrigerants, and synthetic oils matched to manufacturer requirements.'],
+  ['Vehicle-Matched Parts & Fluids:', 'Repairs use OEM or approved aftermarket parts, factory-spec refrigerants, and engine oils matched to vehicle manufacturer requirements.'],
 ];
 
 type CardTuple = [typeof Cpu, string, string];
@@ -394,7 +395,11 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, onOpenBooking 
                 <Clock className={IC4S} />
                 <span>Sat – Thu: 10:00 AM – 10:00 PM (Friday Closed)</span>
               </span>
-              <a href="tel:+923330177717" className={`${IFLEX} text-cyan-400 hover:text-cyan-300 font-bold`}>
+              <a
+                href="tel:+923330177717"
+                onClick={() => trackPhoneClick('about_workshop_section')}
+                className={`${IFLEX} text-cyan-400 hover:text-cyan-300 font-bold`}
+              >
                 <Phone className="w-4 h-4 shrink-0" />
                 <span>+92 333 0177717</span>
               </a>
@@ -505,6 +510,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, onOpenBooking 
             <a
               href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20want%20to%20inquire%20about%20your%20services."
               {...EXT_PROPS}
+              onClick={() => trackWhatsAppClick('about_promise_cta')}
               className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center gap-2 shadow-lg hover:scale-105 transition-all"
             >
               <MessageCircle className="w-4 h-4" />

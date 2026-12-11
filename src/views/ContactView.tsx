@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
-import { Phone, Mail, MapPin, Clock, MessageCircle, Send, CheckCircle2, ExternalLink, Navigation } from 'lucide-react';
+import { Phone, MapPin, Clock, MessageCircle, Send, CheckCircle2, ExternalLink, Navigation } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
-import { trackWhatsAppClick, trackPhoneClick, trackContactFormSubmit } from '../utils/analytics';
+import { trackWhatsAppClick, trackPhoneClick, trackContactFormPrepare } from '../utils/analytics';
 
 interface ContactViewProps {
   onNavigate: (page: PageId, slug?: string) => void;
@@ -17,6 +17,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, onOpenBook
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [waUrl, setWaUrl] = useState('');
+  const hasTrackedPrepareRef = useRef<boolean>(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +25,10 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, onOpenBook
       `*New Contact Message - HyperTune Garage*\n\n*Name:* ${name.trim()}\n*Phone:* ${phone.trim()}\n*Message:* ${message.trim()}`
     );
     setWaUrl(`https://wa.me/923330177717?text=${waText}`);
-    trackContactFormSubmit('contact_page');
+    if (!hasTrackedPrepareRef.current) {
+      hasTrackedPrepareRef.current = true;
+      trackContactFormPrepare('contact_page');
+    }
     setSubmitted(true);
   };
 

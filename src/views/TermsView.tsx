@@ -2,7 +2,7 @@ import React from 'react';
 import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
-import { FileText, Lock, ShieldCheck, CheckCircle2, AlertTriangle, Car, Wrench, ArrowRight } from 'lucide-react';
+import { FileText, Lock, ShieldCheck, CheckCircle2, AlertTriangle, Car, Wrench } from 'lucide-react';
 
 interface TermsViewProps {
   onNavigate: (page: PageId) => void;
@@ -30,27 +30,27 @@ export const TermsView: React.FC<TermsViewProps> = ({ onNavigate, onOpenBooking 
 
       {/* Navigation Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-center gap-3 p-2 bg-[#0a101d] border border-slate-800 rounded-2xl">
-        <button
-          onClick={() => onNavigate('privacy')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <Lock className="w-4 h-4" />
-          <span>Privacy Policy</span>
-        </button>
-        <button
-          onClick={() => onNavigate('terms')}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20"
-        >
-          <FileText className="w-4 h-4" />
-          <span>Terms & Conditions</span>
-        </button>
-        <button
-          onClick={() => onNavigate('warranty')}
-          className="px-5 py-2.5 rounded-xl bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition-all border border-slate-800"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Warranty Specs</span>
-        </button>
+        {[
+          ['privacy', 'Privacy Policy', Lock],
+          ['terms', 'Terms & Conditions', FileText],
+          ['warranty', 'Warranty Specs', ShieldCheck],
+        ].map(([id, label, IconComp]) => {
+          const Icon = IconComp as React.FC<{ className?: string }>;
+          return (
+            <button
+              key={id as string}
+              onClick={() => onNavigate(id as PageId)}
+              className={`px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                id === 'terms'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-extrabold shadow-lg shadow-cyan-500/20'
+                  : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 font-bold transition-all border border-slate-800'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{label as string}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Content Body */}

@@ -4,7 +4,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { galleryData } from '../data/galleryData';
 import { images } from '../data/images';
-import { Sparkles, ZoomIn, X } from 'lucide-react';
+import { ZoomIn, X } from 'lucide-react';
 
 interface GalleryViewProps {
   onNavigate: (page: PageId, slug?: string) => void;

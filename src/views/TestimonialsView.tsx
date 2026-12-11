@@ -3,7 +3,8 @@ import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
-import { Star, ShieldCheck, CheckCircle2, MessageCircle, Phone, ArrowRight, ExternalLink } from 'lucide-react';
+import { Star, ShieldCheck, CheckCircle2, MessageCircle } from 'lucide-react';
+import { trackWhatsAppClick } from '../utils/analytics';
 
 interface TestimonialsViewProps {
   onNavigate: (page: PageId, slug?: string) => void;
@@ -116,6 +117,7 @@ export const TestimonialsView: React.FC<TestimonialsViewProps> = ({ onNavigate, 
               href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20would%20like%20to%20inquire%20about%20booking%20a%20service."
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick('testimonials_cta')}
               className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/30 active:scale-95 transition-all"
             >
               <MessageCircle className="w-4 h-4" />

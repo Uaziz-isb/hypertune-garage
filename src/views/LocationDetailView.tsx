@@ -5,9 +5,12 @@ import { toAbsoluteImageUrl } from '../utils/canonical';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
+import { buildAutoRepairSchema } from '../utils/serviceSchema';
+import { PRIORITY_SERVICE_LINKS } from '../utils/brandServiceLinks';
 import { NotFoundView } from './NotFoundView';
-import { ArrowLeft, MapPin, Phone, Clock, Navigation, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, MapPin, Navigation, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 
 interface LocationDetailProps {
   slug?: string;
@@ -28,29 +31,9 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
     `${loc.branchName} - ${loc.address || 'Islamabad & Rawalpindi'}`;
 
   const primaryEntity = loc.isOperational
-    ? {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        image: toAbsoluteImageUrl(loc.image),
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://hypertunegarage.pk/images/hypertune_logo.webp',
-        },
-        url: 'https://hypertunegarage.pk/',
-        telephone: '+923330177717',
-        priceRange: '$$$',
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'Shop 1-G, Ground Floor, Central Ave, O-9 Block E Police Foundation',
-          addressLocality: 'Islamabad',
-          addressRegion: 'PK-IS',
-          postalCode: '44000',
-          addressCountry: 'PK',
-        },
-        geo: { '@type': 'GeoCoordinates', latitude: 33.5622113, longitude: 73.1345365 },
-      }
+    ? buildAutoRepairSchema(loc.image)
     : {
+        '@context': 'https://schema.org',
         '@type': 'WebPage',
         name: 'HyperTune Garage - Rawalpindi Hub (Coming Soon)',
         image: toAbsoluteImageUrl(loc.image),
@@ -73,13 +56,10 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
       };
 
   const locationBreadcrumbs = buildDetailBreadcrumbs('locations', loc.branchName, loc.slug);
-  const locationSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      primaryEntity,
-      buildBreadcrumbListSchema(locationBreadcrumbs, 'https://hypertunegarage.pk', false)!,
-    ],
-  };
+  const locationSchema = [
+    primaryEntity,
+    buildBreadcrumbListSchema(locationBreadcrumbs, 'https://hypertunegarage.pk', true)!,
+  ];
 
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">
@@ -141,7 +121,11 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-[#0b121e] border border-slate-800 rounded-2xl space-y-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase">Direct Hotline:</span>
-                  <a href={`tel:${loc.phone}`} className="text-base font-black text-cyan-400 block hover:underline">
+                  <a
+                    href={`tel:${loc.phone}`}
+                    onClick={() => trackPhoneClick('location_detail_hotline')}
+                    className="text-base font-black text-cyan-400 block hover:underline"
+                  >
                     {loc.phone}
                   </a>
                 </div>
@@ -185,6 +169,45 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
             </div>
           )}
 
+          <div className="space-y-3 pt-1">
+            <h3 className="font-bold text-sm text-white uppercase tracking-wider">
+              {loc.isOperational
+                ? 'Core Services Available at Sector O-9 Islamabad:'
+                : 'Services Available via Our Islamabad Flagship Hub:'}
+            </h3>
+            {!loc.isOperational && (
+              <p className="text-xs text-slate-300 leading-relaxed">
+                All services for Rawalpindi drivers are currently performed at our operational{' '}
+                <a
+                  href="/locations/islamabad-workshop/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('location-detail', 'islamabad-workshop');
+                  }}
+                  className="text-cyan-400 hover:underline font-semibold"
+                >
+                  Islamabad Flagship Hub (Sector O-9)
+                </a>{' '}
+                while our Rawalpindi facility remains under development.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {PRIORITY_SERVICE_LINKS.map(([label, sSlug]) => (
+                <a
+                  key={sSlug}
+                  href={`/services/${sSlug}/`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('service-detail', sSlug);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#0b121e] border border-slate-800 hover:border-cyan-500/40 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center gap-3 pt-2">
             {loc.isOperational ? (
               <>
@@ -219,6 +242,7 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
               href={`https://wa.me/${loc.whatsapp || '923330177717'}?text=Hi%20HyperTune%20Garage%2C%20I%20have%20an%20inquiry%20regarding%20${encodeURIComponent(loc.branchName)}.`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackWhatsAppClick('location_detail', loc.slug)}
               className="px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/20"
             >
               <MessageCircle className="w-4 h-4" />

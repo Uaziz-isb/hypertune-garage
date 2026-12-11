@@ -1,8 +1,10 @@
 import { BrandItem } from '../types';
 import { images } from './images';
 import { getRouteMetadata } from './metadataRegistry';
+import { getBrandDisplayName } from './brandDirectory';
+export { getBrandDisplayName };
 
-const baseBrandsData: BrandItem[] = [
+const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
   {
     id: 'bmw-specialist',
     slug: 'bmw-repair-islamabad',
@@ -74,11 +76,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We source BMW-spec parts and Tier-1 European supplier components (Bosch, Lemförder, ZF, Mahle). For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
       },
     ],
-    seo: {
-      title: 'BMW Repair & Maintenance Specialist Islamabad | HyperTune Garage',
-      description: 'Independent BMW workshop in Islamabad & Rawalpindi. Computerized BMW diagnostics, 3 Series, 5 Series, 7 Series, X5, M Power engine overhauls & ZF transmission service.',
-      keywords: ['bmw repair islamabad', 'bmw specialist rawalpindi', 'bmw diagnostics', 'bmw workshop police foundation', 'bmw transmission service', 'bmw oil leak repair'],
-    },
   },
   {
     id: 'mercedes-specialist',
@@ -151,11 +148,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'For Mercedes EQ and plug-in hybrid models, we provide general OBD fault-code scanning, 12V auxiliary electrical checks, brake and suspension servicing, cabin AC repair, and detailing or PPF. High-voltage battery packs, battery cooling loops, electric drive units, and onboard AC/DC charging electronics require a qualified EV or hybrid specialist.',
       },
     ],
-    seo: {
-      title: 'Mercedes-Benz Repair & Service Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Mercedes-Benz workshop in Islamabad & Rawalpindi. Computerized Mercedes diagnostics, C-Class, E-Class, S-Class, G-Wagon, AMG repairs, Airmatic & 7G/9G transmission care.',
-      keywords: ['mercedes repair islamabad', 'mercedes specialist rawalpindi', 'mercedes diagnostic', 'mercedes workshop police foundation', 'mercedes airmatic repair', 'mercedes amg service'],
-    },
   },
   {
     id: 'audi-specialist',
@@ -229,11 +221,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
       },
     ],
-    seo: {
-      title: 'Audi Repair & Maintenance Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Audi workshop in Islamabad & Rawalpindi. Computerized Audi diagnostics, A3, A4, A6, A7, Q7, S-Tronic DSG transmission repair, TFSI engine overhaul & Quattro service.',
-      keywords: ['audi repair islamabad', 'audi specialist rawalpindi', 'audi diagnostic', 'audi dsg repair', 'audi stronic workshop', 'audi tfsi carbon cleaning'],
-    },
   },
   {
     id: 'porsche-specialist',
@@ -306,11 +293,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We use Porsche A40 and C40 specification fully synthetic motor oils with vehicle-matched filter elements, typically serviced every 7,500 to 10,000 km.',
       },
     ],
-    seo: {
-      title: 'Porsche Repair & High-Performance Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Porsche workshop in Islamabad & Rawalpindi. Computerized Porsche diagnostics, 911, Cayenne, Panamera, Macan & Cayman service, PDK transmission fluid flush & PASM repair.',
-      keywords: ['porsche repair islamabad', 'porsche specialist rawalpindi', 'porsche diagnostic', 'porsche 911 service', 'porsche cayenne maintenance', 'porsche pdk transmission repair'],
-    },
   },
   {
     id: 'toyota-specialist',
@@ -385,11 +367,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We repair stuck electronic 4WD high/low actuator motors, replace leaking axle pinion seals, and flush front and rear differentials with Toyota-spec 75W-85 GL-5 synthetic gear oil.',
       },
     ],
-    seo: {
-      title: 'Toyota Repair & Maintenance Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Toyota workshop in Islamabad & Rawalpindi. Computerized Toyota diagnostics, hybrid-model mechanical maintenance, Land Cruiser V8, Fortuner, Revo & Corolla servicing.',
-      keywords: ['toyota repair islamabad', 'toyota specialist rawalpindi', 'toyota diagnostics', 'toyota hybrid-model maintenance', 'fortuner maintenance', 'land cruiser overhaul islamabad'],
-    },
   },
   {
     id: 'honda-specialist',
@@ -464,11 +441,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'For Honda e:HEV models, we perform general OBD fault-code scanning, 12V battery checks, conventional petrol-engine maintenance, and brake, suspension, and AC servicing. High-voltage Intelligent Power Unit (IPU) lithium battery pack testing, repair, and electric-motor inverter cooling-loop servicing are not offered and require a qualified hybrid specialist.',
       },
     ],
-    seo: {
-      title: 'Honda Turbo & Hybrid Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Honda workshop in Islamabad & Rawalpindi. Computerized Honda diagnostics, Civic 1.5 Turbo care, Vezel i-DCD dual-clutch repairs, CVT fluid flush, and EPS steering rack repair.',
-      keywords: ['honda repair islamabad', 'civic turbo specialist rawalpindi', 'vezel hybrid dual clutch fix', 'honda diagnostic', 'honda city maintenance', 'honda vezel transmission repair'],
-    },
   },
   {
     id: 'suzuki-specialist',
@@ -514,6 +486,7 @@ const baseBrandsData: BrandItem[] = [
       'Suspension, Steering Rack & Bushing Refresh',
       'Car AC Servicing & Refrigerant Leak Testing',
       'Paint Correction, Ceramic Coating & Front-End PPF for Suzuki Swift & Jimny',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 2,500 - PKR 75,000',
     faqs: [
@@ -542,11 +515,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. Poor fuel quality and city traffic can foul catalytic converters. We inspect exhaust backpressure, perform catalytic converter cleaning where serviceable, and test oxygen sensor response.',
       },
     ],
-    seo: {
-      title: 'Suzuki Repair & Servicing Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Suzuki workshop in Islamabad & Rawalpindi. Computerized Suzuki diagnostics, Alto & Cultus AGS transmission servicing, Swift repairs, AC recharge & K-series engine rebuilds.',
-      keywords: ['suzuki repair islamabad', 'suzuki specialist rawalpindi', 'alto ags service', 'cultus ags repair', 'suzuki swift maintenance', 'suzuki workshop police foundation'],
-    },
   },
   {
     id: 'hyundai-specialist',
@@ -592,6 +560,7 @@ const baseBrandsData: BrandItem[] = [
       'Electronic Power Steering, Suspension & Computerized Wheel Alignment',
       'Brake Pad & Rotor Replacement, Brake Fluid & ABS Checks',
       'CAD Computer Pre-Cut Paint Protection Film (PPF) for Sonata & Tucson',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 4,000 - PKR 150,000',
     faqs: [
@@ -620,11 +589,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We inspect the electronic AWD coupling on all-wheel-drive Tucsons, replace synthetic differential oil, and repair hydraulic pump seals to eliminate rear-axle binding noises.',
       },
     ],
-    seo: {
-      title: 'Hyundai Specialist Repair & Service Center Islamabad | HyperTune Garage',
-      description: 'Independent Hyundai specialist workshop in Islamabad & Rawalpindi. Computerized Hyundai diagnostics, Tucson DCT service, Sonata repairs, Elantra maintenance & Santa Fe hybrid care.',
-      keywords: ['hyundai repair islamabad', 'hyundai specialist rawalpindi', 'hyundai tucson service', 'hyundai sonata maintenance', 'hyundai elantra workshop', 'hyundai diagnostic'],
-    },
   },
   {
     id: 'kia-specialist',
@@ -670,6 +634,7 @@ const baseBrandsData: BrandItem[] = [
       'Suspension Control Arm Bushings, Shock Absorber & Computerized Wheel Alignment',
       'Brake Pad & Rotor Replacement for Heavy SUVs',
       'TPU Paint Protection Film (PPF) for Sportage & Carnival',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 3,500 - PKR 150,000',
     faqs: [
@@ -698,11 +663,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We perform mechanical maintenance for Kia Sorento 2.4L and 3.5L Lambda V6 petrol engines. For Kia Sorento 1.6T Hybrid, Niro EV, and EV6 models, we limit support to general OBD fault-code scanning, 12V electrical checks, conventional mechanical services, brakes, suspension, alignment, and cabin AC care. We do not offer high-voltage traction battery testing or repair, electric-motor and inverter servicing, or specialist EV powertrain repairs.',
       },
     ],
-    seo: {
-      title: 'Kia Specialist Workshop & Maintenance Islamabad | HyperTune Garage',
-      description: 'Independent Kia repair workshop in Islamabad & Rawalpindi. Computerized Kia diagnostics, Sportage AWD repairs, Sorento V6 service, Grand Carnival maintenance & Stonic servicing.',
-      keywords: ['kia repair islamabad', 'kia specialist rawalpindi', 'kia sportage maintenance', 'kia sorento service', 'kia carnival workshop', 'kia diagnostic'],
-    },
   },
   {
     id: 'changan-specialist',
@@ -747,6 +707,7 @@ const baseBrandsData: BrandItem[] = [
       'Suspension, Steering Rack & Computerized Wheel Alignment',
       'Car AC Gas Recharge & Compressor Repair',
       'TPU Paint Protection Film (PPF) for Oshan X7 & Deepal S07',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 3,000 - PKR 135,000',
     faqs: [
@@ -775,11 +736,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We recommend changing wet DCT oil around every 40,000 km to help prevent clutch debris from contaminating the hydraulic valve body in summer stop-and-go driving.',
       },
     ],
-    seo: {
-      title: 'Changan Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Changan workshop in Islamabad & Rawalpindi. Changan diagnostics, Oshan X7 Blue Core turbo service, Alsvin DCT transmission repairs & Karvaan maintenance.',
-      keywords: ['changan repair islamabad', 'changan specialist rawalpindi', 'oshan x7 service', 'changan alsvin dct repair', 'changan deepal s07', 'changan workshop police foundation'],
-    },
   },
   {
     id: 'haval-specialist',
@@ -824,6 +780,7 @@ const baseBrandsData: BrandItem[] = [
       'Brake Overhauls & Computerized Wheel Alignment',
       'GWM Tank 500 Off-Road Suspension & 4x4 Maintenance',
       'TPU Paint Protection Film (PPF) for Haval H6 & Jolion',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 4,500 - PKR 165,000',
     faqs: [
@@ -852,11 +809,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source Haval-spec consumables including brake pads, oil filters, spark plugs, and coolant hoses for scheduled servicing and repairs.',
       },
     ],
-    seo: {
-      title: 'Haval & Great Wall Motors Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Haval specialist workshop in Islamabad & Rawalpindi. Computerized Haval diagnostics, H6 & Jolion mechanical care, H6 2.0T AWD service, DCT maintenance & PPF film protection.',
-      keywords: ['haval repair islamabad', 'haval specialist rawalpindi', 'haval h6 hev service', 'haval jolion maintenance', 'gwm workshop islamabad', 'haval ppf islamabad'],
-    },
   },
   {
     id: 'mg-specialist',
@@ -901,6 +853,7 @@ const baseBrandsData: BrandItem[] = [
       'Brake Pad & Disc Replacement & ABS Warning-Light Diagnostics',
       'Suspension Strut & Control Arm Bushing Overhaul',
       'TPU Paint Protection Film (PPF) for MG HS & MG GT',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 4,000 - PKR 160,000',
     faqs: [
@@ -929,11 +882,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source MG-spec parts including iridium spark plugs, ignition coils, filters, and brake pads matched to your vehicle estimate.',
       },
     ],
-    seo: {
-      title: 'MG Repair & Service Islamabad | HyperTune Garage',
-      description: 'Independent MG workshop in Islamabad & Rawalpindi. Computerized MG diagnostics, MG HS turbo care, MG ZS EV mechanical & 12V electrical checks, DCT servicing & PPF.',
-      keywords: ['mg repair islamabad', 'mg specialist rawalpindi', 'mg hs service', 'mg zs ev maintenance', 'mg gt repair', 'mg diagnostic'],
-    },
   },
   {
     id: 'byd-specialist',
@@ -1005,11 +953,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We offer pre-cut computerized CAD TPU PPF coverage for BYD Atto 3, Seal, and Dolphin panels to help shield paint from highway stone chips.',
       },
     ],
-    seo: {
-      title: 'BYD Service & Mechanical Care Islamabad | HyperTune',
-      description: 'Independent BYD automotive care in Islamabad & Rawalpindi. General OBD fault scanning, DM-i petrol maintenance, brakes, suspension, AC & PPF for BYD Seal, Atto 3, Sealion & Song Plus.',
-      keywords: ['byd repair islamabad', 'byd specialist rawalpindi', 'byd seal service', 'byd atto 3 maintenance', 'byd obd diagnostics', 'byd workshop islamabad'],
-    },
   },
   {
     id: 'chery-specialist',
@@ -1082,11 +1025,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We service Tiggo HVAC systems, repairing blend door actuators, leak-testing condensers, and recharging measured R134a refrigerant.',
       },
     ],
-    seo: {
-      title: 'Chery Specialist Workshop & Turbo Care Islamabad | HyperTune Garage',
-      description: 'Independent Chery specialist in Islamabad & Rawalpindi. Computerized Chery diagnostics, Tiggo 8 Pro 1.6T DCT service, Tiggo 4 Pro CVT repairs & Omoda 5 maintenance.',
-      keywords: ['chery repair islamabad', 'chery specialist rawalpindi', 'tiggo 8 pro service', 'tiggo 4 pro maintenance', 'omoda 5 repair', 'chery workshop police foundation'],
-    },
   },
   {
     id: 'isuzu-specialist',
@@ -1158,11 +1096,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We use API CK-4 / CJ-4 15W-40 and 5W-40 heavy-duty synthetic diesel motor oils formulated to control soot dispersion and resist thermal oxidation.',
       },
     ],
-    seo: {
-      title: 'Isuzu D-Max & Commercial 4x4 Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Isuzu workshop in Islamabad & Rawalpindi. Computerized Isuzu diagnostics, D-Max V-Cross 3.0L turbo diesel repair, 4JJ1/4JJ3 engine rebuilds & 4x4 transmission servicing.',
-      keywords: ['isuzu repair islamabad', 'isuzu dmax specialist rawalpindi', 'isuzu diagnostic', 'isuzu 4jj1 engine overhaul', 'isuzu dmax v-cross maintenance', 'isuzu workshop police foundation'],
-    },
   },
   {
     id: 'faw-specialist',
@@ -1234,11 +1167,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We follow vehicle-specific intervals—typically oil and filter changes every 5,000 km, gear oil and brake fluid checks every 20,000 km, and regular suspension inspection.',
       },
     ],
-    seo: {
-      title: 'FAW Specialist Repair & Fleet Maintenance Islamabad | HyperTune Garage',
-      description: 'Independent FAW workshop in Islamabad & Rawalpindi. FAW V2 1.3L repairs, X-PV cooling overhauls, Carrier fleet servicing & manual transmission rebuilds.',
-      keywords: ['faw repair islamabad', 'faw v2 specialist rawalpindi', 'faw xpv service', 'faw carrier maintenance', 'faw workshop police foundation'],
-    },
   },
   {
     id: 'daihatsu-specialist',
@@ -1285,6 +1213,7 @@ const baseBrandsData: BrandItem[] = [
       'Suspension, Steering Rack & Bushing Overhaul',
       'Brake Pad & Disc Replacement & ABS Checks',
       'Ceramic Coating & Paint Protection Film (PPF) for Daihatsu Rocky & Mira',
+      'Scheduled Periodic Oil Change & Preventive Maintenance',
     ],
     pricingRange: 'PKR 2,500 - PKR 75,000',
     faqs: [
@@ -1313,11 +1242,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source Daihatsu-spec filters, NGK iridium spark plugs, and brake friction components for routine service and repairs.',
       },
     ],
-    seo: {
-      title: 'Daihatsu Japanese Kei Car Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Daihatsu workshop in Islamabad & Rawalpindi. Computerized diagnostics, Mira Eco-Idle checks, Move Turbo repairs, CVT fluid flush & Hijet maintenance.',
-      keywords: ['daihatsu repair islamabad', 'daihatsu specialist rawalpindi', 'mira eco idle fix', 'daihatsu move turbo maintenance', 'daihatsu cvt service', 'daihatsu workshop police foundation'],
-    },
   },
   {
     id: 'nissan-specialist',
@@ -1392,11 +1316,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We run computerized OBD and live sensor diagnostics, inspect intake vacuum leaks and mass airflow sensor signals, and clean throttle components and fuel injectors to address rough idling.',
       },
     ],
-    seo: {
-      title: 'Nissan Specialist Workshop & Xtronic CVT Care Islamabad | HyperTune Garage',
-      description: 'Independent Nissan workshop in Islamabad & Rawalpindi. Computerized diagnostics, Note e-Power petrol maintenance & OBD scans, Xtronic CVT repairs, X-Trail & Patrol V8 maintenance.',
-      keywords: ['nissan repair islamabad', 'nissan specialist rawalpindi', 'nissan cvt repair', 'nissan note epower service', 'nissan patrol v8 workshop', 'nissan diagnostics islamabad'],
-    },
   },
   {
     id: 'mitsubishi-specialist',
@@ -1470,11 +1389,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. Timing belt kits installed on Pajero and Lancer models use Mitsubishi-spec parts alongside Japanese GMB/Aisin water pumps.',
       },
     ],
-    seo: {
-      title: 'Mitsubishi 4x4 & JDM Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Mitsubishi workshop in Islamabad & Rawalpindi. Computerized diagnostics, Pajero Super Select 4x4 repairs, Outlander mechanical care & Lancer maintenance.',
-      keywords: ['mitsubishi repair islamabad', 'mitsubishi specialist rawalpindi', 'pajero 4x4 repair', 'outlander phev maintenance', 'mitsubishi diagnostics islamabad', 'mitsubishi workshop police foundation'],
-    },
   },
   {
     id: 'mazda-specialist',
@@ -1548,11 +1462,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We overhaul steering rack guide bushings and replace worn front lower control arm hydraulic bushings to eliminate clunking over bumps.',
       },
     ],
-    seo: {
-      title: 'Mazda SkyActiv Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Mazda specialist in Islamabad & Rawalpindi. Computerized diagnostics, SkyActiv-G intake carbon cleaning, CX-5 service, Mazda 3 repairs & ATF FZ fluid flush.',
-      keywords: ['mazda repair islamabad', 'mazda specialist rawalpindi', 'mazda cx5 service', 'mazda 3 maintenance', 'skyactiv direct injection cleaning', 'mazda workshop police foundation'],
-    },
   },
   {
     id: 'subaru-specialist',
@@ -1625,11 +1534,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We use 0W-20 or 5W-30 API SP synthetic oils matched to the engine code alongside Subaru-spec Super Coolant.',
       },
     ],
-    seo: {
-      title: 'Subaru Boxer & Symmetrical AWD Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Subaru workshop in Islamabad & Rawalpindi. Computerized diagnostics, Boxer engine rebuilds, Lineartronic CVT repairs, Forester & WRX STI maintenance.',
-      keywords: ['subaru repair islamabad', 'subaru specialist rawalpindi', 'boxer engine overhaul', 'subaru lineartronic cvt service', 'forester maintenance', 'subaru diagnostic islamabad'],
-    },
   },
   {
     id: 'lexus-specialist',
@@ -1703,11 +1607,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We offer computer CAD pre-cut TPU PPF coverage for intricate Lexus spindle grilles, headlights, hoods, and door panels to guard against road chips.',
       },
     ],
-    seo: {
-      title: 'Lexus Repair & Maintenance Islamabad | HyperTune Garage',
-      description: 'Independent Lexus workshop in Islamabad & Rawalpindi. Computerized OBD diagnostics, hybrid-model mechanical maintenance, LX570/LX600 V8 care & RX450h mechanical servicing.',
-      keywords: ['lexus repair islamabad', 'lexus specialist rawalpindi', 'lexus lx570 maintenance', 'lexus hybrid-model maintenance', 'lexus suspension repair', 'lexus workshop police foundation'],
-    },
   },
   {
     id: 'land-rover-specialist',
@@ -1779,11 +1678,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'We install Land Rover-spec or Tier-1 European supplier parts matched to your estimate. For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
       },
     ],
-    seo: {
-      title: 'Land Rover Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Land Rover workshop in Islamabad & Rawalpindi. Computerized diagnostics, Defender L663 service, Discovery air suspension repair & Ingenium timing chains.',
-      keywords: ['land rover repair islamabad', 'land rover specialist rawalpindi', 'defender l663 service', 'discovery air suspension fix', 'land rover diagnostics islamabad', 'land rover workshop police foundation'],
-    },
   },
   {
     id: 'range-rover-specialist',
@@ -1855,11 +1749,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Transport assistance may be requested and is confirmed based on availability, timing and applicable arrangements.',
       },
     ],
-    seo: {
-      title: 'Range Rover Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Range Rover workshop in Islamabad & Rawalpindi. Computerized diagnostics, Vogue & Sport air suspension repair, 5.0L V8 coolant upgrades & PPF.',
-      keywords: ['range rover repair islamabad', 'range rover specialist rawalpindi', 'range rover vogue service', 'range rover sport svr maintenance', 'air suspension repair range rover', 'range rover diagnostics islamabad'],
-    },
   },
   {
     id: 'jeep-specialist',
@@ -1932,11 +1821,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We fit aftermarket suspension kits, recovery winches, steel bumpers, and snorkel intakes after compatibility and clearance checks.',
       },
     ],
-    seo: {
-      title: 'Jeep 4x4 & American SUV Specialist Islamabad | HyperTune Garage',
-      description: 'Independent Jeep workshop in Islamabad & Rawalpindi. Computerized diagnostics, Wrangler death wobble fix, Pentastar 3.6L oil cooler upgrades & Grand Cherokee service.',
-      keywords: ['jeep repair islamabad', 'jeep specialist rawalpindi', 'jeep wrangler death wobble fix', 'jeep grand cherokee maintenance', 'jeep diagnostic islamabad', 'jeep workshop police foundation'],
-    },
   },
   {
     id: 'ford-specialist',
@@ -2009,11 +1893,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source Motorcraft-spec engine oils, Mercon transmission fluids, filters, and heavy-duty brake pads.',
       },
     ],
-    seo: {
-      title: 'Ford Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Ford workshop in Islamabad & Rawalpindi. Computerized diagnostics, Ranger Raptor maintenance, F-150 EcoBoost service, Mustang 5.0L V8 repairs & 10R80 transmission flush.',
-      keywords: ['ford repair islamabad', 'ford specialist rawalpindi', 'ford ranger raptor service', 'ford mustang maintenance', 'ford diagnostic islamabad', 'ford workshop police foundation'],
-    },
   },
   {
     id: 'chevrolet-specialist',
@@ -2087,11 +1966,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source ACDelco and GM-spec filters, spark plugs, sensors, brake pads, and suspension components matched to your service estimate.',
       },
     ],
-    seo: {
-      title: 'Chevrolet & GM Specialist Workshop Islamabad | HyperTune Garage',
-      description: 'Independent Chevrolet workshop in Islamabad & Rawalpindi. Computerized diagnostics, Tahoe & Suburban service, Corvette C8 maintenance, Camaro repairs & V8 AFM lifter fix.',
-      keywords: ['chevrolet repair islamabad', 'chevrolet specialist rawalpindi', 'chevrolet tahoe service', 'corvette c8 maintenance', 'chevrolet diagnostic islamabad', 'chevrolet workshop police foundation'],
-    },
   },
   {
     id: 'volvo-specialist',
@@ -2164,11 +2038,6 @@ const baseBrandsData: BrandItem[] = [
         answer: 'Yes. We source Volvo-spec service kits, cabin pollen filters, brake pads, and engine cooling pumps.',
       },
     ],
-    seo: {
-      title: 'Volvo Repair & Service Islamabad | HyperTune Garage',
-      description: 'Independent Volvo workshop in Islamabad & Rawalpindi. Computerized diagnostics, XC90 & XC60 Drive-E engine repairs, Aisin transmission & Four-C air suspension care.',
-      keywords: ['volvo repair islamabad', 'volvo specialist rawalpindi', 'volvo xc90 service', 'volvo xc60 maintenance', 'volvo t8 service', 'volvo diagnostic islamabad'],
-    },
   },
 ];
 
@@ -2177,25 +2046,8 @@ export const brandsData: BrandItem[] = baseBrandsData.map((b) => {
   return {
     ...b,
     seo: {
-      ...b.seo,
-      title: meta ? meta.title : (b.seo?.title || `${b.name} | HyperTune Garage`),
-      description: meta ? meta.description : (b.seo?.description || b.tagline),
+      title: meta ? meta.title : `${b.name} | HyperTune Garage`,
+      description: meta ? meta.description : b.tagline,
     },
   };
 });
-
-export function getBrandBySlug(slug?: string): BrandItem | undefined {
-  if (!slug) return undefined;
-  const cleanSlug = slug.toLowerCase().replace(/^\/+|\/+$/g, '').trim();
-  if (!cleanSlug) return undefined;
-
-  return brandsData.find((b) => b.slug === cleanSlug || b.id === cleanSlug);
-}
-
-export function getBrandDisplayName(fullName: string): string {
-  const twoWordMatch = fullName.match(/^(Land Rover|Range Rover)\b/i);
-  if (twoWordMatch) return twoWordMatch[1];
-  return fullName.trim().split(/\s+/)[0] || fullName;
-}
-
-

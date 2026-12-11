@@ -44,9 +44,11 @@ export function buildAutoRepairSchema(
       'Vehicle Diagnostics Islamabad',
       'Auto Workshop Islamabad',
       'Engine Tune-up Islamabad',
+      'Car Oil Change Islamabad',
+      'Car Maintenance Islamabad',
       'Auto Repair Islamabad',
       'PPF Rawalpindi',
-      'Auto Workshop Rawalpindi',
+      'Car Care Rawalpindi',
     ],
     address: {
       '@type': 'PostalAddress',
@@ -77,6 +79,7 @@ export function buildServiceSchema(
   baseUrl: string = 'https://hypertunegarage.pk'
 ) {
   const cleanBase = baseUrl.replace(/\/+$/, '');
+  const serviceUrl = `${cleanBase}/services/${service.slug}/`;
   const serviceImage = toAbsoluteImageUrl(service.image, cleanBase);
   const priceNums = service.priceRange.replace(/,/g, '').match(/\d+/g)?.map(Number) || [];
   const priceSpecification =
@@ -89,7 +92,9 @@ export function buildServiceSchema(
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
+    '@id': `${serviceUrl}#service`,
     name: service.title,
+    url: serviceUrl,
     serviceType: service.subServices.join(', '),
     image: serviceImage,
     provider: {

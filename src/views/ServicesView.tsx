@@ -168,7 +168,9 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
                               <span className="truncate">{sub.name}</span>
                             </span>
                             <span className="font-extrabold text-cyan-400 shrink-0 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-500/20">
-                              {sub.price}
+                              {service.id === 'maintenance-servicing'
+                                ? sub.price.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–')
+                                : sub.price}
                             </span>
                           </div>
                         ))
@@ -194,7 +196,11 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
                         <Clock className="w-3.5 h-3.5 text-cyan-400" />
                         {service.estimatedTime}
                       </span>
-                      <span className="font-extrabold text-cyan-400">{service.priceRange}</span>
+                      <span className="font-extrabold text-cyan-400">
+                        {service.id === 'maintenance-servicing'
+                          ? service.priceRange.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–')
+                          : service.priceRange}
+                      </span>
                     </div>
                   </div>
                 </div>

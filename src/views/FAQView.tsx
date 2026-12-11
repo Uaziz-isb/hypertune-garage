@@ -3,6 +3,7 @@ import { PageId } from '../types';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { faqData } from '../data/faqData';
+import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   ChevronDown,
   HelpCircle,
@@ -52,22 +53,9 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
     });
   }, [activeCat, searchQuery]);
 
-  const handleServiceClick = (e: React.MouseEvent, href: string) => {
+  const handleHubClick = (e: React.MouseEvent, page: PageId, prefix: RegExp, href: string) => {
     e.preventDefault();
-    const slug = href.replace(/^\/services\/|\/$/g, '');
-    onNavigate('service-detail', slug);
-  };
-
-  const handleBrandClick = (e: React.MouseEvent, href: string) => {
-    e.preventDefault();
-    const slug = href.replace(/^\/brands\/|\/$/g, '');
-    onNavigate('brand-detail', slug);
-  };
-
-  const handleLocationClick = (e: React.MouseEvent, href: string) => {
-    e.preventDefault();
-    const slug = href.replace(/^\/locations\/|\/$/g, '');
-    onNavigate('location-detail', slug);
+    onNavigate(page, href.replace(prefix, ''));
   };
 
   return (
@@ -168,6 +156,7 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
                   href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20have%20a%20technical%20question%20regarding%20my%20car"
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick('faq_no_results')}
                   className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
@@ -295,58 +284,25 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
                           <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mr-1">
                             Explore Dedicated Hubs:
                           </span>
-
-                          {faq.relatedService && (
+                          {(
+                            [
+                              faq.relatedService && [faq.relatedService.href, faq.relatedService.title, 'service-detail', /^\/services\/|\/$/g, Wrench],
+                              faq.relatedArticle && [faq.relatedArticle.href, faq.relatedArticle.title, 'blog-post', /^\/blog\/|\/$/g, FileText],
+                              faq.relatedBrand && [faq.relatedBrand.href, faq.relatedBrand.name, 'brand-detail', /^\/brands\/|\/$/g, Car],
+                              faq.relatedLocation && [faq.relatedLocation.href, faq.relatedLocation.name, 'location-detail', /^\/locations\/|\/$/g, MapPin],
+                            ].filter(Boolean) as [string, string, PageId, RegExp, React.ElementType][]
+                          ).map(([href, label, page, prefix, Icon]) => (
                             <a
-                              href={faq.relatedService.href}
-                              onClick={(e) => handleServiceClick(e, faq.relatedService!.href)}
+                              key={href}
+                              href={href}
+                              onClick={(e) => handleHubClick(e, page, prefix, href)}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-400 border border-cyan-500/30 font-bold text-xs transition-colors"
                             >
-                              <Wrench className="w-3.5 h-3.5 text-cyan-400" />
-                              <span>{faq.relatedService.title}</span>
+                              <Icon className="w-3.5 h-3.5 text-cyan-400" />
+                              <span>{label}</span>
                               <ArrowRight className="w-3 h-3" />
                             </a>
-                          )}
-
-                          {faq.relatedArticle && (
-                            <a
-                              href={faq.relatedArticle.href}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                const slug = faq.relatedArticle!.href.replace('/blog/', '').replace('/', '');
-                                onNavigate('blog-post', slug);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-400 border border-cyan-500/30 font-bold text-xs transition-colors"
-                            >
-                              <FileText className="w-3.5 h-3.5 text-cyan-400" />
-                              <span>{faq.relatedArticle.title}</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </a>
-                          )}
-
-                          {faq.relatedBrand && (
-                            <a
-                              href={faq.relatedBrand.href}
-                              onClick={(e) => handleBrandClick(e, faq.relatedBrand!.href)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-400 border border-cyan-500/30 font-bold text-xs transition-colors"
-                            >
-                              <Car className="w-3.5 h-3.5 text-cyan-400" />
-                              <span>{faq.relatedBrand.name}</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </a>
-                          )}
-
-                          {faq.relatedLocation && (
-                            <a
-                              href={faq.relatedLocation.href}
-                              onClick={(e) => handleLocationClick(e, faq.relatedLocation!.href)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-400 border border-cyan-500/30 font-bold text-xs transition-colors"
-                            >
-                              <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                              <span>{faq.relatedLocation.name}</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </a>
-                          )}
+                          ))}
                         </div>
                       )}
 
@@ -360,6 +316,7 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
                             href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20would%20like%20to%20consult%20regarding%20my%20vehicle"
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() => trackWhatsAppClick('faq_item_cta', faq.category)}
                             className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-400 border border-emerald-500/30 font-bold text-xs inline-flex items-center gap-1 transition-colors"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
@@ -400,6 +357,7 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate, onOpenBooking }) =
             </button>
             <a
               href="tel:+923330177717"
+              onClick={() => trackPhoneClick('faq_conversion_banner')}
               className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
             >
               <Phone className="w-4 h-4 text-cyan-400" />

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PageId } from '../types';
 import { Logo } from './Logo';
 import { servicesData } from '../data/servicesData';
-import { brandsData } from '../data/brandsData';
+import { brandDirectory } from '../data/brandDirectory';
 import { trackPhoneClick, trackWhatsAppClick } from '../utils/analytics';
 import {
   X,
@@ -12,7 +12,6 @@ import {
   ChevronRight,
   ChevronDown,
   Clock,
-  MapPin,
   Sparkles,
   HelpCircle,
   FileText,
@@ -20,9 +19,7 @@ import {
   Info,
   Home,
   ShieldCheck,
-  Star,
   Car,
-  Award,
 } from 'lucide-react';
 
 interface MobileDrawerProps {
@@ -227,7 +224,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             >
               <div className="flex items-center gap-3">
                 <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>Brand Specialists ({brandsData.length})</span>
+                <span>Brand Specialists ({brandDirectory.length})</span>
               </div>
               <ChevronDown
                 className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
@@ -250,7 +247,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>View All Brand Specialist Hubs</span>
                 </a>
-                {brandsData.map((brand) => {
+                {brandDirectory.map((brand) => {
                   const shortName = brand.name.replace(/ Repair.*| Service.*| Maintenance.*| Specialist.*/i, '') || brand.name;
                   return (
                     <a

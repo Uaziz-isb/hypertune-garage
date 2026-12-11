@@ -178,7 +178,3 @@ export function getSiteRoutes(): SiteRoute[] {
     return route;
   });
 }
-
-export function getAllRoutePaths(): string[] {
-  return getSiteRoutes().map((r) => r.path);
-}

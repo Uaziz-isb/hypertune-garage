@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Star, MessageSquare } from 'lucide-react';
 import { staticCustomerReviews, googleBusinessData, GoogleReviewItem, GoogleBusinessData } from '../data/reviewsData';
 
 export type { GoogleReviewItem, GoogleBusinessData };
