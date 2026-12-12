@@ -229,10 +229,6 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, onOpenBooking 
               className="w-full h-[400px] object-cover transition-transform duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
-            <div className="absolute bottom-4 left-4 bg-slate-900/90 border border-slate-700/80 backdrop-blur-md px-4 py-2 rounded-xl text-xs font-semibold text-cyan-400 flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span>Sector O-9, Police Foundation — Islamabad Flagship Hub</span>
-            </div>
           </div>
         </div>
       </section>
