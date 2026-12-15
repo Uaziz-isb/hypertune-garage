@@ -15,9 +15,6 @@ export interface GoogleReviewItem {
 
 export interface GoogleBusinessData {
   placeName: string;
-  rating?: number;
-  totalReviews?: number;
-  ratingDistribution?: { [key: number]: number };
   googleMapsUrl: string;
   writeReviewUrl: string;
   source: string;

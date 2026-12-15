@@ -5,9 +5,10 @@ import { servicesData } from '../data/servicesData';
 import { images } from '../data/images';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
-import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
+import { buildDetailBreadcrumbs } from '../utils/breadcrumbs';
+import { buildBlogPostSchemas } from '../utils/serviceSchema';
 import { NotFoundView } from './NotFoundView';
-import { toIsoDate, toAbsoluteImageUrl } from '../utils/canonical';
+import { toAbsoluteImageUrl } from '../utils/canonical';
 import { ArrowLeft, ArrowRight, Clock, Calendar, Share2, Wrench } from 'lucide-react';
 
 interface BlogPostProps {
@@ -39,54 +40,10 @@ export const BlogPostView: React.FC<BlogPostProps> = ({ slug, onNavigate, onOpen
   const primaryServiceSlug = relatedServiceItems[0]?.slug;
 
   const postUrl = `https://hypertunegarage.pk/blog/${post.slug}/`;
-  const isoDate = toIsoDate(post.publishedDate);
   const absImage = toAbsoluteImageUrl(post.featuredImage);
 
   const blogBreadcrumbs = buildDetailBreadcrumbs('blog', post.title, post.slug);
-  const articleSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        url: 'https://hypertunegarage.pk/',
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://hypertunegarage.pk/images/hypertune_logo.webp',
-        },
-        telephone: '+923330177717',
-      },
-      {
-        '@type': 'BlogPosting',
-        headline: post.title,
-        description: post.excerpt,
-        image: absImage,
-        datePublished: isoDate,
-        dateModified: isoDate,
-        author: {
-          '@type': 'Organization',
-          name: post.author.name,
-          url: 'https://hypertunegarage.pk/',
-        },
-        publisher: {
-          '@type': 'AutoRepair',
-          '@id': 'https://hypertunegarage.pk/#business',
-          name: 'HyperTune Garage',
-          url: 'https://hypertunegarage.pk/',
-          logo: {
-            '@type': 'ImageObject',
-            url: 'https://hypertunegarage.pk/images/hypertune_logo.webp',
-          },
-        },
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': postUrl,
-        },
-      },
-      buildBreadcrumbListSchema(blogBreadcrumbs, 'https://hypertunegarage.pk', false)!,
-    ],
-  };
+  const articleSchema = buildBlogPostSchemas(post);
 
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">

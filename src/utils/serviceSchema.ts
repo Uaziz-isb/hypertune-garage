@@ -1,4 +1,4 @@
-import { toAbsoluteImageUrl } from './canonical';
+import { toAbsoluteImageUrl, toIsoDate } from './canonical';
 import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from './breadcrumbs';
 
 export interface ServiceSchemaInput {
@@ -10,12 +10,56 @@ export interface ServiceSchemaInput {
   image: string;
 }
 
+export interface WebPageSchemaInput {
+  url: string;
+  name: string;
+  description: string;
+  image?: string;
+  baseUrl?: string;
+}
+
+export interface BrandSchemaInput {
+  slug: string;
+  name: string;
+  heroImage: string;
+  seo: {
+    title: string;
+    description: string;
+  };
+}
+
+export interface LocationSchemaInput {
+  slug: string;
+  branchName: string;
+  image: string;
+  isOperational: boolean;
+  address?: string;
+  statusNotice?: string;
+  seo?: {
+    title?: string;
+    description?: string;
+  };
+}
+
+export interface BlogPostSchemaInput {
+  slug: string;
+  title: string;
+  excerpt: string;
+  featuredImage?: string;
+  publishedDate: string;
+  author: {
+    name: string;
+  };
+}
+
+export const CANONICAL_BUSINESS_IMAGE_PATH = '/images/hypertune_logo.webp';
+
 export function buildAutoRepairSchema(
-  ogImage: string = 'https://hypertunegarage.pk/images/hypertune_logo.webp',
+  _ogImage?: string,
   baseUrl: string = 'https://hypertunegarage.pk'
 ) {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  const resolvedImage = toAbsoluteImageUrl(ogImage, cleanBase);
+  const canonicalBusinessImage = toAbsoluteImageUrl(CANONICAL_BUSINESS_IMAGE_PATH, cleanBase);
   const businessUrl = `${cleanBase}/`;
 
   return {
@@ -24,10 +68,10 @@ export function buildAutoRepairSchema(
     name: 'HyperTune Garage',
     description:
       'HyperTune Garage provides PPF, Ceramic Coating, Car Detailing, Vehicle Diagnostics, Engine Tune-up, Auto Repair & Maintenance Services in Islamabad and serving Rawalpindi.',
-    image: resolvedImage,
+    image: canonicalBusinessImage,
     logo: {
       '@type': 'ImageObject',
-      url: `${cleanBase}/images/hypertune_logo.webp`,
+      url: canonicalBusinessImage,
     },
     '@id': `${cleanBase}/#business`,
     url: businessUrl,
@@ -74,6 +118,75 @@ export function buildAutoRepairSchema(
   };
 }
 
+export function buildWebSiteSchema(baseUrl: string = 'https://hypertunegarage.pk') {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const siteUrl = `${cleanBase}/`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${cleanBase}/#website`,
+    name: 'HyperTune Garage',
+    url: siteUrl,
+    inLanguage: 'en',
+    description:
+      'HyperTune Garage is an Automotive Workshop for PPF, Detailing, Diagnostics, Tune-up, Repair & Care Services Serving Islamabad & Rawalpindi.',
+    publisher: {
+      '@type': 'AutoRepair',
+      '@id': `${cleanBase}/#business`,
+      name: 'HyperTune Garage',
+      url: siteUrl,
+    },
+  };
+}
+
+export function buildWebPageSchema({
+  url,
+  name,
+  description,
+  image,
+  baseUrl = 'https://hypertunegarage.pk',
+}: WebPageSchemaInput) {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const siteUrl = `${cleanBase}/`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': url,
+    url,
+    name,
+    description,
+    inLanguage: 'en',
+    ...(image
+      ? {
+          primaryImageOfPage: {
+            '@type': 'ImageObject',
+            url: toAbsoluteImageUrl(image, cleanBase),
+          },
+        }
+      : {}),
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': `${cleanBase}/#website`,
+      name: 'HyperTune Garage',
+      url: siteUrl,
+    },
+    about: {
+      '@type': 'AutoRepair',
+      '@id': `${cleanBase}/#business`,
+      name: 'HyperTune Garage',
+      url: siteUrl,
+    },
+    publisher: {
+      '@type': 'AutoRepair',
+      '@id': `${cleanBase}/#business`,
+      name: 'HyperTune Garage',
+      url: siteUrl,
+    },
+  };
+}
+
 export function buildServiceSchema(
   service: ServiceSchemaInput,
   baseUrl: string = 'https://hypertunegarage.pk'
@@ -102,15 +215,6 @@ export function buildServiceSchema(
       '@id': `${cleanBase}/#business`,
       name: 'HyperTune Garage',
       url: `${cleanBase}/`,
-      telephone: '+923330177717',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: 'Shop 1-G, Ground Floor, Central Ave, O-9 Block E Police Foundation',
-        addressLocality: 'Islamabad',
-        addressRegion: 'PK-IS',
-        postalCode: '44000',
-        addressCountry: 'PK',
-      },
     },
     areaServed: [
       { '@type': 'City', name: 'Islamabad' },
@@ -119,6 +223,7 @@ export function buildServiceSchema(
     description: service.shortDesc,
     offers: {
       '@type': 'Offer',
+      url: serviceUrl,
       priceCurrency: 'PKR',
       ...(priceSpecification ? { priceSpecification } : {}),
     },
@@ -138,8 +243,125 @@ export function buildServiceDetailSchemas(
   );
 
   return [
-    buildAutoRepairSchema(serviceImage, cleanBase),
+    buildAutoRepairSchema(undefined, cleanBase),
     buildServiceSchema({ ...service, image: serviceImage }, cleanBase),
+    ...(breadcrumbSchema ? [breadcrumbSchema] : []),
+  ];
+}
+
+export function buildBrandDetailSchemas(
+  brand: BrandSchemaInput,
+  baseUrl: string = 'https://hypertunegarage.pk'
+): object[] {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const brandUrl = `${cleanBase}/brands/${brand.slug}/`;
+  const brandImage = toAbsoluteImageUrl(brand.heroImage, cleanBase);
+  const breadcrumbSchema = buildBreadcrumbListSchema(
+    buildDetailBreadcrumbs('brands', brand.name, brand.slug),
+    cleanBase,
+    true
+  );
+
+  return [
+    buildAutoRepairSchema(undefined, cleanBase),
+    buildWebPageSchema({
+      url: brandUrl,
+      name: brand.seo.title,
+      description: brand.seo.description,
+      image: brandImage,
+      baseUrl: cleanBase,
+    }),
+    ...(breadcrumbSchema ? [breadcrumbSchema] : []),
+  ];
+}
+
+export function buildLocationDetailSchemas(
+  loc: LocationSchemaInput,
+  baseUrl: string = 'https://hypertunegarage.pk'
+): object[] {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const locUrl = `${cleanBase}/locations/${loc.slug}/`;
+  const locImage = toAbsoluteImageUrl(loc.image, cleanBase);
+  const locTitle = loc.seo?.title || `${loc.branchName} | HyperTune Garage`;
+  const locDesc =
+    loc.seo?.description ||
+    loc.statusNotice ||
+    `${loc.branchName} - ${loc.address || 'Islamabad & Rawalpindi'}`;
+  const breadcrumbSchema = buildBreadcrumbListSchema(
+    buildDetailBreadcrumbs('locations', loc.branchName, loc.slug),
+    cleanBase,
+    true
+  );
+
+  const webPageSchema = buildWebPageSchema({
+    url: locUrl,
+    name: loc.isOperational ? locTitle : 'HyperTune Garage - Rawalpindi Hub (Coming Soon)',
+    description: locDesc,
+    image: locImage,
+    baseUrl: cleanBase,
+  });
+
+  if (loc.isOperational) {
+    return [
+      buildAutoRepairSchema(undefined, cleanBase),
+      webPageSchema,
+      ...(breadcrumbSchema ? [breadcrumbSchema] : []),
+    ];
+  }
+
+  return [
+    webPageSchema,
+    ...(breadcrumbSchema ? [breadcrumbSchema] : []),
+  ];
+}
+
+export function buildBlogPostSchemas(
+  post: BlogPostSchemaInput,
+  baseUrl: string = 'https://hypertunegarage.pk'
+): object[] {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const postUrl = `${cleanBase}/blog/${post.slug}/`;
+  const postImage = toAbsoluteImageUrl(post.featuredImage || '', cleanBase);
+  const isoDate = toIsoDate(post.publishedDate);
+  const breadcrumbSchema = buildBreadcrumbListSchema(
+    buildDetailBreadcrumbs('blog', post.title, post.slug),
+    cleanBase,
+    true
+  );
+
+  return [
+    buildAutoRepairSchema(undefined, cleanBase),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      '@id': `${postUrl}#article`,
+      url: postUrl,
+      inLanguage: 'en',
+      headline: post.title,
+      description: post.excerpt,
+      image: postImage,
+      datePublished: isoDate,
+      dateModified: isoDate,
+      author: {
+        '@type': 'Organization',
+        name: post.author.name,
+        url: `${cleanBase}/`,
+      },
+      publisher: {
+        '@type': 'AutoRepair',
+        '@id': `${cleanBase}/#business`,
+        name: 'HyperTune Garage',
+        url: `${cleanBase}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${cleanBase}/images/hypertune_logo.webp`,
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': postUrl,
+      },
+    },
     ...(breadcrumbSchema ? [breadcrumbSchema] : []),
   ];
 }

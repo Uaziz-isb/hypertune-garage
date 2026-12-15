@@ -7,7 +7,11 @@ import { BackToTopButton } from './components/BackToTopButton';
 import { FloatingCallButton } from './components/FloatingCallButton';
 import { getRouteMetadata } from './data/metadataRegistry';
 import { getCoreBreadcrumbs, buildBreadcrumbListSchema } from './utils/breadcrumbs';
-import { buildAutoRepairSchema } from './utils/serviceSchema';
+import {
+  buildAutoRepairSchema,
+  buildWebSiteSchema,
+  buildWebPageSchema,
+} from './utils/serviceSchema';
 
 import { HomeView } from './views/HomeView';
 
@@ -265,36 +269,21 @@ export function App() {
     'https://hypertunegarage.pk',
     true
   );
+  const canonicalPageUrl = registryMeta?.canonicalUrl || `https://hypertunegarage.pk${pagePath}`;
 
   const coreRouteSchema =
-    currentPage === 'faq'
-      ? [
-          buildAutoRepairSchema(),
-          {
-            '@context': 'https://schema.org',
-            '@type': 'WebPage',
-            '@id': 'https://hypertunegarage.pk/faq/',
-            url: 'https://hypertunegarage.pk/faq/',
-            name: seoTitle,
-            description: seoDesc,
-            publisher: {
-              '@type': 'AutoRepair',
-              '@id': 'https://hypertunegarage.pk/#business',
-              name: 'HyperTune Garage',
-              url: 'https://hypertunegarage.pk/',
-            },
-            isPartOf: {
-              '@type': 'AutoRepair',
-              '@id': 'https://hypertunegarage.pk/#business',
-              name: 'HyperTune Garage',
-              url: 'https://hypertunegarage.pk/',
-              telephone: '+923330177717',
-            },
-          },
-          buildBreadcrumbListSchema(coreBreadcrumbs, 'https://hypertunegarage.pk', true)!,
-        ]
+    currentPage === 'home'
+      ? [buildAutoRepairSchema(), buildWebSiteSchema()]
       : coreBreadcrumbSchema
-        ? [buildAutoRepairSchema(), coreBreadcrumbSchema]
+        ? [
+            buildAutoRepairSchema(),
+            buildWebPageSchema({
+              url: canonicalPageUrl,
+              name: seoTitle,
+              description: seoDesc,
+            }),
+            coreBreadcrumbSchema,
+          ]
         : undefined;
 
   return (

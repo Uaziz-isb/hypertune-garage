@@ -92,7 +92,7 @@ export const TestimonialsView: React.FC<TestimonialsViewProps> = ({ onNavigate, 
               </div>
               <h4 className="font-bold text-white text-sm">Written Parts Warranty Terms</h4>
               <p className="text-slate-400 text-xs leading-relaxed">
-                For engine, brake/suspension/steering, transmission, and car AC repairs, eligible replacement parts may carry a written warranty of up to 12 months subject to supplier terms.
+                For engine, brake/suspension/steering, transmission, and car AC repairs, eligible replacement parts may carry a written warranty of up to 12 months subject to manufacturer or supplier terms and written invoice confirmation; PPF, ceramic coatings, and consumables follow product-line and estimate terms.
               </p>
             </div>
           </div>

@@ -1,11 +1,10 @@
 import React from 'react';
 import { PageId } from '../types';
 import { locationsData } from '../data/locationsData';
-import { toAbsoluteImageUrl } from '../utils/canonical';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
-import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
-import { buildAutoRepairSchema } from '../utils/serviceSchema';
+import { buildDetailBreadcrumbs } from '../utils/breadcrumbs';
+import { buildLocationDetailSchemas } from '../utils/serviceSchema';
 import { PRIORITY_SERVICE_LINKS } from '../utils/brandServiceLinks';
 import { NotFoundView } from './NotFoundView';
 import { ArrowLeft, MapPin, Navigation, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react';
@@ -30,36 +29,8 @@ export const LocationDetailView: React.FC<LocationDetailProps> = ({ slug, onNavi
     loc.statusNotice ||
     `${loc.branchName} - ${loc.address || 'Islamabad & Rawalpindi'}`;
 
-  const primaryEntity = loc.isOperational
-    ? buildAutoRepairSchema(loc.image)
-    : {
-        '@context': 'https://schema.org',
-        '@type': 'WebPage',
-        name: 'HyperTune Garage - Rawalpindi Hub (Coming Soon)',
-        image: toAbsoluteImageUrl(loc.image),
-        url: locUrl,
-        description:
-          loc.statusNotice ||
-          'Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub with workshop support confirmed on booking.',
-        publisher: {
-          '@type': 'AutoRepair',
-          '@id': 'https://hypertunegarage.pk/#business',
-          name: 'HyperTune Garage',
-          url: 'https://hypertunegarage.pk/',
-        },
-        isPartOf: {
-          '@type': 'AutoRepair',
-          '@id': 'https://hypertunegarage.pk/#business',
-          name: 'HyperTune Garage',
-          url: 'https://hypertunegarage.pk/',
-        },
-      };
-
   const locationBreadcrumbs = buildDetailBreadcrumbs('locations', loc.branchName, loc.slug);
-  const locationSchema = [
-    primaryEntity,
-    buildBreadcrumbListSchema(locationBreadcrumbs, 'https://hypertunegarage.pk', true)!,
-  ];
+  const locationSchema = buildLocationDetailSchemas(loc);
 
   return (
     <div className="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-12">

@@ -3,8 +3,8 @@ import { PageId } from '../types';
 import { brandsData } from '../data/brandsData';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumb } from '../components/Breadcrumb';
-import { buildDetailBreadcrumbs, buildBreadcrumbListSchema } from '../utils/breadcrumbs';
-import { buildAutoRepairSchema } from '../utils/serviceSchema';
+import { buildDetailBreadcrumbs } from '../utils/breadcrumbs';
+import { buildBrandDetailSchemas } from '../utils/serviceSchema';
 import { getBrandServiceSlug } from '../utils/brandServiceLinks';
 import { FAQSection } from '../components/FAQSection';
 import { NotFoundView } from './NotFoundView';
@@ -35,10 +35,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
 
   const brandUrl = `https://hypertunegarage.pk/brands/${brand.slug}/`;
   const brandBreadcrumbs = buildDetailBreadcrumbs('brands', brand.name, brand.slug);
-  const customSchema = [
-    buildAutoRepairSchema(brand.heroImage),
-    buildBreadcrumbListSchema(brandBreadcrumbs, 'https://hypertunegarage.pk', true)!,
-  ];
+  const customSchema = buildBrandDetailSchemas(brand);
 
   return (
     <div className="bg-[#030712] text-slate-100 min-h-screen">

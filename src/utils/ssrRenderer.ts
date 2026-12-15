@@ -9,9 +9,17 @@ import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
 import { googleBusinessData } from '../data/reviewsData';
 import { faqData } from '../data/faqData';
 import { getRouteMetadata } from '../data/metadataRegistry';
-import { normalizeCanonicalUrl, toIsoDate, toAbsoluteImageUrl } from './canonical';
+import { normalizeCanonicalUrl, toAbsoluteImageUrl } from './canonical';
 import { DEFAULT_OG_IMAGE_ALT, resolveOgImageMetadata } from './ogImageMeta';
-import { buildAutoRepairSchema, buildServiceSchema } from './serviceSchema';
+import {
+  buildAutoRepairSchema,
+  buildServiceDetailSchemas,
+  buildWebSiteSchema,
+  buildWebPageSchema,
+  buildBrandDetailSchemas,
+  buildLocationDetailSchemas,
+  buildBlogPostSchemas,
+} from './serviceSchema';
 import { getBrandServiceSlug, SERVICE_INLINE_LINKS, PRIORITY_SERVICE_LINKS } from './brandServiceLinks';
 import {
   BreadcrumbItem,
@@ -83,9 +91,10 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
   let title = 'HyperTune Garage - Independent Automotive Workshop in Islamabad';
   let description = 'HyperTune Garage is an independent automotive workshop in Islamabad serving Islamabad and Rawalpindi. Engine overhauls, maintenance, diagnostics, and PPF.';
   let keywords = 'car workshop islamabad, auto repair rawalpindi, toyota repair islamabad, honda service rawalpindi, suzuki garage, haval specialist, byd ev service, car diagnostics, engine overhaul islamabad';
-  const schemas: object[] = [BASE_BUSINESS_SCHEMA(ogImage)];
+  let schemas: object[] = [BASE_BUSINESS_SCHEMA(ogImage, baseUrl)];
   let isNotFound = false;
   let resolvedBreadcrumbs: BreadcrumbItem[] = [];
+  let customDetailSchemas: object[] | null = null;
 
   if (hasExtraSegments || (sub && !isDetailRoot)) {
     isNotFound = true;
@@ -93,25 +102,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     description = 'The requested page could not be found. Explore HyperTune Garage automotive services, brand specialists, and workshop locations in Islamabad & Rawalpindi.';
   } else if (!root) {
     // Root Home Page
-    schemas.push({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      '@id': 'https://hypertunegarage.pk/#website',
-      name: 'HyperTune Garage',
-      url: 'https://hypertunegarage.pk/',
-      description:
-        'HyperTune Garage is an Automotive Workshop for PPF, Detailing, Diagnostics, Tune-up, Repair & Care Services Serving Islamabad & Rawalpindi.',
-      publisher: {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        url: 'https://hypertunegarage.pk/',
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://hypertunegarage.pk/images/hypertune_logo.webp',
-        },
-      },
-    });
+    schemas = [BASE_BUSINESS_SCHEMA(ogImage, baseUrl), buildWebSiteSchema(baseUrl)];
   } else if (root === 'services') {
     if (sub) {
       const service = findServiceSSR(sub);
@@ -136,24 +127,21 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
           service.slug === 'maintenance-servicing'
             ? 'HyperTune Garage indoor workshop in Islamabad with a vehicle on a two-post lift beside a wheel alignment bay'
             : `${service.title} service at HyperTune Garage Islamabad`;
-        schemas[0] = BASE_BUSINESS_SCHEMA(serviceImage, baseUrl);
         title = `${service.title} in Islamabad & Rawalpindi | HyperTune Garage`;
         description = service.seo?.metaDescription || (service.shortDesc.length > 155 ? service.shortDesc.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : service.shortDesc);
         keywords = `${service.title.toLowerCase()}, car repair islamabad, ${service.subServices.join(', ')}`;
-        schemas.push(
-          buildServiceSchema(
-            {
-              slug: service.slug,
-              title: service.title,
-              shortDesc: service.shortDesc,
-              priceRange: service.priceRange,
-              subServices: service.subServices,
-              image: serviceImage,
-            },
-            baseUrl
-          )
-        );
         resolvedBreadcrumbs = buildDetailBreadcrumbs('services', service.title, service.slug);
+        customDetailSchemas = buildServiceDetailSchemas(
+          {
+            slug: service.slug,
+            title: service.title,
+            shortDesc: service.shortDesc,
+            priceRange: service.priceRange,
+            subServices: service.subServices,
+            image: serviceImage,
+          },
+          baseUrl
+        );
       } else {
         isNotFound = true;
         title = '404 - Service Not Found | HyperTune Garage Islamabad';
@@ -168,20 +156,18 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
   } else if (root === 'brands') {
     if (sub) {
       const brand = brandsDataSSR.find((b) => b.slug === sub);
-      if (brand) {
-        const clientBrand = brandsData.find((b) => b.slug === brand.slug);
-        if (clientBrand?.heroImage) {
-          ogImage = toAbsoluteImageUrl(clientBrand.heroImage, baseUrl);
-          ogImageAlt = `${brand.name} at HyperTune Garage Islamabad`;
-          schemas[0] = BASE_BUSINESS_SCHEMA(ogImage, baseUrl);
-        }
-        title = `${brand.name} | HyperTune Garage`;
+      const clientBrand = brandsData.find((b) => b.slug === sub);
+      if (brand && clientBrand) {
+        ogImage = toAbsoluteImageUrl(clientBrand.heroImage, baseUrl);
+        ogImageAlt = `${brand.name} at HyperTune Garage Islamabad`;
+        title = clientBrand.seo?.title || `${brand.name} | HyperTune Garage`;
         const cleanTagline = brand.tagline.replace(/\.+$/, '').trim();
-        description = cleanTagline.length <= 110
+        description = clientBrand.seo?.description || (cleanTagline.length <= 110
           ? `${cleanTagline} at HyperTune Garage Islamabad.`
-          : (cleanTagline.length > 155 ? cleanTagline.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : cleanTagline);
+          : (cleanTagline.length > 155 ? cleanTagline.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : cleanTagline));
         keywords = `${brand.name.toLowerCase()}, ${brand.diagnosticSoftware}, car specialist islamabad`;
         resolvedBreadcrumbs = buildDetailBreadcrumbs('brands', brand.name, brand.slug);
+        customDetailSchemas = buildBrandDetailSchemas(clientBrand, baseUrl);
       } else {
         isNotFound = true;
         title = '404 - Brand Specialist Not Found | HyperTune Garage';
@@ -196,42 +182,15 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
   } else if (root === 'locations') {
     if (sub) {
       const location = locationsDataSSR.find((l) => l.slug === sub);
-      if (location) {
-        const clientLocation = locationsData.find((l) => l.slug === location.slug);
-        if (clientLocation?.image) {
-          ogImage = toAbsoluteImageUrl(clientLocation.image, baseUrl);
-          ogImageAlt = `${location.branchName} workshop bay`;
-        }
-        title = `${location.branchName} | HyperTune Garage`;
-        description = `${location.branchName} - ${location.address || 'Islamabad & Rawalpindi'}`;
+      const clientLocation = locationsData.find((l) => l.slug === sub);
+      if (location && clientLocation) {
+        ogImage = toAbsoluteImageUrl(clientLocation.image, baseUrl);
+        ogImageAlt = `${location.branchName} workshop bay`;
+        title = clientLocation.seo?.title || `${location.branchName} | HyperTune Garage`;
+        description = clientLocation.seo?.description || clientLocation.statusNotice || `${location.branchName} - ${location.address || 'Islamabad & Rawalpindi'}`;
         keywords = `${location.branchName.toLowerCase()}, workshop islamabad, auto repair police foundation`;
-
-        if (!location.isOperational) {
-          schemas[0] = {
-            '@context': 'https://schema.org',
-            '@type': 'WebPage',
-            name: 'HyperTune Garage - Rawalpindi Hub (Coming Soon)',
-            image: ogImage,
-            url: canonicalUrl,
-            description: 'Rawalpindi Hub — Coming Soon. Currently serving Rawalpindi customers through our Islamabad Flagship Hub with workshop support confirmed on booking.',
-            publisher: {
-              '@type': 'AutoRepair',
-              '@id': 'https://hypertunegarage.pk/#business',
-              name: 'HyperTune Garage',
-              url: 'https://hypertunegarage.pk/',
-            },
-            isPartOf: {
-              '@type': 'AutoRepair',
-              '@id': 'https://hypertunegarage.pk/#business',
-              name: 'HyperTune Garage',
-              url: 'https://hypertunegarage.pk/',
-            },
-          };
-        } else {
-          schemas[0] = BASE_BUSINESS_SCHEMA(ogImage, baseUrl);
-        }
-
         resolvedBreadcrumbs = buildDetailBreadcrumbs('locations', location.branchName, location.slug);
+        customDetailSchemas = buildLocationDetailSchemas(clientLocation, baseUrl);
       } else {
         isNotFound = true;
         title = '404 - Location Not Found | HyperTune Garage';
@@ -245,46 +204,17 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     }
   } else if (root === 'blog') {
     if (sub) {
-      const post = blogDataSSR.find((b) => b.slug === sub);
+      const post = blogData.find((b) => b.slug === sub) || blogDataSSR.find((b) => b.slug === sub);
       if (post) {
         title = `${post.title} | HyperTune Garage`;
         description = post.excerpt.length > 155 ? post.excerpt.slice(0, 152).trim().replace(/[.,;:\s]+$/, '') + '...' : post.excerpt;
         keywords = post.tags.join(', ');
         resolvedBreadcrumbs = buildDetailBreadcrumbs('blog', post.title, post.slug);
 
-        const isoDate = toIsoDate(post.publishedDate);
         const postImage = toAbsoluteImageUrl(post.featuredImage || ogImage, baseUrl);
         ogImage = postImage;
         ogImageAlt = post.title;
-
-        schemas.push({
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: post.title,
-          description: post.excerpt,
-          image: postImage,
-          datePublished: isoDate,
-          dateModified: isoDate,
-          author: {
-            '@type': 'Organization',
-            name: post.author.name,
-            url: 'https://hypertunegarage.pk/',
-          },
-          publisher: {
-            '@type': 'AutoRepair',
-            '@id': 'https://hypertunegarage.pk/#business',
-            name: 'HyperTune Garage',
-            url: 'https://hypertunegarage.pk/',
-            logo: {
-              '@type': 'ImageObject',
-              url: `${baseUrl.replace(/\/+$/, '')}/images/hypertune_logo.webp`,
-            },
-          },
-          mainEntityOfPage: {
-            '@type': 'WebPage',
-            '@id': canonicalUrl,
-          },
-        });
+        customDetailSchemas = buildBlogPostSchemas(post, baseUrl);
       } else {
         isNotFound = true;
         title = '404 - Article Not Found | HyperTune Garage Blog';
@@ -304,33 +234,10 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     title = 'Customer Testimonials | HyperTune Garage';
     description = 'Read selected customer testimonials and workshop feedback for HyperTune Garage in Islamabad & Rawalpindi.';
     resolvedBreadcrumbs = getCoreBreadcrumbs('/testimonials/');
-    // Retain canonical BASE_BUSINESS_SCHEMA with @id and logo
-    schemas[0] = BASE_BUSINESS_SCHEMA(ogImage);
   } else if (root === 'faq') {
     title = 'Frequently Asked Questions (FAQ) | HyperTune Garage';
     description = 'Find answers about PPF lifespan, ceramic coating benefits, engine overhaul warranties, repair pricing, and booking appointments in Pakistan.';
     resolvedBreadcrumbs = getCoreBreadcrumbs('/faq/');
-    schemas.push({
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-      url: canonicalUrl,
-      name: 'Frequently Asked Questions (FAQ) | HyperTune Garage',
-      description: 'Comprehensive technical guidance covering Paint Protection Film (PPF), diagnostics, engine overhaul, suspension, AC repair, and booking in Islamabad.',
-      publisher: {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        url: normalizeCanonicalUrl('/', baseUrl),
-      },
-      isPartOf: {
-        '@type': 'AutoRepair',
-        '@id': 'https://hypertunegarage.pk/#business',
-        name: 'HyperTune Garage',
-        url: normalizeCanonicalUrl('/', baseUrl),
-        telephone: '+923330177717',
-      },
-    });
   } else if (root === 'contact') {
     title = 'Contact Us & Book Service | HyperTune Garage Islamabad';
     description = 'Get in touch with HyperTune Garage. Call +92 333 0177717, chat on WhatsApp, or send an inquiry for vehicle repairs and PPF quotes.';
@@ -374,11 +281,20 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
 
   if (isNotFound) {
     schemas.length = 0;
-  } else {
+  } else if (customDetailSchemas) {
+    schemas = customDetailSchemas;
+  } else if (root) {
     const breadcrumbSchema = buildBreadcrumbListSchema(resolvedBreadcrumbs, baseUrl, true);
-    if (breadcrumbSchema) {
-      schemas.push(breadcrumbSchema);
-    }
+    schemas = [
+      BASE_BUSINESS_SCHEMA(ogImage, baseUrl),
+      buildWebPageSchema({
+        url: canonicalUrl,
+        name: title,
+        description,
+        baseUrl,
+      }),
+      ...(breadcrumbSchema ? [breadcrumbSchema] : []),
+    ];
   }
 
   const resolvedOg = resolveOgImageMetadata(ogImage, ogImageAlt);
@@ -925,7 +841,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
       </main>`;
     }
   } else if (root === 'blog' && sub) {
-    const post = blogDataSSR.find((b) => b.slug === sub);
+    const post = blogData.find((b) => b.slug === sub) || blogDataSSR.find((b) => b.slug === sub);
     if (post) {
       let articleBody = '';
       const staticArticlePath = path.join(process.cwd(), 'public', 'articles', `${post.slug}.html`);
