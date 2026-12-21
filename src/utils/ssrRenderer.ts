@@ -1493,14 +1493,58 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     </main>`;
   } else if (root === 'privacy-policy') {
     mainContentHtml = `
-    <main style="max-width:900px;margin:32px auto;padding:0 16px;">
+    <main style="max-width:960px;margin:32px auto;padding:0 16px;">
       ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/privacy-policy/'))}
-      <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:16px;">
+      <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:12px;">
         Privacy Policy
       </h1>
-      <p style="font-size:14px;color:#94a3b8;line-height:1.8;margin-bottom:16px;">
-        HyperTune Garage respects your privacy. We collect customer vehicle information, diagnostic logs, and contact details solely to provide automotive repair services, warranty tracking, and service reminders. We do not sell or share customer data with third parties.
+      <p style="font-size:13px;color:#94a3b8;line-height:1.6;margin-bottom:24px;">
+        Document Reference: HPG-PRIV-2025 &bull; Effective Date: January 1, 2025 &bull; Last Updated: December 21, 2026 &bull; Applies to HyperTune Garage Islamabad Flagship Hub (serving Islamabad &amp; Rawalpindi).
       </p>
+      <section style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:24px;margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:10px;">1. Information We Collect</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.7;margin:0;">
+          HyperTune Garage collects vehicle identification details (make, model, year, VIN, license plate, mileage, engine code) and customer contact information (name, mobile number, WhatsApp contact, email) to manage maintenance records, diagnostic reports, invoices, and applicable parts warranty tracking.
+        </p>
+      </section>
+      <section style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:24px;margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:10px;">2. Inspection Photos, Diagnostic Logs &amp; Media</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.7;margin:0;">
+          Technicians capture inspection photos and diagnostic records to share transparent job estimates via WhatsApp, support quality assurance and warranty claims, and document anonymized vehicle transformations (license plates blurred upon request).
+        </p>
+      </section>
+      <section style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:24px;margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:10px;">3. Data Confidentiality &amp; Zero Third-Party Selling</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.7;margin:0;">
+          HyperTune Garage never sells, rents, or trades your personal information, phone number, or vehicle history to third-party telemarketers, insurance brokers, or advertising networks.
+        </p>
+      </section>
+      <section id="google-business-profile-data" style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:24px;margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:12px;">4. Google Business Profile Data</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.7;margin-bottom:12px;">
+          HyperTune Garage is planning a first-party integration with the Google Business Profile APIs to display authentic Google reviews on <a href="https://hypertunegarage.pk/" style="color:#22d3ee;">hypertunegarage.pk</a>. This integration is currently planned and not yet active. When enabled, the practices below govern how HyperTune Garage authorizes, accesses, stores, and displays Google Business Profile data.
+        </p>
+        <ul style="font-size:13px;color:#cbd5e1;line-height:1.75;padding-left:20px;margin-bottom:14px;">
+          <li><strong>Google account authorization:</strong> HyperTune Garage uses Google OAuth 2.0 authorization to connect only its own authorized Google Business Profile account. We do not ask website visitors to sign in with Google or grant access to their personal Google accounts.</li>
+          <li><strong>Scope:</strong> The planned integration requests <code style="color:#67e8f9;">https://www.googleapis.com/auth/business.manage</code> to access authorized Business Profile account, location, and review information.</li>
+          <li><strong>Information accessed:</strong> Business Profile account and location details, customer review text, reviewer display names where provided by Google, star ratings, review dates, and owner replies where available.</li>
+          <li><strong>Purpose:</strong> Retrieve authentic customer reviews from HyperTune Garage&rsquo;s Google Business Profile for transparent display with clear Google attribution on our website.</li>
+          <li><strong>Storage and security:</strong> The planned integration will store OAuth refresh tokens only on the server in encrypted form. HyperTune Garage will never expose OAuth tokens, client secrets, or administrative credentials to website visitors.</li>
+          <li><strong>Redis and review caching:</strong> A server-side Redis store will hold protected, temporary OAuth authorization state, deleted after the authorization flow expires or completes, and temporarily cache review data to improve website performance and reduce unnecessary API requests. We will document exact cache durations once the integration launches.</li>
+          <li><strong>Data sharing and service providers:</strong> Infrastructure providers will process Google Business Profile data strictly to host, route, cache, and operate the website and integration. These planned providers include our web hosting platform (Vercel) and managed Redis provider (Upstash). HyperTune Garage does not sell Google API data, share it with advertising networks or data brokers, or use it to train AI or machine-learning models.</li>
+          <li><strong>Retention and deletion:</strong> Final retention windows and automated deletion routines are not yet active because the integration is still planned. We will establish and document exact retention settings when we implement the feature. After disconnecting the integration or receiving a valid deletion request, we will stop syncing new data and remove stored encrypted tokens and cached review records through administrative deletion.</li>
+          <li><strong>User choices and revocation:</strong> The authorized Google account owner can revoke access at any time via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" style="color:#22d3ee;">Google Account Permissions</a>. Reviewers can edit or delete their own reviews directly on Google Maps or Google Business Profile. We reflect updates or deletions when the cache refreshes or after manual removal upon request.</li>
+        </ul>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.7;background:#0b121e;border:1px solid rgba(6,182,212,0.3);border-radius:10px;padding:12px;margin:0;">
+          <strong>Google API Services User Data Policy &amp; Limited Use:</strong> HyperTune Garage&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" style="color:#22d3ee;">Google API Services User Data Policy</a>, including the Limited Use requirements where applicable.
+        </p>
+      </section>
+      <section style="background:#070c14;border:1px solid #1e293b;border-radius:16px;padding:24px;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:10px;">5. Your Data Access Rights &amp; Contact</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.7;margin:0;">
+          Request a copy of your repair history, update contact details, or submit a privacy or Google review cache removal request via WhatsApp (<a href="tel:+923330177717" style="color:#22d3ee;">+92 333 0177717</a>) or email (<a href="mailto:info@hypertunegarage.pk" style="color:#22d3ee;">info@hypertunegarage.pk</a>).
+        </p>
+      </section>
     </main>`;
   } else if (root === 'terms-conditions') {
     mainContentHtml = `

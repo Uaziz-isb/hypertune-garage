@@ -60,7 +60,7 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-cyan-950/30 border border-cyan-500/20 text-xs">
           <div>
             <span className="text-white font-bold block">Document Reference: HPG-PRIV-2025</span>
-            <span className="text-slate-400">Effective Date: January 1, 2025 • Applies to HyperTune Garage Islamabad Flagship Hub (serving Islamabad &amp; Rawalpindi)</span>
+            <span className="text-slate-400">Effective Date: January 1, 2025 • Last Updated: December 21, 2026 • Applies to HyperTune Garage Islamabad Flagship Hub (serving Islamabad &amp; Rawalpindi)</span>
           </div>
           <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-extrabold text-[11px]">
             ● Active Policy
@@ -146,18 +146,142 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
           </div>
         </section>
 
-        {/* Section 4 */}
-        <section className="space-y-4 border-t border-slate-800/80 pt-8">
+        {/* Section 4 — Google Business Profile Data */}
+        <section id="google-business-profile-data" className="space-y-4 border-t border-slate-800/80 pt-8">
           <div className="flex items-center gap-3 text-cyan-400">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center font-bold text-sm">
               4
             </div>
-            <h2 className="text-xl font-extrabold text-white">Your Data Access Rights</h2>
+            <h2 className="text-xl font-extrabold text-white">Google Business Profile Data</h2>
+          </div>
+
+          <p className="text-sm text-slate-300 leading-relaxed pl-11">
+            HyperTune Garage is planning a first-party integration with the Google Business Profile APIs to display authentic Google reviews on{' '}
+            <a href="https://hypertunegarage.pk/" className="text-cyan-400 hover:text-cyan-300 underline underline-offset-2">
+              hypertunegarage.pk
+            </a>
+            . This integration is currently planned and not yet active. When enabled, the practices below govern how HyperTune Garage authorizes, accesses, stores, and displays Google Business Profile data.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-11 text-xs">
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+              <div className="flex items-center gap-2 text-white font-bold">
+                <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h3>Google Account Authorization</h3>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                HyperTune Garage uses Google OAuth 2.0 authorization to connect only its own authorized Google Business Profile account. We do not ask website visitors to sign in with Google or grant access to their personal Google accounts.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+              <div className="flex items-center gap-2 text-white font-bold">
+                <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h3>OAuth Scope Requested</h3>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                The planned integration requests the{' '}
+                <code className="text-cyan-300 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 break-all">
+                  https://www.googleapis.com/auth/business.manage
+                </code>{' '}
+                scope to access authorized Business Profile account, location, and review information.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+              <div className="flex items-center gap-2 text-white font-bold">
+                <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h3>Information Accessed</h3>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                The integration reads Business Profile account and location details, customer review text, reviewer display names where provided by Google, star ratings, review dates, and owner replies where available.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+              <div className="flex items-center gap-2 text-white font-bold">
+                <Eye className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h3>Purpose of Use</h3>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                We retrieve authentic customer reviews from HyperTune Garage&rsquo;s Google Business Profile solely to display genuine customer feedback and clear Google attribution on our website.
+              </p>
+            </div>
+          </div>
+
+          <ul className="space-y-3 pl-11 text-xs text-slate-300 leading-relaxed">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-white">Storage and security:</strong> The planned integration will store OAuth refresh tokens only on the server in encrypted form. HyperTune Garage will never expose OAuth tokens, client secrets, or administrative credentials to website visitors.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-white">Redis and review caching:</strong> A server-side Redis store will hold protected, temporary OAuth authorization state, deleted after the authorization flow expires or completes, and temporarily cache review data to improve website performance and reduce unnecessary API requests. We will document exact cache durations once the integration launches.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-white">Service providers and data sharing:</strong> Infrastructure providers will process Google Business Profile data strictly to host, route, cache, and operate the website and integration. These planned providers include our web hosting platform (Vercel) and managed Redis database provider (Upstash). HyperTune Garage does not sell Google API data, share it with advertising networks or data brokers, or use it to train artificial intelligence or machine-learning models.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-white">Retention and deletion:</strong> Final retention windows and automated deletion routines are not yet active because the integration is still planned. We will establish and document exact retention settings when we implement the feature. After disconnecting the integration or receiving a valid deletion request, we will stop syncing new data and remove stored encrypted tokens and cached review records through administrative deletion.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-white">User choices and revocation:</strong> The authorized Google account owner can revoke HyperTune Garage&rsquo;s OAuth access at any time in{' '}
+                <a
+                  href="https://myaccount.google.com/permissions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:text-cyan-300 underline underline-offset-2"
+                >
+                  Google Account Permissions
+                </a>
+                . Reviewers can edit or delete their own reviews directly on Google Maps or Google Business Profile. We reflect updates or deletions when the cache refreshes or after manual removal upon request.
+              </span>
+            </li>
+          </ul>
+
+          <div className="pl-11">
+            <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/30 text-xs text-slate-300 leading-relaxed space-y-1.5">
+              <h3 className="text-white font-bold">Google API Services User Data Policy &amp; Limited Use</h3>
+              <p>
+                HyperTune Garage&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
+                <a
+                  href="https://developers.google.com/terms/api-services-user-data-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:text-cyan-300 underline underline-offset-2"
+                >
+                  Google API Services User Data Policy
+                </a>
+                , including the Limited Use requirements where applicable.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 5 */}
+        <section className="space-y-4 border-t border-slate-800/80 pt-8">
+          <div className="flex items-center gap-3 text-cyan-400">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center font-bold text-sm">
+              5
+            </div>
+            <h2 className="text-xl font-extrabold text-white">Your Data Access Rights &amp; Contact</h2>
           </div>
           <p className="text-sm text-slate-300 leading-relaxed pl-11">
-            You have full control over your customer profile. At any time, you may request a copy of your vehicle repair history log, update contact details, or request total removal of non-mandatory contact data.
+            You control your customer profile. At any time, you may request a copy of your vehicle repair history log, update contact details, ask about Google review cache removal, or request removal of non-mandatory contact data.
           </p>
-          <div className="pl-11 pt-2">
+          <div className="pl-11 pt-2 flex flex-wrap items-center gap-5">
             <a
               href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage%2C%20I%20have%20a%20privacy%20or%20data%20request."
               target="_blank"
@@ -166,7 +290,14 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onNavigate, onOpenBook
               className="inline-flex items-center gap-2 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
             >
               <PhoneCall className="w-4 h-4 text-cyan-400" />
-              <span>Contact Workshop Team via WhatsApp (+92 333 0177717)</span>
+              <span>Contact via WhatsApp (+92 333 0177717)</span>
+            </a>
+            <a
+              href="mailto:info@hypertunegarage.pk"
+              className="inline-flex items-center gap-2 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
+            >
+              <FileText className="w-4 h-4 text-cyan-400" />
+              <span>Email: info@hypertunegarage.pk</span>
             </a>
           </div>
         </section>
