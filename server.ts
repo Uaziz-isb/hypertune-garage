@@ -16,6 +16,21 @@ import {
   timingSafeBearerMatch,
   validateIndexNowUrls,
 } from "./src/server/indexnow";
+import {
+  GbpIntegrationError,
+  loadEncryptedTokenBundle,
+  logGbpEvent,
+} from "./src/server/gbpStore";
+import {
+  buildClearStateCookieHeader,
+  disconnectGbpConnection,
+  fetchAuthorizedAccountsForAdmin,
+  getGbpAdminToken,
+  getGbpConfigReadiness,
+  handleGbpOAuthCallback,
+  initiateGbpOAuthFlow,
+  renderOAuthConnectHtml,
+} from "./src/server/gbpOAuth";
 
 const app = express();
 app.disable("x-powered-by");
@@ -88,6 +103,8 @@ const MAX_RATE_LIMIT_ENTRIES = 10000;
 const rateLimitStores: Record<string, Map<string, RateLimitEntry>> = {
   booking: new Map(),
   indexnow: new Map(),
+  gbpAdmin: new Map(),
+  gbpCallback: new Map(),
 };
 
 function getSharedRateLimitConfig(): { url: string; token: string } | null {
@@ -142,7 +159,7 @@ async function checkSharedRateLimit(
     throw new Error("Shared rate-limit store returned invalid JSON payload");
   }
   if (typeof data.error === "string" && data.error.length > 0) {
-    throw new Error(`Shared rate-limit Redis error: ${data.error}`);
+    throw new Error("Shared rate-limit Redis command error");
   }
   if (!Array.isArray(data.result) || data.result.length < 2) {
     throw new Error("Shared rate-limit store returned malformed result tuple");
@@ -224,7 +241,15 @@ function createRateLimiter(bucket: string, maxRequests: number, windowMs: number
           windowMs
         );
       } catch (err) {
-        console.warn("Shared rate-limit store error, using per-instance fallback:", err);
+        console.warn(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            service: "rate_limit",
+            event: "shared_rate_limit_fallback",
+            bucket,
+            errorType: err instanceof Error ? err.name : "UnknownError",
+          })
+        );
         verdict = checkInMemoryRateLimit(bucket, clientIp, maxRequests, windowMs);
       }
     } else {
@@ -878,6 +903,389 @@ app.all("/api/indexnow", (_req, res) => {
     success: false,
     error: "Method not allowed. Use POST.",
   });
+});
+
+// Phase 9-I Step 1: Secure Google Business Profile OAuth Connection & Read-Only Accounts Access Test
+function requireGbpAdminAuth(req: Request, res: Response): boolean {
+  const adminToken = getGbpAdminToken();
+  if (!adminToken) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(503).json({
+      success: false,
+      error: "GBP admin endpoints are not configured.",
+    });
+    return false;
+  }
+
+  if (!timingSafeBearerMatch(req.headers.authorization, adminToken)) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("WWW-Authenticate", "Bearer");
+    res.status(401).json({
+      success: false,
+      error: "Unauthorized.",
+    });
+    return false;
+  }
+
+  return true;
+}
+
+function timingSafeTokenMatch(provided: string, expected: string): boolean {
+  const hashA = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const hashB = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function isSameOriginUrl(headerValue: string, reqHost: string): boolean {
+  try {
+    const parsed = new URL(headerValue);
+    if (parsed.host.toLowerCase() !== reqHost.toLowerCase()) {
+      return false;
+    }
+    const isLocalHost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    const isProd = Boolean(process.env.VERCEL || process.env.NODE_ENV === "production");
+    if (isProd && !isLocalHost && parsed.protocol !== "https:") {
+      return false;
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function verifySameOriginForFormPost(req: Request): boolean {
+  const fetchSite = (req.headers["sec-fetch-site"] || "").toString().toLowerCase();
+  if (fetchSite === "cross-site") {
+    return false;
+  }
+  const reqHost = (req.headers.host || "").toString();
+  if (!reqHost) {
+    return false;
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin.length > 0) {
+    return isSameOriginUrl(origin, reqHost);
+  }
+  const referer = req.headers.referer;
+  if (typeof referer === "string" && referer.length > 0) {
+    return isSameOriginUrl(referer, reqHost);
+  }
+  return fetchSite === "same-origin";
+}
+
+const gbpAdminRateLimit = createRateLimiter("gbpAdmin", 20, 60000);
+const gbpCallbackRateLimit = createRateLimiter("gbpCallback", 20, 60000);
+const gbpFormUrlencoded = express.urlencoded({ extended: false, limit: "4kb" });
+
+app.get(
+  ["/api/google-reviews/oauth/connect", "/api/google-reviews/oauth/connect/"],
+  gbpCallbackRateLimit,
+  (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "same-origin");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.google.com; base-uri 'none'; frame-ancestors 'none'"
+    );
+    return res
+      .status(200)
+      .set({ "Content-Type": "text/html; charset=utf-8" })
+      .send(renderOAuthConnectHtml());
+  }
+);
+
+app.all(["/api/google-reviews/oauth/connect", "/api/google-reviews/oauth/connect/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/oauth/start", "/api/google-reviews/oauth/start/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    try {
+      const flow = await initiateGbpOAuthFlow();
+      res.setHeader("Set-Cookie", flow.stateCookieHeader);
+      return res.status(200).json({
+        success: true,
+        authorizationUrl: flow.authorizationUrl,
+        redirectUri: flow.redirectUri,
+        scope: flow.scope,
+        expiresInSeconds: flow.expiresInSeconds,
+      });
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "oauth_start_failed";
+      logGbpEvent("error", "oauth_start_error", { code, status });
+      return res.status(status).json({
+        success: false,
+        code,
+        error: error instanceof GbpIntegrationError ? error.message : "Unable to start OAuth authorization.",
+      });
+    }
+  }
+);
+
+app.post(
+  ["/api/google-reviews/oauth/start", "/api/google-reviews/oauth/start/"],
+  gbpAdminRateLimit,
+  gbpFormUrlencoded,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.google.com; base-uri 'none'; frame-ancestors 'none'"
+    );
+
+    const hasBearerHeader = typeof req.headers.authorization === "string" && req.headers.authorization.startsWith("Bearer ");
+    if (!hasBearerHeader && !verifySameOriginForFormPost(req)) {
+      return res
+        .status(403)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(
+          renderOAuthConnectHtml({
+            errorMessage: "Cross-origin or untrusted authorization request rejected. Open the launcher page directly and retry.",
+          })
+        );
+    }
+
+    const adminToken = getGbpAdminToken();
+    if (!adminToken) {
+      return res
+        .status(503)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(
+          renderOAuthConnectHtml({
+            errorMessage: "GBP admin endpoints are not configured on this server.",
+          })
+        );
+    }
+
+    let authorized = false;
+    if (hasBearerHeader) {
+      authorized = timingSafeBearerMatch(req.headers.authorization, adminToken);
+    } else if (req.body && typeof req.body.adminToken === "string") {
+      const provided = req.body.adminToken.trim();
+      if (provided.length > 0 && provided.length <= 512) {
+        authorized = timingSafeTokenMatch(provided, adminToken);
+      }
+    }
+
+    if (!authorized) {
+      return res
+        .status(401)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(
+          renderOAuthConnectHtml({
+            errorMessage: "Invalid or missing admin token. Please try again.",
+          })
+        );
+    }
+
+    try {
+      const flow = await initiateGbpOAuthFlow();
+      res.setHeader("Set-Cookie", flow.stateCookieHeader);
+      return res.redirect(303, flow.authorizationUrl);
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "oauth_start_failed";
+      logGbpEvent("error", "oauth_start_error", { code, status });
+      return res
+        .status(status)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(
+          renderOAuthConnectHtml({
+            errorMessage:
+              error instanceof GbpIntegrationError
+                ? error.message
+                : "Unable to start OAuth authorization.",
+          })
+        );
+    }
+  }
+);
+
+app.all(["/api/google-reviews/oauth/start", "/api/google-reviews/oauth/start/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET, POST");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET or POST." });
+});
+
+app.get(
+  ["/api/google-reviews/oauth/callback", "/api/google-reviews/oauth/callback/"],
+  gbpCallbackRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    );
+
+    try {
+      const result = await handleGbpOAuthCallback({
+        query: (req.query || {}) as Record<string, unknown>,
+        cookieHeader: req.headers.cookie,
+      });
+      res.setHeader("Set-Cookie", result.clearCookieHeader);
+      return res
+        .status(result.status)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(result.html);
+    } catch (error) {
+      res.setHeader("Set-Cookie", buildClearStateCookieHeader());
+      logGbpEvent("error", "oauth_callback_unexpected_error", {
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      });
+      return res
+        .status(500)
+        .set({ "Content-Type": "text/html; charset=utf-8" })
+        .send(
+          '<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex, nofollow" /><title>Authorization Error | HyperTune Garage</title></head><body><main><h1>Authorization Error</h1><p>An unexpected server error occurred. Please retry later.</p></main></body></html>'
+        );
+    }
+  }
+);
+
+app.all(["/api/google-reviews/oauth/callback", "/api/google-reviews/oauth/callback/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/admin/status", "/api/google-reviews/admin/status/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    const readiness = getGbpConfigReadiness();
+    let connected = false;
+    let connectedAt: string | null = null;
+    let updatedAt: string | null = null;
+    let scope: string | null = null;
+    let storageError: string | null = null;
+
+    if (readiness.upstashRedisConfigured && readiness.encryptionKeyConfigured) {
+      try {
+        const bundle = await loadEncryptedTokenBundle();
+        if (bundle) {
+          connected = true;
+          connectedAt = bundle.connectedAt;
+          updatedAt = bundle.updatedAt;
+          scope = bundle.scope;
+        }
+      } catch (err) {
+        storageError = err instanceof GbpIntegrationError ? err.code : "storage_error";
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      readiness,
+      connected,
+      connectedAt,
+      updatedAt,
+      scope,
+      storageError,
+    });
+  }
+);
+
+app.all(["/api/google-reviews/admin/status", "/api/google-reviews/admin/status/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/admin/accounts", "/api/google-reviews/admin/accounts/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    try {
+      const result = await fetchAuthorizedAccountsForAdmin();
+      logGbpEvent("info", "admin_accounts_test_passed", {
+        accountCount: result.accounts.length,
+      });
+      return res.status(200).json({
+        success: true,
+        connectedAt: result.connectedAt,
+        updatedAt: result.updatedAt,
+        scope: result.scope,
+        accountCount: result.accounts.length,
+        accounts: result.accounts,
+      });
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "admin_accounts_failed";
+      logGbpEvent("warn", "admin_accounts_test_failed", { code, status });
+      return res.status(status).json({
+        success: false,
+        code,
+        error:
+          error instanceof GbpIntegrationError
+            ? error.message
+            : "Unable to list authorized Google Business Profile accounts.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/admin/accounts", "/api/google-reviews/admin/accounts/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.post(
+  ["/api/google-reviews/admin/disconnect", "/api/google-reviews/admin/disconnect/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    try {
+      const { tokenRemoved, upstreamRevoked } = await disconnectGbpConnection();
+      logGbpEvent("info", "admin_disconnected", { deleted: tokenRemoved, upstreamRevoked });
+      return res.status(200).json({
+        success: true,
+        disconnected: true,
+        tokenRemoved,
+        upstreamRevoked,
+      });
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 503;
+      const code = error instanceof GbpIntegrationError ? error.code : "disconnect_failed";
+      return res.status(status).json({
+        success: false,
+        code,
+        error:
+          error instanceof GbpIntegrationError
+            ? error.message
+            : "Unable to remove stored OAuth credentials.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/admin/disconnect", "/api/google-reviews/admin/disconnect/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "POST");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use POST." });
 });
 
 // XML Sitemap Endpoint for Google Search Console & Webmasters

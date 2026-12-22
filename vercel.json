@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "trailingSlash": true,
   "functions": {
     "api/index.ts": {
       "includeFiles": "{.server/server.cjs,.server/ssr-template.html,dist/index.html,public/robots.txt,public/llms.txt,public/llms-full.txt}"
@@ -294,6 +293,11 @@
     {
       "source": "/services/periodic-maintenance/",
       "destination": "/services/maintenance-servicing/",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api(?:/|$)|.+\\.[\\w]+$|.*/$).+)",
+      "destination": "/:path/",
       "permanent": true
     }
   ],
