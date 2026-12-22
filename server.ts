@@ -107,15 +107,196 @@ const rateLimitStores: Record<string, Map<string, RateLimitEntry>> = {
   gbpCallback: new Map(),
 };
 
+type SharedRateLimitReason =
+  | "invalid_config_url"
+  | "http_error"
+  | "invalid_json"
+  | "redis_command_error"
+  | "malformed_result_tuple"
+  | "non_numeric_result"
+  | "pipeline_pexpire_failed"
+  | "timeout"
+  | "network_error";
+
+type SharedRateLimitConfigSource = "UPSTASH_REDIS_REST" | "KV_REST_API";
+
+type RedisErrorClass = "WRONGPASS" | "NOAUTH" | "NOPERM" | "READONLY" | "ERR_SCRIPT" | "ERR_OTHER";
+
+class SharedRateLimitError extends Error {
+  public readonly reason: SharedRateLimitReason;
+  public readonly httpStatus?: number;
+  public readonly redisErrorClass?: RedisErrorClass;
+  public readonly configSource?: SharedRateLimitConfigSource;
+
+  constructor(
+    reason: SharedRateLimitReason,
+    options?: {
+      httpStatus?: number;
+      redisErrorClass?: RedisErrorClass;
+      configSource?: SharedRateLimitConfigSource;
+    }
+  ) {
+    super(`Shared rate-limit failure: ${reason}`);
+    this.name = "SharedRateLimitError";
+    this.reason = reason;
+    this.httpStatus = options?.httpStatus;
+    this.redisErrorClass = options?.redisErrorClass;
+    this.configSource = options?.configSource;
+  }
+}
+
+const SHARED_RATE_LIMIT_DEADLINE_MS = 2500;
+const RATE_LIMIT_WARN_COOLDOWN_MS = 60000;
+const MAX_RATE_LIMIT_WARN_KEYS = 128;
+const rateLimitWarnTimestamps = new Map<string, number>();
+
+function shouldEmitRateLimitLog(dedupeKey: string): boolean {
+  const now = Date.now();
+  const lastLogged = rateLimitWarnTimestamps.get(dedupeKey);
+  if (lastLogged !== undefined && now - lastLogged < RATE_LIMIT_WARN_COOLDOWN_MS) {
+    return false;
+  }
+
+  if (rateLimitWarnTimestamps.size >= MAX_RATE_LIMIT_WARN_KEYS) {
+    for (const [k, ts] of rateLimitWarnTimestamps.entries()) {
+      if (now - ts >= RATE_LIMIT_WARN_COOLDOWN_MS) {
+        rateLimitWarnTimestamps.delete(k);
+      }
+    }
+    if (rateLimitWarnTimestamps.size >= MAX_RATE_LIMIT_WARN_KEYS) {
+      const oldestKey = rateLimitWarnTimestamps.keys().next().value;
+      if (oldestKey !== undefined) {
+        rateLimitWarnTimestamps.delete(oldestKey);
+      }
+    }
+  }
+
+  rateLimitWarnTimestamps.delete(dedupeKey);
+  rateLimitWarnTimestamps.set(dedupeKey, now);
+  return true;
+}
+
+function logRateLimitFallback(
+  bucket: string,
+  err: unknown,
+  explicitReason?: SharedRateLimitReason
+): void {
+  let reason: SharedRateLimitReason = explicitReason || "network_error";
+  let httpStatus: number | undefined;
+  let redisErrorClass: RedisErrorClass | undefined;
+  let configSource: SharedRateLimitConfigSource | undefined;
+  let errorType = err instanceof Error ? err.name : "UnknownError";
+
+  if (err instanceof SharedRateLimitError) {
+    reason = err.reason;
+    httpStatus = err.httpStatus;
+    redisErrorClass = err.redisErrorClass;
+    configSource = err.configSource;
+    if (reason === "timeout") {
+      errorType = "TimeoutError";
+    }
+  } else if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    reason = "timeout";
+  }
+
+  const dedupeKey = `${bucket}:${reason}:${configSource ?? ""}:${httpStatus ?? ""}:${redisErrorClass ?? ""}`;
+  if (!shouldEmitRateLimitLog(dedupeKey)) {
+    return;
+  }
+
+  console.warn(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      service: "rate_limit",
+      event: "shared_rate_limit_fallback",
+      bucket,
+      errorType,
+      reason,
+      ...(configSource !== undefined ? { configSource } : {}),
+      ...(httpStatus !== undefined ? { httpStatus } : {}),
+      ...(redisErrorClass !== undefined ? { redisErrorClass } : {}),
+    })
+  );
+}
+
+function logRateLimitPipelineMode(bucket: string, redisErrorClass: RedisErrorClass): void {
+  const dedupeKey = `${bucket}:mode:non_atomic_pipeline:${redisErrorClass}`;
+  if (!shouldEmitRateLimitLog(dedupeKey)) {
+    return;
+  }
+
+  console.warn(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      service: "rate_limit",
+      event: "shared_rate_limit_pipeline_fallback",
+      bucket,
+      mode: "non_atomic_pipeline",
+      reason: "eval_unsupported",
+      redisErrorClass,
+    })
+  );
+}
+
+function classifyRedisErrorMessage(rawError: string): RedisErrorClass {
+  const upper = rawError.toUpperCase();
+  if (upper.includes("WRONGPASS")) return "WRONGPASS";
+  if (upper.includes("NOAUTH")) return "NOAUTH";
+  if (upper.includes("NOPERM")) return "NOPERM";
+  if (upper.includes("READONLY")) return "READONLY";
+  if (
+    upper.includes("EVAL") &&
+    (upper.includes("UNKNOWN") || upper.includes("DISABLED") || upper.includes("NOT ALLOWED"))
+  ) {
+    return "ERR_SCRIPT";
+  }
+  return "ERR_OTHER";
+}
+
+function isValidSharedRateLimitUrl(rawUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    return false;
+  }
+  if (parsed.pathname !== "/" && parsed.pathname !== "") {
+    return false;
+  }
+  const isLocalDev =
+    parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+    process.env.NODE_ENV !== "production" &&
+    !process.env.VERCEL;
+  return parsed.protocol === "https:" || isLocalDev;
+}
+
 function getSharedRateLimitConfig(): { url: string; token: string } | null {
   const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (upstashUrl && upstashToken) {
+    if (!isValidSharedRateLimitUrl(upstashUrl)) {
+      logRateLimitFallback(
+        "config",
+        new SharedRateLimitError("invalid_config_url", { configSource: "UPSTASH_REDIS_REST" })
+      );
+      return null;
+    }
     return { url: upstashUrl.replace(/\/+$/, ""), token: upstashToken };
   }
   const kvUrl = process.env.KV_REST_API_URL?.trim();
   const kvToken = process.env.KV_REST_API_TOKEN?.trim();
   if (kvUrl && kvToken) {
+    if (!isValidSharedRateLimitUrl(kvUrl)) {
+      logRateLimitFallback(
+        "config",
+        new SharedRateLimitError("invalid_config_url", { configSource: "KV_REST_API" })
+      );
+      return null;
+    }
     return { url: kvUrl.replace(/\/+$/, ""), token: kvToken };
   }
   return null;
@@ -132,43 +313,160 @@ if pttl < 0 then
   pttl = tonumber(ARGV[1])
 end
 return {current, pttl}
-`;
+`.trim();
 
-async function checkSharedRateLimit(
+function mapFetchAbortError(err: unknown, signal: AbortSignal): unknown {
+  if (signal.aborted || (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError"))) {
+    return new SharedRateLimitError("timeout");
+  }
+  return err;
+}
+
+async function runRateLimitPipelineFallback(
   config: { url: string; token: string },
   key: string,
   maxRequests: number,
-  windowMs: number
+  windowMs: number,
+  bucket: string,
+  signal: AbortSignal
 ): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
-  const resp = await fetch(config.url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(["EVAL", REDIS_RATE_LIMIT_LUA, "1", key, String(windowMs)]),
-    signal: AbortSignal.timeout(1500),
-  });
+  if (signal.aborted) {
+    throw new SharedRateLimitError("timeout");
+  }
+
+  let resp: globalThis.Response;
+  try {
+    resp = await fetch(`${config.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", key],
+        ["PTTL", key],
+      ]),
+      signal,
+    });
+  } catch (err) {
+    throw mapFetchAbortError(err, signal);
+  }
 
   if (!resp.ok) {
-    throw new Error(`Shared rate-limit store HTTP ${resp.status}`);
+    throw new SharedRateLimitError("http_error", { httpStatus: resp.status });
   }
 
-  const data = (await resp.json()) as { result?: unknown; error?: unknown };
-  if (!data || typeof data !== "object") {
-    throw new Error("Shared rate-limit store returned invalid JSON payload");
-  }
-  if (typeof data.error === "string" && data.error.length > 0) {
-    throw new Error("Shared rate-limit Redis command error");
-  }
-  if (!Array.isArray(data.result) || data.result.length < 2) {
-    throw new Error("Shared rate-limit store returned malformed result tuple");
+  let data: unknown;
+  try {
+    data = await resp.json();
+  } catch (err) {
+    const mapped = mapFetchAbortError(err, signal);
+    if (mapped instanceof SharedRateLimitError && mapped.reason === "timeout") {
+      throw mapped;
+    }
+    throw new SharedRateLimitError("invalid_json");
   }
 
-  const count = Number(data.result[0]);
-  const pttl = Number(data.result[1]);
-  if (!Number.isInteger(count) || count < 1 || !Number.isFinite(pttl) || pttl < 0) {
-    throw new Error("Shared rate-limit store returned non-numeric counter or TTL");
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const topErr = (data as { error?: unknown }).error;
+    if (typeof topErr === "string" && topErr.length > 0) {
+      throw new SharedRateLimitError("redis_command_error", {
+        redisErrorClass: classifyRedisErrorMessage(topErr),
+      });
+    }
+    throw new SharedRateLimitError("malformed_result_tuple");
+  }
+
+  if (!Array.isArray(data) || data.length < 2) {
+    throw new SharedRateLimitError("malformed_result_tuple");
+  }
+
+  const incrItem = data[0] as { result?: unknown; error?: unknown } | null;
+  const pttlItem = data[1] as { result?: unknown; error?: unknown } | null;
+  if (!incrItem || typeof incrItem !== "object" || !pttlItem || typeof pttlItem !== "object") {
+    throw new SharedRateLimitError("malformed_result_tuple");
+  }
+  if (typeof incrItem.error === "string" && incrItem.error.length > 0) {
+    throw new SharedRateLimitError("redis_command_error", {
+      redisErrorClass: classifyRedisErrorMessage(incrItem.error),
+    });
+  }
+  if (typeof pttlItem.error === "string" && pttlItem.error.length > 0) {
+    throw new SharedRateLimitError("redis_command_error", {
+      redisErrorClass: classifyRedisErrorMessage(pttlItem.error),
+    });
+  }
+
+  const count = Number(incrItem.result);
+  let pttl = Number(pttlItem.result);
+  if (!Number.isInteger(count) || count < 1 || !Number.isFinite(pttl)) {
+    throw new SharedRateLimitError("non_numeric_result");
+  }
+
+  if (count === 1 || pttl < 0) {
+    pttl = windowMs;
+    if (signal.aborted) {
+      logRateLimitFallback(bucket, new SharedRateLimitError("timeout"));
+    } else {
+      try {
+        const expireResp = await fetch(config.url, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${config.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(["PEXPIRE", key, String(windowMs)]),
+          signal,
+        });
+
+        if (!expireResp.ok) {
+          logRateLimitFallback(
+            bucket,
+            new SharedRateLimitError("pipeline_pexpire_failed", { httpStatus: expireResp.status })
+          );
+        } else {
+          let expireData: unknown;
+          let expireParsed = false;
+          try {
+            expireData = await expireResp.json();
+            expireParsed = true;
+          } catch (err) {
+            const mapped = mapFetchAbortError(err, signal);
+            if (mapped instanceof SharedRateLimitError && mapped.reason === "timeout") {
+              logRateLimitFallback(bucket, mapped);
+            } else {
+              logRateLimitFallback(bucket, new SharedRateLimitError("invalid_json"));
+            }
+          }
+
+          if (expireParsed) {
+            if (!expireData || typeof expireData !== "object" || Array.isArray(expireData)) {
+              logRateLimitFallback(bucket, new SharedRateLimitError("pipeline_pexpire_failed"));
+            } else {
+              const expireErr = (expireData as { error?: unknown }).error;
+              const expireResult = (expireData as { result?: unknown }).result;
+              if (typeof expireErr === "string" && expireErr.length > 0) {
+                logRateLimitFallback(
+                  bucket,
+                  new SharedRateLimitError("pipeline_pexpire_failed", {
+                    redisErrorClass: classifyRedisErrorMessage(expireErr),
+                  })
+                );
+              } else if (expireResult !== 1 && expireResult !== 0) {
+                logRateLimitFallback(bucket, new SharedRateLimitError("pipeline_pexpire_failed"));
+              }
+            }
+          }
+        }
+      } catch (err) {
+        const mapped = mapFetchAbortError(err, signal);
+        if (mapped instanceof SharedRateLimitError && mapped.reason === "timeout") {
+          logRateLimitFallback(bucket, mapped);
+        } else {
+          logRateLimitFallback(bucket, new SharedRateLimitError("pipeline_pexpire_failed"));
+        }
+      }
+    }
   }
 
   const remaining = Math.max(0, maxRequests - count);
@@ -178,6 +476,93 @@ async function checkSharedRateLimit(
     remaining,
     retryAfterSeconds,
   };
+}
+
+async function checkSharedRateLimit(
+  config: { url: string; token: string },
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+  bucket: string = "shared"
+): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
+  const controller = new AbortController();
+  const deadlineTimer = setTimeout(() => {
+    controller.abort();
+  }, SHARED_RATE_LIMIT_DEADLINE_MS);
+  if (typeof deadlineTimer.unref === "function") {
+    deadlineTimer.unref();
+  }
+
+  try {
+    let resp: globalThis.Response;
+    try {
+      resp = await fetch(config.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(["EVAL", REDIS_RATE_LIMIT_LUA, 1, key, String(windowMs)]),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      throw mapFetchAbortError(err, controller.signal);
+    }
+
+    if (!resp.ok) {
+      throw new SharedRateLimitError("http_error", { httpStatus: resp.status });
+    }
+
+    let data: { result?: unknown; error?: unknown };
+    try {
+      data = (await resp.json()) as { result?: unknown; error?: unknown };
+    } catch (err) {
+      const mapped = mapFetchAbortError(err, controller.signal);
+      if (mapped instanceof SharedRateLimitError && mapped.reason === "timeout") {
+        throw mapped;
+      }
+      throw new SharedRateLimitError("invalid_json");
+    }
+
+    if (!data || typeof data !== "object") {
+      throw new SharedRateLimitError("invalid_json");
+    }
+    if (typeof data.error === "string" && data.error.length > 0) {
+      const redisErrorClass = classifyRedisErrorMessage(data.error);
+      if (redisErrorClass === "ERR_SCRIPT") {
+        const verdict = await runRateLimitPipelineFallback(
+          config,
+          key,
+          maxRequests,
+          windowMs,
+          bucket,
+          controller.signal
+        );
+        logRateLimitPipelineMode(bucket, redisErrorClass);
+        return verdict;
+      }
+      throw new SharedRateLimitError("redis_command_error", { redisErrorClass });
+    }
+    if (!Array.isArray(data.result) || data.result.length < 2) {
+      throw new SharedRateLimitError("malformed_result_tuple");
+    }
+
+    const count = Number(data.result[0]);
+    const pttl = Number(data.result[1]);
+    if (!Number.isInteger(count) || count < 1 || !Number.isFinite(pttl) || pttl < 0) {
+      throw new SharedRateLimitError("non_numeric_result");
+    }
+
+    const remaining = Math.max(0, maxRequests - count);
+    const retryAfterSeconds = Math.max(1, Math.ceil(pttl / 1000));
+    return {
+      allowed: count <= maxRequests,
+      remaining,
+      retryAfterSeconds,
+    };
+  } finally {
+    clearTimeout(deadlineTimer);
+  }
 }
 
 function checkInMemoryRateLimit(
@@ -238,18 +623,11 @@ function createRateLimiter(bucket: string, maxRequests: number, windowMs: number
           sharedConfig,
           `htg:rl:${bucket}:${clientIp}`,
           maxRequests,
-          windowMs
+          windowMs,
+          bucket
         );
       } catch (err) {
-        console.warn(
-          JSON.stringify({
-            timestamp: new Date().toISOString(),
-            service: "rate_limit",
-            event: "shared_rate_limit_fallback",
-            bucket,
-            errorType: err instanceof Error ? err.name : "UnknownError",
-          })
-        );
+        logRateLimitFallback(bucket, err);
         verdict = checkInMemoryRateLimit(bucket, clientIp, maxRequests, windowMs);
       }
     } else {
