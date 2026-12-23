@@ -6,12 +6,15 @@ import {
   deleteEncryptedTokenBundle,
   isGbpEncryptionConfigured,
   isGbpRedisConfigured,
+  loadCachedGbpReviews,
   loadEncryptedTokenBundle,
   logGbpEvent,
   redactSensitive,
+  saveCachedGbpReviews,
   saveEncryptedTokenBundle,
   saveOAuthState,
   sha256Hex,
+  type GbpReviewsCacheRecord,
 } from "./gbpStore";
 
 export const EXPECTED_GBP_REDIRECT_URI = "https://hypertunegarage.pk/api/google-reviews/oauth/callback";
@@ -28,12 +31,20 @@ export const GBP_LOCATIONS_ENDPOINT =
 export const GBP_LOCATIONS_READ_MASK =
   "name,title,storefrontAddress,websiteUri,phoneNumbers,categories,metadata,openInfo";
 const GBP_LOCATIONS_PAGE_SIZE = 100;
+export const GBP_REVIEWS_API_BASE = "https://businessprofilereviews.googleapis.com/v1alpha";
+export const HYPERTUNE_TARGET_LOCATION_ID = "1599106850463624811";
+export const HYPERTUNE_TARGET_LOCATION_NAME = `locations/${HYPERTUNE_TARGET_LOCATION_ID}`;
+export const HYPERTUNE_EXPECTED_MAPS_CID = "17560337124718439273";
+export const GBP_REVIEWS_PAGE_SIZE = 50;
+export const GBP_REVIEWS_ORDER_BY = "updateTime desc";
+export const MAX_REVIEW_PAGES = 100;
 const GOOGLE_HTTP_TIMEOUT_MS = 10000;
 const REVOKE_HTTP_TIMEOUT_MS = 5000;
 const MAX_ACCOUNT_PAGES = 5;
 export const MAX_LOCATION_PAGES = 10;
 const GBP_LOCATION_NAME_REGEX =
   /^(?:accounts\/[A-Za-z0-9_-]{1,64}\/)?locations\/[A-Za-z0-9_-]{1,128}$/;
+const GBP_REVIEW_NAME_REGEX = /^locations\/[A-Za-z0-9_-]{1,64}\/reviews\/[A-Za-z0-9_-]{1,256}$/;
 
 function hasRequiredGbpScope(scope: string): boolean {
   if (typeof scope !== "string" || scope.trim().length === 0) {
@@ -118,6 +129,65 @@ export interface GbpLocationSummary {
   categories?: GbpCategories;
   metadata?: GbpLocationMetadata;
   openInfo?: GbpOpenInfo;
+}
+
+export interface GbpVerifiedLocationSummary {
+  name: string;
+  locationId: string;
+  title: string;
+  locality?: string;
+  regionCode?: string;
+  mapsCid: string;
+}
+
+export interface GbpReviewSummary {
+  averageRating: number;
+  reviewCount: number;
+}
+
+export interface GbpReviewerInfo {
+  displayName?: string;
+  profilePhotoUri?: string;
+}
+
+export interface GbpReviewReplyInfo {
+  comment?: string;
+  updateTime?: string;
+  reviewReplyState?: string;
+}
+
+export interface GbpNormalizedReview {
+  name: string;
+  reviewId?: string;
+  reviewer?: GbpReviewerInfo;
+  starRating: number;
+  comment?: string;
+  createTime?: string;
+  updateTime?: string;
+  reviewReply?: GbpReviewReplyInfo;
+  reviewReplyUrl?: string;
+}
+
+export interface GbpReviewsPayload {
+  retrievedAt: string;
+  location: GbpVerifiedLocationSummary;
+  summary: GbpReviewSummary;
+  totalSize: number | null;
+  retrievedCount: number;
+  complete: boolean;
+  reviews: GbpNormalizedReview[];
+}
+
+export interface GbpReviewsCacheInfo {
+  status: "fresh" | "stale_fallback" | "miss";
+  cachedAt: string | null;
+  stale: boolean;
+  refreshErrorCode?: string;
+  writeError?: string;
+}
+
+export interface GbpReviewsAdminResult extends GbpReviewsPayload {
+  cache: GbpReviewsCacheInfo;
 }
 
 export interface GbpConfigReadiness {
@@ -1428,5 +1498,701 @@ export async function fetchAuthorizedLocationsForAdmin(): Promise<{
     retrievedAt: new Date().toISOString(),
     locationCount: locations.length,
     locations,
+  };
+}
+
+function sanitizeSafeHttpsUrl(value: unknown): string | undefined {
+  const raw = asNonEmptyString(value);
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? raw : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function extractGoogleMapsCid(mapsUri: string | undefined): string | null {
+  if (!mapsUri) return null;
+  try {
+    const parsed = new URL(mapsUri);
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const isGoogleMapsHost =
+      host === "maps.google.com" ||
+      host === "www.google.com" ||
+      host === "google.com" ||
+      host.startsWith("maps.google.") ||
+      host.startsWith("www.google.");
+    if (!isGoogleMapsHost) return null;
+    const cid = parsed.searchParams.get("cid")?.trim();
+    return cid && /^\d+$/.test(cid) ? cid : null;
+  } catch {
+    return null;
+  }
+}
+
+function matchesHyperTuneIslamabadAddress(address: GbpStorefrontAddress | undefined): boolean {
+  if (!address) return false;
+  if (address.regionCode && address.regionCode.trim().toUpperCase() !== "PK") {
+    return false;
+  }
+  const combined = [
+    address.locality || "",
+    address.administrativeArea || "",
+    address.sublocality || "",
+    ...(address.addressLines || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return combined.includes("islamabad");
+}
+
+export async function resolveAndVerifyHyperTuneLocation(
+  accessToken: string
+): Promise<GbpVerifiedLocationSummary> {
+  const locations = await listAccessibleGbpLocations(accessToken);
+  const target = locations.find(
+    (loc) =>
+      loc.name === HYPERTUNE_TARGET_LOCATION_NAME ||
+      loc.name.endsWith(`/${HYPERTUNE_TARGET_LOCATION_NAME}`)
+  );
+
+  if (!target) {
+    logGbpEvent("warn", "gbp_target_location_not_found", {
+      locationId: HYPERTUNE_TARGET_LOCATION_ID,
+      accessibleCount: locations.length,
+    });
+    throw new GbpIntegrationError(
+      "The verified HyperTune Garage location was not found among authorized locations.",
+      404,
+      "gbp_target_location_not_found"
+    );
+  }
+
+  const title = target.title?.trim() || "";
+  const titleValid = title.toLowerCase().includes("hypertune garage");
+  const addressValid = matchesHyperTuneIslamabadAddress(target.storefrontAddress);
+  const mapsCid = extractGoogleMapsCid(target.metadata?.mapsUri);
+  const cidValid = mapsCid === HYPERTUNE_EXPECTED_MAPS_CID;
+
+  if (!titleValid || !addressValid || !cidValid) {
+    logGbpEvent("warn", "gbp_location_verification_failed", {
+      locationId: HYPERTUNE_TARGET_LOCATION_ID,
+      titleValid,
+      addressValid,
+      cidValid,
+    });
+    throw new GbpIntegrationError(
+      "Authorized location failed HyperTune Garage identity verification.",
+      409,
+      "gbp_location_verification_failed"
+    );
+  }
+
+  const verified: GbpVerifiedLocationSummary = {
+    name: HYPERTUNE_TARGET_LOCATION_NAME,
+    locationId: HYPERTUNE_TARGET_LOCATION_ID,
+    title,
+    mapsCid: HYPERTUNE_EXPECTED_MAPS_CID,
+  };
+  if (target.storefrontAddress?.locality) {
+    verified.locality = target.storefrontAddress.locality;
+  }
+  if (target.storefrontAddress?.regionCode) {
+    verified.regionCode = target.storefrontAddress.regionCode;
+  }
+  return verified;
+}
+
+function mapReviewsApiErrorStatus(
+  status: number,
+  resource: "summary" | "reviews",
+  isFollowUpPage: boolean
+): GbpIntegrationError {
+  if (status === 401) {
+    return new GbpIntegrationError(
+      "Google rejected the access token for the Business Profile Reviews API.",
+      401,
+      "gbp_reviews_unauthorized"
+    );
+  }
+  if (status === 403) {
+    return new GbpIntegrationError(
+      "Google Business Profile Reviews API access was denied. Confirm API access and permissions.",
+      403,
+      "gbp_reviews_forbidden"
+    );
+  }
+  if (status === 429) {
+    return new GbpIntegrationError(
+      "Google Business Profile Reviews API quota or rate limit exceeded.",
+      429,
+      "gbp_reviews_rate_limited"
+    );
+  }
+  if (status >= 500) {
+    return new GbpIntegrationError(
+      isFollowUpPage
+        ? "Google Business Profile Reviews API is temporarily unavailable during pagination."
+        : "Google Business Profile Reviews API is temporarily unavailable.",
+      502,
+      "gbp_reviews_unavailable"
+    );
+  }
+  return new GbpIntegrationError(
+    resource === "summary"
+      ? "Google Business Profile Reviews API returned an error while fetching the review summary."
+      : isFollowUpPage
+        ? "Google Business Profile Reviews API returned an error during pagination."
+        : "Google Business Profile Reviews API returned an error while listing reviews.",
+    502,
+    "gbp_reviews_failed"
+  );
+}
+
+async function fetchReviewsApiJson(
+  url: string,
+  accessToken: string,
+  resource: "summary" | "reviews",
+  pageNumber: number
+): Promise<Record<string, unknown>> {
+  const isFollowUpPage = resource === "reviews" && pageNumber > 1;
+  const signal = AbortSignal.timeout(GOOGLE_HTTP_TIMEOUT_MS);
+
+  let resp: Response;
+  try {
+    resp = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal,
+    });
+  } catch (err) {
+    const timedOut = isTimeoutError(err) || signal.aborted;
+    logGbpEvent("error", "gbp_reviews_network_error", {
+      resource,
+      page: pageNumber,
+      timedOut,
+      errorType: err instanceof Error ? err.name : "UnknownError",
+    });
+    if (timedOut) {
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Google Business Profile Reviews API timed out during pagination."
+          : "Google Business Profile Reviews API request timed out.",
+        504,
+        "gbp_reviews_timeout"
+      );
+    }
+    throw new GbpIntegrationError(
+      isFollowUpPage
+        ? "Unable to reach Google Business Profile Reviews API during pagination."
+        : "Unable to reach Google Business Profile Reviews API.",
+      502,
+      "gbp_reviews_unavailable"
+    );
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await resp.json();
+  } catch (err) {
+    const timedOut = isTimeoutError(err) || signal.aborted;
+    logGbpEvent("error", "gbp_reviews_invalid_json", {
+      resource,
+      page: pageNumber,
+      upstreamStatus: resp.status,
+      timedOut,
+    });
+    if (timedOut) {
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Google Business Profile Reviews API timed out during pagination."
+          : "Google Business Profile Reviews API request timed out.",
+        504,
+        "gbp_reviews_timeout"
+      );
+    }
+    if (!resp.ok) {
+      logGbpEvent("warn", "gbp_reviews_api_error", {
+        resource,
+        page: pageNumber,
+        upstreamStatus: resp.status,
+        errorStatus: "NON_JSON_ERROR",
+      });
+      throw mapReviewsApiErrorStatus(resp.status, resource, isFollowUpPage);
+    }
+    throw new GbpIntegrationError(
+      isFollowUpPage
+        ? "Google Business Profile Reviews API returned invalid JSON during pagination."
+        : "Google Business Profile Reviews API returned invalid JSON.",
+      502,
+      "gbp_reviews_invalid_json"
+    );
+  }
+
+  const data = asPlainRecord(rawJson);
+  if (!data) {
+    logGbpEvent("error", "gbp_reviews_invalid_json", {
+      resource,
+      page: pageNumber,
+      upstreamStatus: resp.status,
+    });
+    throw new GbpIntegrationError(
+      "Google Business Profile Reviews API returned an unexpected payload.",
+      502,
+      "gbp_reviews_invalid_json"
+    );
+  }
+
+  if (!resp.ok) {
+    const apiErrObj = asPlainRecord(data.error);
+    const rawErrStatus = typeof apiErrObj?.status === "string" ? apiErrObj.status : "API_ERROR";
+    const errStatus =
+      redactSensitive(rawErrStatus, [accessToken])
+        .slice(0, 64)
+        .replace(/[^A-Z0-9_]/gi, "") || "API_ERROR";
+
+    logGbpEvent("warn", "gbp_reviews_api_error", {
+      resource,
+      page: pageNumber,
+      upstreamStatus: resp.status,
+      errorStatus: errStatus,
+    });
+    throw mapReviewsApiErrorStatus(resp.status, resource, isFollowUpPage);
+  }
+
+  return data;
+}
+
+export async function fetchGbpReviewSummary(
+  accessToken: string,
+  locationId: string
+): Promise<GbpReviewSummary> {
+  const url = `${GBP_REVIEWS_API_BASE}/locations/${encodeURIComponent(locationId)}/reviewSummary`;
+  const data = await fetchReviewsApiJson(url, accessToken, "summary", 1);
+
+  const rawAvg = data.averageRating;
+  const rawCount = data.reviewCount;
+
+  const averageRating = rawAvg === undefined ? 0 : rawAvg;
+  const reviewCount = rawCount === undefined ? 0 : rawCount;
+
+  if (
+    typeof averageRating !== "number" ||
+    !Number.isFinite(averageRating) ||
+    averageRating < 0 ||
+    averageRating > 5
+  ) {
+    logGbpEvent("error", "gbp_review_summary_invalid_payload", {
+      field: "averageRating",
+    });
+    throw new GbpIntegrationError(
+      "Google Business Profile Reviews API returned an invalid average rating.",
+      502,
+      "gbp_reviews_invalid_json"
+    );
+  }
+
+  if (typeof reviewCount !== "number" || !Number.isInteger(reviewCount) || reviewCount < 0) {
+    logGbpEvent("error", "gbp_review_summary_invalid_payload", {
+      field: "reviewCount",
+    });
+    throw new GbpIntegrationError(
+      "Google Business Profile Reviews API returned an invalid review count.",
+      502,
+      "gbp_reviews_invalid_json"
+    );
+  }
+
+  return {
+    averageRating,
+    reviewCount,
+  };
+}
+
+function sanitizeGbpReview(raw: unknown): GbpNormalizedReview | null {
+  const obj = asPlainRecord(raw);
+  if (!obj) return null;
+
+  const name = asNonEmptyString(obj.name);
+  if (!name || !GBP_REVIEW_NAME_REGEX.test(name)) return null;
+
+  if (
+    typeof obj.starRating !== "number" ||
+    !Number.isInteger(obj.starRating) ||
+    obj.starRating < 1 ||
+    obj.starRating > 5
+  ) {
+    return null;
+  }
+
+  const review: GbpNormalizedReview = {
+    name,
+    starRating: obj.starRating,
+  };
+
+  const reviewId = asNonEmptyString(obj.reviewId);
+  if (reviewId !== undefined) review.reviewId = reviewId;
+
+  const rawReviewer = asPlainRecord(obj.reviewer);
+  if (rawReviewer) {
+    const reviewer: GbpReviewerInfo = {};
+    const displayName = asNonEmptyString(rawReviewer.displayName);
+    const profilePhotoUri = sanitizeSafeHttpsUrl(rawReviewer.profilePhotoUri);
+    if (displayName !== undefined) reviewer.displayName = displayName;
+    if (profilePhotoUri !== undefined) reviewer.profilePhotoUri = profilePhotoUri;
+    if (Object.keys(reviewer).length > 0) review.reviewer = reviewer;
+  }
+
+  // Preserve original review text verbatim without trimming or modifying sentiment.
+  if (typeof obj.comment === "string" && obj.comment.length > 0) {
+    review.comment = obj.comment;
+  }
+
+  const createTime = asNonEmptyString(obj.createTime);
+  if (createTime !== undefined) review.createTime = createTime;
+
+  const updateTime = asNonEmptyString(obj.updateTime);
+  if (updateTime !== undefined) review.updateTime = updateTime;
+
+  const rawReply = asPlainRecord(obj.reviewReply);
+  if (rawReply) {
+    const reply: GbpReviewReplyInfo = {};
+    if (typeof rawReply.comment === "string" && rawReply.comment.length > 0) {
+      reply.comment = rawReply.comment;
+    }
+    const replyUpdateTime = asNonEmptyString(rawReply.updateTime);
+    if (replyUpdateTime !== undefined) reply.updateTime = replyUpdateTime;
+    const replyState = asNonEmptyString(rawReply.reviewReplyState);
+    if (replyState !== undefined) reply.reviewReplyState = replyState;
+    if (Object.keys(reply).length > 0) review.reviewReply = reply;
+  }
+
+  const reviewReplyUrl = sanitizeSafeHttpsUrl(obj.reviewReplyUrl);
+  if (reviewReplyUrl !== undefined) review.reviewReplyUrl = reviewReplyUrl;
+
+  return review;
+}
+
+export async function listGbpLocationReviews(
+  accessToken: string,
+  locationId: string
+): Promise<{
+  reviews: GbpNormalizedReview[];
+  totalSize: number | null;
+  retrievedCount: number;
+  complete: boolean;
+}> {
+  const reviews: GbpNormalizedReview[] = [];
+  const seenPageTokens = new Set<string>();
+  let pageToken: string | undefined;
+  let totalSize: number | null = null;
+  let skippedCount = 0;
+
+  for (let page = 0; page < MAX_REVIEW_PAGES; page++) {
+    const pageNumber = page + 1;
+    const url = new URL(
+      `${GBP_REVIEWS_API_BASE}/locations/${encodeURIComponent(locationId)}/reviews`
+    );
+    url.searchParams.set("pageSize", String(GBP_REVIEWS_PAGE_SIZE));
+    url.searchParams.set("orderBy", GBP_REVIEWS_ORDER_BY);
+    if (pageToken) {
+      url.searchParams.set("pageToken", pageToken);
+    }
+    const requestUrl = url.toString().replace("orderBy=updateTime+desc", "orderBy=updateTime%20desc");
+
+    const data = await fetchReviewsApiJson(requestUrl, accessToken, "reviews", pageNumber);
+
+    if (data.totalSize !== undefined && data.totalSize !== null) {
+      if (
+        typeof data.totalSize !== "number" ||
+        !Number.isInteger(data.totalSize) ||
+        data.totalSize < 0
+      ) {
+        logGbpEvent("error", "gbp_reviews_invalid_payload", {
+          page: pageNumber,
+          field: "totalSize",
+        });
+        throw new GbpIntegrationError(
+          "Google Business Profile Reviews API returned an invalid total review count.",
+          502,
+          "gbp_reviews_invalid_json"
+        );
+      }
+      totalSize = data.totalSize;
+    }
+
+    if (data.reviews !== undefined && !Array.isArray(data.reviews)) {
+      logGbpEvent("error", "gbp_reviews_invalid_payload", {
+        page: pageNumber,
+        field: "reviews",
+      });
+      throw new GbpIntegrationError(
+        "Google Business Profile Reviews API returned an invalid reviews collection.",
+        502,
+        "gbp_reviews_invalid_json"
+      );
+    }
+
+    const rawReviews = Array.isArray(data.reviews) ? data.reviews : [];
+    for (const entry of rawReviews) {
+      const sanitized = sanitizeGbpReview(entry);
+      if (sanitized) {
+        reviews.push(sanitized);
+      } else {
+        skippedCount++;
+      }
+    }
+
+    if (data.nextPageToken === undefined || data.nextPageToken === null) {
+      if (skippedCount > 0) {
+        logGbpEvent("warn", "gbp_reviews_entries_skipped", {
+          skippedCount,
+          retrievedCount: reviews.length,
+        });
+      }
+      if (totalSize === null && reviews.length === 0) {
+        totalSize = 0;
+      }
+      if (totalSize !== null && totalSize !== reviews.length) {
+        logGbpEvent("warn", "gbp_reviews_count_mismatch", {
+          totalSize,
+          retrievedCount: reviews.length,
+        });
+      }
+      return {
+        reviews,
+        totalSize,
+        retrievedCount: reviews.length,
+        complete: skippedCount === 0,
+      };
+    }
+
+    if (typeof data.nextPageToken !== "string") {
+      logGbpEvent("error", "gbp_reviews_pagination_error", {
+        page: pageNumber,
+        reason: "invalid_page_token",
+      });
+      throw new GbpIntegrationError(
+        "Google Business Profile Reviews API returned an invalid pagination token.",
+        502,
+        "gbp_reviews_pagination_error"
+      );
+    }
+
+    const nextToken = data.nextPageToken.trim();
+    if (nextToken.length === 0) {
+      if (skippedCount > 0) {
+        logGbpEvent("warn", "gbp_reviews_entries_skipped", {
+          skippedCount,
+          retrievedCount: reviews.length,
+        });
+      }
+      if (totalSize === null && reviews.length === 0) {
+        totalSize = 0;
+      }
+      return {
+        reviews,
+        totalSize,
+        retrievedCount: reviews.length,
+        complete: skippedCount === 0,
+      };
+    }
+
+    if (seenPageTokens.has(nextToken)) {
+      logGbpEvent("error", "gbp_reviews_pagination_error", {
+        page: pageNumber,
+        reason: "repeated_page_token",
+      });
+      throw new GbpIntegrationError(
+        "Review pagination stopped because Google returned a repeated page token.",
+        502,
+        "gbp_reviews_pagination_error"
+      );
+    }
+
+    if (page === MAX_REVIEW_PAGES - 1) {
+      logGbpEvent("warn", "gbp_reviews_page_limit_exceeded", {
+        maxPages: MAX_REVIEW_PAGES,
+        retrievedCount: reviews.length,
+      });
+      throw new GbpIntegrationError(
+        "Review pagination exceeded the maximum safety limit of 100 pages; collection is incomplete.",
+        502,
+        "gbp_reviews_page_limit_exceeded"
+      );
+    }
+
+    seenPageTokens.add(nextToken);
+    pageToken = nextToken;
+  }
+
+  throw new GbpIntegrationError(
+    "Review pagination exceeded the maximum safety limit of 100 pages; collection is incomplete.",
+    502,
+    "gbp_reviews_page_limit_exceeded"
+  );
+}
+
+function shouldCacheReviewsPayload(payload: GbpReviewsPayload): boolean {
+  if (!payload.complete) return false;
+  // Never overwrite good cached reviews with an unexpectedly empty collection
+  // when Google reports reviews exist.
+  if (
+    payload.retrievedCount === 0 &&
+    (payload.summary.reviewCount > 0 || (payload.totalSize !== null && payload.totalSize > 0))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export async function fetchAuthorizedReviewsForAdmin(
+  nowMs: number = Date.now()
+): Promise<GbpReviewsAdminResult> {
+  let staleEntry: GbpReviewsCacheRecord<GbpReviewsPayload> | null = null;
+
+  try {
+    const cached = await loadCachedGbpReviews<GbpReviewsPayload>(
+      HYPERTUNE_TARGET_LOCATION_ID,
+      nowMs
+    );
+    if (cached.status === "fresh") {
+      logGbpEvent("info", "admin_reviews_cache_hit", {
+        locationId: HYPERTUNE_TARGET_LOCATION_ID,
+        retrievedCount: cached.entry.data.retrievedCount,
+      });
+      return {
+        ...cached.entry.data,
+        cache: {
+          status: "fresh",
+          cachedAt: cached.entry.cachedAt,
+          stale: false,
+        },
+      };
+    }
+    if (cached.status === "stale") {
+      staleEntry = cached.entry;
+    }
+  } catch (err) {
+    const code = err instanceof GbpIntegrationError ? err.code : "reviews_cache_error";
+    logGbpEvent("warn", "admin_reviews_cache_read_failed", {
+      locationId: HYPERTUNE_TARGET_LOCATION_ID,
+      code,
+    });
+    if (code !== "reviews_cache_invalid") {
+      throw err;
+    }
+  }
+
+  let payload: GbpReviewsPayload;
+  try {
+    const oauthConfig = getGbpOAuthConfigOrThrow();
+    const bundle = await loadEncryptedTokenBundle();
+    if (!bundle) {
+      throw new GbpIntegrationError(
+        "Google Business Profile is not connected yet.",
+        404,
+        "gbp_not_connected"
+      );
+    }
+
+    const refreshed = await refreshAccessToken(bundle.refreshToken, oauthConfig);
+    const verifiedLocation = await resolveAndVerifyHyperTuneLocation(refreshed.accessToken);
+    const [summary, reviewsResult] = await Promise.all([
+      fetchGbpReviewSummary(refreshed.accessToken, verifiedLocation.locationId),
+      listGbpLocationReviews(refreshed.accessToken, verifiedLocation.locationId),
+    ]);
+
+    payload = {
+      retrievedAt: new Date(nowMs).toISOString(),
+      location: verifiedLocation,
+      summary,
+      totalSize: reviewsResult.totalSize,
+      retrievedCount: reviewsResult.retrievedCount,
+      complete: reviewsResult.complete,
+      reviews: reviewsResult.reviews,
+    };
+  } catch (err) {
+    const errCode = err instanceof GbpIntegrationError ? err.code : "gbp_reviews_failed";
+    if (staleEntry && errCode !== "gbp_not_connected") {
+      logGbpEvent("warn", "admin_reviews_stale_fallback", {
+        locationId: HYPERTUNE_TARGET_LOCATION_ID,
+        refreshErrorCode: errCode,
+        retrievedCount: staleEntry.data.retrievedCount,
+      });
+      return {
+        ...staleEntry.data,
+        cache: {
+          status: "stale_fallback",
+          cachedAt: staleEntry.cachedAt,
+          stale: true,
+          refreshErrorCode: errCode,
+        },
+      };
+    }
+    throw err;
+  }
+
+  if (shouldCacheReviewsPayload(payload)) {
+    try {
+      const saved = await saveCachedGbpReviews(HYPERTUNE_TARGET_LOCATION_ID, payload, nowMs);
+      return {
+        ...payload,
+        cache: {
+          status: "miss",
+          cachedAt: saved.cachedAt,
+          stale: false,
+        },
+      };
+    } catch (err) {
+      const writeError =
+        err instanceof GbpIntegrationError ? err.code : "reviews_cache_write_failed";
+      logGbpEvent("warn", "admin_reviews_cache_write_failed", {
+        locationId: HYPERTUNE_TARGET_LOCATION_ID,
+        code: writeError,
+      });
+      return {
+        ...payload,
+        cache: {
+          status: "miss",
+          cachedAt: staleEntry ? staleEntry.cachedAt : null,
+          stale: false,
+          writeError,
+        },
+      };
+    }
+  }
+
+  logGbpEvent("warn", "admin_reviews_cache_write_skipped", {
+    locationId: HYPERTUNE_TARGET_LOCATION_ID,
+    complete: payload.complete,
+    reviewCount: payload.summary.reviewCount,
+    totalSize: payload.totalSize,
+    retrievedCount: payload.retrievedCount,
+  });
+
+  if (staleEntry) {
+    return {
+      ...staleEntry.data,
+      cache: {
+        status: "stale_fallback",
+        cachedAt: staleEntry.cachedAt,
+        stale: true,
+        refreshErrorCode: "gbp_reviews_incomplete_or_empty",
+      },
+    };
+  }
+
+  return {
+    ...payload,
+    cache: {
+      status: "miss",
+      cachedAt: null,
+      stale: false,
+    },
   };
 }

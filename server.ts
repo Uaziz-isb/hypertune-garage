@@ -26,6 +26,7 @@ import {
   disconnectGbpConnection,
   fetchAuthorizedAccountsForAdmin,
   fetchAuthorizedLocationsForAdmin,
+  fetchAuthorizedReviewsForAdmin,
   getGbpAdminToken,
   getGbpConfigReadiness,
   handleGbpOAuthCallback,
@@ -1665,6 +1666,54 @@ app.get(
 );
 
 app.all(["/api/google-reviews/admin/locations", "/api/google-reviews/admin/locations/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/admin/reviews", "/api/google-reviews/admin/reviews/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    try {
+      const result = await fetchAuthorizedReviewsForAdmin();
+      logGbpEvent("info", "admin_reviews_retrieved", {
+        retrievedCount: result.retrievedCount,
+        totalSize: result.totalSize,
+        complete: result.complete,
+        cacheStatus: result.cache.status,
+      });
+      return res.status(200).json({
+        success: true,
+        retrievedAt: result.retrievedAt,
+        location: result.location,
+        summary: result.summary,
+        totalSize: result.totalSize,
+        retrievedCount: result.retrievedCount,
+        complete: result.complete,
+        reviews: result.reviews,
+        cache: result.cache,
+      });
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "admin_reviews_failed";
+      logGbpEvent("warn", "admin_reviews_failed", { code, status });
+      return res.status(status).json({
+        success: false,
+        code,
+        error:
+          error instanceof GbpIntegrationError
+            ? error.message
+            : "Unable to retrieve Google Business Profile reviews.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/admin/reviews", "/api/google-reviews/admin/reviews/"], (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });

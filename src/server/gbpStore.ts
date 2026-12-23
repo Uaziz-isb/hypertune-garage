@@ -2,9 +2,13 @@ import crypto from "crypto";
 
 export const GBP_STATE_KEY_PREFIX = "htg:gbp:oauth:state:";
 export const GBP_TOKEN_KEY = "htg:gbp:token";
+export const GBP_REVIEWS_CACHE_KEY_PREFIX = "htg:gbp:reviews:v1:";
 export const GBP_STATE_TTL_SECONDS = 600;
+export const GBP_REVIEWS_FRESH_TTL_SECONDS = 6 * 60 * 60; // 6 hours
+export const GBP_REVIEWS_STALE_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 const REDIS_TIMEOUT_MS = 4000;
 const TOKEN_ENVELOPE_AAD = Buffer.from("htg-gbp-token-v1", "utf8");
+const REVIEWS_CACHE_ID_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
 
 export class GbpIntegrationError extends Error {
   public readonly status: number;
@@ -516,4 +520,138 @@ export async function loadEncryptedTokenBundle(): Promise<GbpTokenBundle | null>
 export async function deleteEncryptedTokenBundle(): Promise<boolean> {
   const result = await runRedisCommand(["DEL", GBP_TOKEN_KEY]);
   return Number(result) > 0;
+}
+
+export interface GbpReviewsCacheRecord<T = unknown> {
+  v: 1;
+  cachedAt: string;
+  expiresAt: number;
+  staleUntil: number;
+  data: T;
+}
+
+export type GbpReviewsCacheLookup<T = unknown> =
+  | { status: "miss" }
+  | { status: "expired" }
+  | { status: "fresh"; entry: GbpReviewsCacheRecord<T> }
+  | { status: "stale"; entry: GbpReviewsCacheRecord<T> };
+
+function getReviewsCacheKeyOrThrow(locationId: string): string {
+  if (!REVIEWS_CACHE_ID_REGEX.test(locationId)) {
+    throw new GbpIntegrationError(
+      "Invalid location identifier for reviews cache key.",
+      400,
+      "reviews_cache_invalid_key"
+    );
+  }
+  return `${GBP_REVIEWS_CACHE_KEY_PREFIX}${locationId}`;
+}
+
+export async function loadCachedGbpReviews<T = unknown>(
+  locationId: string,
+  nowMs: number = Date.now()
+): Promise<GbpReviewsCacheLookup<T>> {
+  const key = getReviewsCacheKeyOrThrow(locationId);
+  const raw = await runRedisCommand(["GET", key]);
+
+  if (raw === null || raw === undefined) {
+    return { status: "miss" };
+  }
+
+  if (typeof raw !== "string") {
+    throw new GbpIntegrationError(
+      "Cached reviews record has unexpected type.",
+      500,
+      "reviews_cache_invalid"
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new GbpIntegrationError(
+      "Cached reviews payload is corrupted.",
+      500,
+      "reviews_cache_invalid"
+    );
+  }
+
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new GbpIntegrationError(
+      "Cached reviews envelope has unexpected format.",
+      500,
+      "reviews_cache_invalid"
+    );
+  }
+
+  const candidate = parsed as Partial<GbpReviewsCacheRecord<T>>;
+  if (
+    candidate.v !== 1 ||
+    typeof candidate.cachedAt !== "string" ||
+    typeof candidate.expiresAt !== "number" ||
+    !Number.isFinite(candidate.expiresAt) ||
+    typeof candidate.staleUntil !== "number" ||
+    !Number.isFinite(candidate.staleUntil) ||
+    typeof candidate.data !== "object" ||
+    candidate.data === null ||
+    Array.isArray(candidate.data)
+  ) {
+    throw new GbpIntegrationError(
+      "Cached reviews envelope is missing required fields.",
+      500,
+      "reviews_cache_invalid"
+    );
+  }
+
+  if (nowMs >= candidate.staleUntil) {
+    return { status: "expired" };
+  }
+
+  const entry: GbpReviewsCacheRecord<T> = {
+    v: 1,
+    cachedAt: candidate.cachedAt,
+    expiresAt: candidate.expiresAt,
+    staleUntil: candidate.staleUntil,
+    data: candidate.data,
+  };
+
+  if (nowMs < entry.expiresAt) {
+    return { status: "fresh", entry };
+  }
+
+  return { status: "stale", entry };
+}
+
+export async function saveCachedGbpReviews<T = unknown>(
+  locationId: string,
+  data: T,
+  nowMs: number = Date.now()
+): Promise<GbpReviewsCacheRecord<T>> {
+  const key = getReviewsCacheKeyOrThrow(locationId);
+  const entry: GbpReviewsCacheRecord<T> = {
+    v: 1,
+    cachedAt: new Date(nowMs).toISOString(),
+    expiresAt: nowMs + GBP_REVIEWS_FRESH_TTL_SECONDS * 1000,
+    staleUntil: nowMs + GBP_REVIEWS_STALE_TTL_SECONDS * 1000,
+    data,
+  };
+
+  const result = await runRedisCommand([
+    "SET",
+    key,
+    JSON.stringify(entry),
+    "EX",
+    String(GBP_REVIEWS_STALE_TTL_SECONDS),
+  ]);
+
+  if (result !== "OK") {
+    throw new GbpIntegrationError(
+      "Failed to persist Google Business Profile reviews cache.",
+      503,
+      "reviews_cache_write_failed"
+    );
+  }
+
+  return entry;
 }
