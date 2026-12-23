@@ -2,6 +2,7 @@ import crypto from "crypto";
 import {
   GBP_STATE_TTL_SECONDS,
   GbpIntegrationError,
+  acquireGbpReviewsRefreshLock,
   consumeOAuthStateIfNonceMatches,
   deleteEncryptedTokenBundle,
   isGbpEncryptionConfigured,
@@ -10,6 +11,7 @@ import {
   loadEncryptedTokenBundle,
   logGbpEvent,
   redactSensitive,
+  releaseGbpReviewsRefreshLock,
   saveCachedGbpReviews,
   saveEncryptedTokenBundle,
   saveOAuthState,
@@ -2058,8 +2060,31 @@ function shouldCacheReviewsPayload(payload: GbpReviewsPayload): boolean {
   return true;
 }
 
+export interface FetchAuthorizedReviewsOptions {
+  forceRefresh?: boolean;
+}
+
+export interface ScheduledReviewsRefreshResult {
+  success: boolean;
+  refreshed: boolean;
+  skipped: boolean;
+  reason?: string;
+  preservedPreviousCache: boolean;
+  retrievedCount: number | null;
+  totalSize: number | null;
+  complete: boolean | null;
+  cacheStatus: GbpReviewsAdminResult["cache"]["status"] | null;
+  cachedAt: string | null;
+}
+
+export function getCronSecret(): string | null {
+  const raw = process.env.CRON_SECRET?.trim();
+  return raw && raw.length > 0 ? raw : null;
+}
+
 export async function fetchAuthorizedReviewsForAdmin(
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  options: FetchAuthorizedReviewsOptions = {}
 ): Promise<GbpReviewsAdminResult> {
   let staleEntry: GbpReviewsCacheRecord<GbpReviewsPayload> | null = null;
 
@@ -2069,18 +2094,23 @@ export async function fetchAuthorizedReviewsForAdmin(
       nowMs
     );
     if (cached.status === "fresh") {
-      logGbpEvent("info", "admin_reviews_cache_hit", {
-        locationId: HYPERTUNE_TARGET_LOCATION_ID,
-        retrievedCount: cached.entry.data.retrievedCount,
-      });
-      return {
-        ...cached.entry.data,
-        cache: {
-          status: "fresh",
-          cachedAt: cached.entry.cachedAt,
-          stale: false,
-        },
-      };
+      if (!options.forceRefresh) {
+        logGbpEvent("info", "admin_reviews_cache_hit", {
+          locationId: HYPERTUNE_TARGET_LOCATION_ID,
+          retrievedCount: cached.entry.data.retrievedCount,
+        });
+        return {
+          ...cached.entry.data,
+          cache: {
+            status: "fresh",
+            cachedAt: cached.entry.cachedAt,
+            stale: false,
+          },
+        };
+      }
+      // Scheduled refresh preserves the last valid cached reviews as fallback
+      // if the live upstream fetch or cache write fails.
+      staleEntry = cached.entry;
     }
     if (cached.status === "stale") {
       staleEntry = cached.entry;
@@ -2205,6 +2235,70 @@ export async function fetchAuthorizedReviewsForAdmin(
   };
 }
 
+/**
+ * Coordinates a locked, force-refreshed Google Business Profile reviews sync
+ * using the existing admin refresh pipeline and Redis cache key.
+ */
+export async function runScheduledReviewsRefresh(
+  nowMs: number = Date.now()
+): Promise<ScheduledReviewsRefreshResult> {
+  const lockToken = await acquireGbpReviewsRefreshLock(120);
+  if (!lockToken) {
+    logGbpEvent("info", "cron_reviews_refresh_skipped", {
+      locationId: HYPERTUNE_TARGET_LOCATION_ID,
+      reason: "refresh_in_progress",
+    });
+    return {
+      success: true,
+      refreshed: false,
+      skipped: true,
+      reason: "refresh_in_progress",
+      preservedPreviousCache: true,
+      retrievedCount: null,
+      totalSize: null,
+      complete: null,
+      cacheStatus: null,
+      cachedAt: null,
+    };
+  }
+
+  try {
+    const result = await fetchAuthorizedReviewsForAdmin(nowMs, { forceRefresh: true });
+    const fellBackToPrevious = result.cache.status === "stale_fallback";
+    const writeError = result.cache.writeError;
+    const refreshPersisted =
+      !fellBackToPrevious && !writeError && Boolean(result.cache.cachedAt) && result.complete;
+    const failureReason = fellBackToPrevious
+      ? result.cache.refreshErrorCode || "refresh_failed_preserved_cache"
+      : writeError || (!refreshPersisted ? "gbp_reviews_not_persisted" : undefined);
+
+    logGbpEvent(refreshPersisted ? "info" : "warn", "cron_reviews_refresh_completed", {
+      locationId: HYPERTUNE_TARGET_LOCATION_ID,
+      refreshed: refreshPersisted,
+      retrievedCount: result.retrievedCount,
+      totalSize: result.totalSize,
+      complete: result.complete,
+      cacheStatus: result.cache.status,
+      ...(failureReason ? { reason: failureReason } : {}),
+    });
+
+    return {
+      success: refreshPersisted,
+      refreshed: refreshPersisted,
+      skipped: false,
+      ...(failureReason ? { reason: failureReason } : {}),
+      preservedPreviousCache: fellBackToPrevious || Boolean(result.cache.cachedAt),
+      retrievedCount: result.retrievedCount,
+      totalSize: result.totalSize,
+      complete: result.complete,
+      cacheStatus: result.cache.status,
+      cachedAt: result.cache.cachedAt,
+    };
+  } finally {
+    await releaseGbpReviewsRefreshLock(lockToken);
+  }
+}
+
 function toPublicGoogleReview(raw: GbpNormalizedReview): PublicGoogleReview | null {
   if (!raw || typeof raw.name !== "string" || !GBP_REVIEW_NAME_REGEX.test(raw.name)) {
     return null;
@@ -2252,23 +2346,8 @@ function toPublicGoogleReview(raw: GbpNormalizedReview): PublicGoogleReview | nu
     publicReview.updateTime = updateTime;
   }
 
-  // Expose owner replies only when approved (or state omitted) and never expose
-  // internal moderation states or owner-only management reply URLs.
-  const replyState = raw.reviewReply?.reviewReplyState?.trim().toUpperCase();
-  const isReplyPublic = !replyState || replyState === "APPROVED";
-  if (
-    isReplyPublic &&
-    typeof raw.reviewReply?.comment === "string" &&
-    raw.reviewReply.comment.length > 0
-  ) {
-    publicReview.ownerReply = {
-      text: raw.reviewReply.comment,
-      ...(asNonEmptyString(raw.reviewReply.updateTime)
-        ? { updateTime: asNonEmptyString(raw.reviewReply.updateTime) }
-        : {}),
-    };
-  }
-
+  // HyperTune Garage owner/business responses are intentionally excluded from
+  // all public review payloads and displays.
   return publicReview;
 }
 

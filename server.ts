@@ -27,12 +27,14 @@ import {
   fetchAuthorizedAccountsForAdmin,
   fetchAuthorizedLocationsForAdmin,
   fetchAuthorizedReviewsForAdmin,
+  getCronSecret,
   getGbpAdminToken,
   getGbpConfigReadiness,
   getPublicGoogleReviews,
   handleGbpOAuthCallback,
   initiateGbpOAuthFlow,
   renderOAuthConnectHtml,
+  runScheduledReviewsRefresh,
 } from "./src/server/gbpOAuth";
 
 const app = express();
@@ -109,6 +111,7 @@ const rateLimitStores: Record<string, Map<string, RateLimitEntry>> = {
   gbpAdmin: new Map(),
   gbpCallback: new Map(),
   gbpPublic: new Map(),
+  gbpCron: new Map(),
 };
 
 type SharedRateLimitReason =
@@ -1361,7 +1364,32 @@ function verifySameOriginForFormPost(req: Request): boolean {
 const gbpAdminRateLimit = createRateLimiter("gbpAdmin", 20, 60000);
 const gbpCallbackRateLimit = createRateLimiter("gbpCallback", 20, 60000);
 const gbpPublicRateLimit = createRateLimiter("gbpPublic", 60, 60000);
+const gbpCronRateLimit = createRateLimiter("gbpCron", 6, 60000);
 const gbpFormUrlencoded = express.urlencoded({ extended: false, limit: "4kb" });
+
+function requireCronAuth(req: Request, res: Response): boolean {
+  const cronSecret = getCronSecret();
+  if (!cronSecret) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(503).json({
+      success: false,
+      error: "Scheduled refresh endpoint is not configured.",
+    });
+    return false;
+  }
+
+  if (!timingSafeBearerMatch(req.headers.authorization, cronSecret)) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("WWW-Authenticate", "Bearer");
+    res.status(401).json({
+      success: false,
+      error: "Unauthorized.",
+    });
+    return false;
+  }
+
+  return true;
+}
 
 app.get(
   ["/api/google-reviews/oauth/connect", "/api/google-reviews/oauth/connect/"],
@@ -1717,6 +1745,38 @@ app.get(
 );
 
 app.all(["/api/google-reviews/admin/reviews", "/api/google-reviews/admin/reviews/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/cron/refresh", "/api/google-reviews/cron/refresh/"],
+  gbpCronRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireCronAuth(req, res)) return;
+
+    try {
+      const result = await runScheduledReviewsRefresh();
+      const statusCode = result.skipped || result.refreshed ? 200 : 502;
+      return res.status(statusCode).json(result);
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "cron_reviews_refresh_failed";
+      logGbpEvent("error", "cron_reviews_refresh_failed", { code, status });
+      return res.status(status).json({
+        success: false,
+        refreshed: false,
+        skipped: false,
+        code,
+        error: "Scheduled Google Business Profile reviews refresh failed.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/cron/refresh", "/api/google-reviews/cron/refresh/"], (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });

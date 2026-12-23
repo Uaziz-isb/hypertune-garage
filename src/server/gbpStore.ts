@@ -3,8 +3,9 @@ import crypto from "crypto";
 export const GBP_STATE_KEY_PREFIX = "htg:gbp:oauth:state:";
 export const GBP_TOKEN_KEY = "htg:gbp:token";
 export const GBP_REVIEWS_CACHE_KEY_PREFIX = "htg:gbp:reviews:v1:";
+export const GBP_REVIEWS_LOCK_KEY = "htg:gbp:reviews:refresh:lock";
 export const GBP_STATE_TTL_SECONDS = 600;
-export const GBP_REVIEWS_FRESH_TTL_SECONDS = 6 * 60 * 60; // 6 hours
+export const GBP_REVIEWS_FRESH_TTL_SECONDS = 72 * 60 * 60; // 72 hours (aligned to 3x/week Mon/Wed/Sat PKT refresh)
 export const GBP_REVIEWS_STALE_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 const REDIS_TIMEOUT_MS = 4000;
 const TOKEN_ENVELOPE_AAD = Buffer.from("htg-gbp-token-v1", "utf8");
@@ -654,4 +655,47 @@ export async function saveCachedGbpReviews<T = unknown>(
   }
 
   return entry;
+}
+
+const RELEASE_LOCK_IF_TOKEN_LUA = `
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+else
+  return 0
+end
+`;
+
+export async function acquireGbpReviewsRefreshLock(ttlSeconds: number = 120): Promise<string | null> {
+  const safeTtl = Math.max(10, Math.min(600, Math.floor(ttlSeconds)));
+  const token = crypto.randomBytes(16).toString("hex");
+  const result = await runRedisCommand([
+    "SET",
+    GBP_REVIEWS_LOCK_KEY,
+    token,
+    "NX",
+    "EX",
+    String(safeTtl),
+  ]);
+  return result === "OK" ? token : null;
+}
+
+export async function releaseGbpReviewsRefreshLock(token: string): Promise<boolean> {
+  if (!token || typeof token !== "string") {
+    return false;
+  }
+  try {
+    const result = await runRedisCommand([
+      "EVAL",
+      RELEASE_LOCK_IF_TOKEN_LUA,
+      "1",
+      GBP_REVIEWS_LOCK_KEY,
+      token,
+    ]);
+    return Number(result) > 0;
+  } catch (err) {
+    logGbpEvent("warn", "reviews_refresh_lock_release_failed", {
+      code: err instanceof GbpIntegrationError ? err.code : "lock_release_error",
+    });
+    return false;
+  }
 }

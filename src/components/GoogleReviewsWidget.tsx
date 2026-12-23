@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Star, MessageSquare, ExternalLink } from 'lucide-react';
+import { Star, ExternalLink } from 'lucide-react';
 import {
   HYPERTUNE_GOOGLE_MAPS_URL,
   type PublicGoogleReview,
@@ -140,7 +140,6 @@ const GoogleReviewCard: React.FC<{
 }> = ({ review, fallbackUrl }) => {
   const authorLabel = review.authorName?.trim() || 'Google Customer';
   const dateLabel = formatReviewDate(review.updateTime || review.createTime);
-  const replyDateLabel = formatReviewDate(review.ownerReply?.updateTime);
   const destinationUrl = isValidSafeHttpsUrl(review.reviewUrl) ? review.reviewUrl! : fallbackUrl;
 
   return (
@@ -177,35 +176,16 @@ const GoogleReviewCard: React.FC<{
         )}
       </div>
 
-      <div className="space-y-3 pt-1">
-        {review.ownerReply?.text && (
-          <div className="pt-3 border-t border-slate-800/80 bg-slate-900/90 border border-slate-700/60 p-4 rounded-2xl space-y-1.5 border-l-4 border-l-cyan-400">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-extrabold text-cyan-400 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>HyperTune Garage — Owner</span>
-              </span>
-              {replyDateLabel && (
-                <span className="text-slate-400 text-[10px] font-semibold">{replyDateLabel}</span>
-              )}
-            </div>
-            <p className="text-slate-200 text-xs leading-relaxed whitespace-pre-line break-words">
-              {review.ownerReply.text}
-            </p>
-          </div>
-        )}
-
-        <div className="pt-2 border-t border-slate-800/60 flex items-center justify-end">
-          <a
-            href={destinationUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
-          >
-            <span>{isValidSafeHttpsUrl(review.reviewUrl) ? 'View review on Google' : 'View on Google'}</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        </div>
+      <div className="pt-2 border-t border-slate-800/60 flex items-center justify-end">
+        <a
+          href={destinationUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
+        >
+          <span>{isValidSafeHttpsUrl(review.reviewUrl) ? 'View review on Google' : 'View on Google'}</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
       </div>
     </article>
   );
@@ -360,7 +340,7 @@ export const GoogleReviewsWidget: React.FC<GoogleReviewsWidgetProps> = ({
                   ? 'Google Reviews Are Awaiting Refresh'
                   : !data?.available
                     ? 'Google Reviews Are Being Prepared'
-                    : 'No Google Reviews Available Yet'}
+                    : 'No Detailed Google Reviews Available Yet'}
             </span>
           </div>
           <p className="text-slate-400 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
@@ -370,7 +350,7 @@ export const GoogleReviewsWidget: React.FC<GoogleReviewsWidgetProps> = ({
                 ? 'Our cached Google reviews have expired and are awaiting refresh. You can read the latest customer reviews directly on Google Maps.'
                 : !data?.available
                   ? 'We only display genuine reviews from our connected Google Business Profile. Cached reviews are not loaded yet—please read them directly on Google Maps.'
-                  : 'There are currently no published Google reviews returned by our connected Google Business Profile.'}
+                  : 'Only detailed customer-authored Google reviews are displayed here. You can read every rating and review directly on Google Maps.'}
           </p>
           <a
             href={googleMapsUrl}

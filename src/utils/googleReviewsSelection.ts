@@ -1,11 +1,8 @@
 export const HYPERTUNE_GOOGLE_MAPS_URL = 'https://maps.google.com/?cid=17560337124718439273';
 export const HOMEPAGE_GOOGLE_REVIEWS_LIMIT = 6;
-export const MAX_PUBLIC_GOOGLE_REVIEWS = 100;
-
-export interface PublicGoogleOwnerReply {
-  text: string;
-  updateTime?: string;
-}
+export const MAX_PUBLIC_GOOGLE_REVIEWS = 25;
+export const MIN_ELIGIBLE_REVIEW_WORDS = 15;
+export const MIN_ELIGIBLE_REVIEW_CHARS = 80;
 
 export interface PublicGoogleReview {
   id: string;
@@ -16,7 +13,6 @@ export interface PublicGoogleReview {
   createTime?: string;
   updateTime?: string;
   reviewUrl?: string;
-  ownerReply?: PublicGoogleOwnerReply;
 }
 
 export interface PublicGoogleReviewsSummary {
@@ -180,9 +176,73 @@ function getReviewWords(text: string): string[] {
     .filter(Boolean);
 }
 
+const BUSINESS_AUTHOR_PATTERN = /^\s*hypertune\s+garage\b/i;
+
+function countDistinctSentences(text: string): number {
+  return text.split(/[.!?]+/).filter((segment) => segment.trim().length > 8).length;
+}
+
+function hasTopicKeywordMatch(words: ReadonlyArray<string>): boolean {
+  const wordSet = new Set(words);
+  for (const group of TOPIC_KEYWORD_GROUPS) {
+    for (const kw of group) {
+      if (wordSet.has(kw)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true if the author name identifies HyperTune Garage itself (business/owner).
+ */
+export function isBusinessOrOwnerAuthor(authorName: string | undefined): boolean {
+  if (typeof authorName !== 'string') return false;
+  return BUSINESS_AUTHOR_PATTERN.test(authorName);
+}
+
+/**
+ * Enforces strict shared eligibility rules across Homepage and Testimonials:
+ * - Genuine customer-authored Google reviews only (excludes business/owner author).
+ * - Excludes star-only, empty, one-line, and short generic comments lacking detail.
+ * - Star-rating-neutral: lower-rated substantive reviews are always eligible.
+ */
+export function isEligibleCustomerReview(review: PublicGoogleReview): boolean {
+  if (!review || typeof review.id !== 'string' || review.id.trim().length === 0) {
+    return false;
+  }
+  if (
+    typeof review.rating !== 'number' ||
+    !Number.isInteger(review.rating) ||
+    review.rating < 1 ||
+    review.rating > 5
+  ) {
+    return false;
+  }
+  if (isBusinessOrOwnerAuthor(review.authorName)) {
+    return false;
+  }
+
+  const trimmed = typeof review.text === 'string' ? review.text.trim() : '';
+  if (!trimmed || trimmed.length < MIN_ELIGIBLE_REVIEW_CHARS) {
+    return false;
+  }
+
+  const words = getReviewWords(trimmed);
+  if (words.length < MIN_ELIGIBLE_REVIEW_WORDS) {
+    return false;
+  }
+
+  const hasSubstantiveDetail =
+    countDistinctSentences(trimmed) >= 2 ||
+    hasTopicKeywordMatch(words) ||
+    words.length >= 20;
+
+  return hasSubstantiveDetail;
+}
+
 /**
  * Computes a deterministic, star-rating-neutral informativeness score so detailed
- * reviews describing real service experiences outrank brief one-liners.
+ * reviews describing real service experiences outrank brief comments.
  */
 export function scoreGoogleReviewForDetail(
   review: PublicGoogleReview,
@@ -269,8 +329,8 @@ export function selectDetailedGoogleReviews(
     }
   }
 
-  const unique = Array.from(byId.values());
-  const scored = unique.map((review) => ({
+  const eligible = Array.from(byId.values()).filter(isEligibleCustomerReview);
+  const scored = eligible.map((review) => ({
     review,
     score: scoreGoogleReviewForDetail(review, referenceNowMs),
     timestampMs: parseTimestampMs(review.updateTime || review.createTime),

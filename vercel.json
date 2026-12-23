@@ -5,6 +5,12 @@
       "includeFiles": "{.server/server.cjs,.server/ssr-template.html,dist/index.html,public/robots.txt,public/llms.txt,public/llms-full.txt}"
     }
   },
+  "crons": [
+    {
+      "path": "/api/google-reviews/cron/refresh/",
+      "schedule": "0 22 * * 0,2,5"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
