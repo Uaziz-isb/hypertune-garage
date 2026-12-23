@@ -23,9 +23,17 @@ const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const GOOGLE_REVOKE_ENDPOINT = "https://oauth2.googleapis.com/revoke";
 const GBP_ACCOUNTS_ENDPOINT = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+export const GBP_LOCATIONS_ENDPOINT =
+  "https://mybusinessbusinessinformation.googleapis.com/v1/accounts/-/locations";
+export const GBP_LOCATIONS_READ_MASK =
+  "name,title,storefrontAddress,websiteUri,phoneNumbers,categories,metadata,openInfo";
+const GBP_LOCATIONS_PAGE_SIZE = 100;
 const GOOGLE_HTTP_TIMEOUT_MS = 10000;
 const REVOKE_HTTP_TIMEOUT_MS = 5000;
 const MAX_ACCOUNT_PAGES = 5;
+export const MAX_LOCATION_PAGES = 10;
+const GBP_LOCATION_NAME_REGEX =
+  /^(?:accounts\/[A-Za-z0-9_-]{1,64}\/)?locations\/[A-Za-z0-9_-]{1,128}$/;
 
 function hasRequiredGbpScope(scope: string): boolean {
   if (typeof scope !== "string" || scope.trim().length === 0) {
@@ -47,6 +55,69 @@ export interface GbpAccountSummary {
   role: string | null;
   verificationState: string | null;
   vettedState: string | null;
+}
+
+export interface GbpStorefrontAddress {
+  regionCode?: string;
+  languageCode?: string;
+  postalCode?: string;
+  sortingCode?: string;
+  administrativeArea?: string;
+  locality?: string;
+  sublocality?: string;
+  addressLines?: string[];
+}
+
+export interface GbpPhoneNumbers {
+  primaryPhone?: string;
+  additionalPhones?: string[];
+}
+
+export interface GbpCategorySummary {
+  name?: string;
+  displayName?: string;
+}
+
+export interface GbpCategories {
+  primaryCategory?: GbpCategorySummary;
+  additionalCategories?: GbpCategorySummary[];
+}
+
+export interface GbpLocationMetadata {
+  canDelete?: boolean;
+  canOperateHealthData?: boolean;
+  canOperateLocalPost?: boolean;
+  canOperateLodgingData?: boolean;
+  duplicateLocation?: string;
+  hasGoogleUpdated?: boolean;
+  hasPendingEdits?: boolean;
+  hasVoiceOfMerchant?: boolean;
+  mapsUri?: string;
+  newReviewUri?: string;
+  placeId?: string;
+}
+
+export interface GbpOpeningDate {
+  year?: number;
+  month?: number;
+  day?: number;
+}
+
+export interface GbpOpenInfo {
+  status?: string;
+  canReopen?: boolean;
+  openingDate?: GbpOpeningDate;
+}
+
+export interface GbpLocationSummary {
+  name: string;
+  title?: string;
+  storefrontAddress?: GbpStorefrontAddress;
+  websiteUri?: string;
+  phoneNumbers?: GbpPhoneNumbers;
+  categories?: GbpCategories;
+  metadata?: GbpLocationMetadata;
+  openInfo?: GbpOpenInfo;
 }
 
 export interface GbpConfigReadiness {
@@ -908,6 +979,406 @@ export async function disconnectGbpConnection(): Promise<{
   return { tokenRemoved, upstreamRevoked };
 }
 
+function asPlainRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function asNonEmptyString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function asStringArray(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const cleaned = value
+    .map((entry) => asNonEmptyString(entry))
+    .filter((entry): entry is string => entry !== undefined);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function sanitizeStorefrontAddress(raw: unknown): GbpStorefrontAddress | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const address: GbpStorefrontAddress = {};
+  const regionCode = asNonEmptyString(obj.regionCode);
+  const languageCode = asNonEmptyString(obj.languageCode);
+  const postalCode = asNonEmptyString(obj.postalCode);
+  const sortingCode = asNonEmptyString(obj.sortingCode);
+  const administrativeArea = asNonEmptyString(obj.administrativeArea);
+  const locality = asNonEmptyString(obj.locality);
+  const sublocality = asNonEmptyString(obj.sublocality);
+  const addressLines = asStringArray(obj.addressLines);
+
+  if (regionCode !== undefined) address.regionCode = regionCode;
+  if (languageCode !== undefined) address.languageCode = languageCode;
+  if (postalCode !== undefined) address.postalCode = postalCode;
+  if (sortingCode !== undefined) address.sortingCode = sortingCode;
+  if (administrativeArea !== undefined) address.administrativeArea = administrativeArea;
+  if (locality !== undefined) address.locality = locality;
+  if (sublocality !== undefined) address.sublocality = sublocality;
+  if (addressLines !== undefined) address.addressLines = addressLines;
+
+  return Object.keys(address).length > 0 ? address : undefined;
+}
+
+function sanitizePhoneNumbers(raw: unknown): GbpPhoneNumbers | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const phones: GbpPhoneNumbers = {};
+  const primaryPhone = asNonEmptyString(obj.primaryPhone);
+  const additionalPhones = asStringArray(obj.additionalPhones);
+
+  if (primaryPhone !== undefined) phones.primaryPhone = primaryPhone;
+  if (additionalPhones !== undefined) phones.additionalPhones = additionalPhones;
+
+  return Object.keys(phones).length > 0 ? phones : undefined;
+}
+
+function sanitizeCategory(raw: unknown): GbpCategorySummary | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const cat: GbpCategorySummary = {};
+  const name = asNonEmptyString(obj.name);
+  const displayName = asNonEmptyString(obj.displayName);
+
+  if (name !== undefined) cat.name = name;
+  if (displayName !== undefined) cat.displayName = displayName;
+
+  return Object.keys(cat).length > 0 ? cat : undefined;
+}
+
+function sanitizeCategories(raw: unknown): GbpCategories | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const categories: GbpCategories = {};
+  const primaryCategory = sanitizeCategory(obj.primaryCategory);
+  if (primaryCategory !== undefined) categories.primaryCategory = primaryCategory;
+
+  if (Array.isArray(obj.additionalCategories)) {
+    const additional = obj.additionalCategories
+      .map((entry) => sanitizeCategory(entry))
+      .filter((entry): entry is GbpCategorySummary => entry !== undefined);
+    if (additional.length > 0) categories.additionalCategories = additional;
+  }
+
+  return Object.keys(categories).length > 0 ? categories : undefined;
+}
+
+function sanitizeLocationMetadata(raw: unknown): GbpLocationMetadata | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const metadata: GbpLocationMetadata = {};
+  if (typeof obj.canDelete === "boolean") metadata.canDelete = obj.canDelete;
+  if (typeof obj.canOperateHealthData === "boolean") {
+    metadata.canOperateHealthData = obj.canOperateHealthData;
+  }
+  if (typeof obj.canOperateLocalPost === "boolean") {
+    metadata.canOperateLocalPost = obj.canOperateLocalPost;
+  }
+  if (typeof obj.canOperateLodgingData === "boolean") {
+    metadata.canOperateLodgingData = obj.canOperateLodgingData;
+  }
+  const duplicateLocation = asNonEmptyString(obj.duplicateLocation);
+  if (duplicateLocation !== undefined) metadata.duplicateLocation = duplicateLocation;
+  if (typeof obj.hasGoogleUpdated === "boolean") metadata.hasGoogleUpdated = obj.hasGoogleUpdated;
+  if (typeof obj.hasPendingEdits === "boolean") metadata.hasPendingEdits = obj.hasPendingEdits;
+  if (typeof obj.hasVoiceOfMerchant === "boolean") {
+    metadata.hasVoiceOfMerchant = obj.hasVoiceOfMerchant;
+  }
+  const mapsUri = asNonEmptyString(obj.mapsUri);
+  if (mapsUri !== undefined) metadata.mapsUri = mapsUri;
+  const newReviewUri = asNonEmptyString(obj.newReviewUri);
+  if (newReviewUri !== undefined) metadata.newReviewUri = newReviewUri;
+  const placeId = asNonEmptyString(obj.placeId);
+  if (placeId !== undefined) metadata.placeId = placeId;
+
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+}
+
+function sanitizeOpenInfo(raw: unknown): GbpOpenInfo | undefined {
+  const obj = asPlainRecord(raw);
+  if (!obj) return undefined;
+
+  const openInfo: GbpOpenInfo = {};
+  const status = asNonEmptyString(obj.status);
+  if (status !== undefined) openInfo.status = status;
+  if (typeof obj.canReopen === "boolean") openInfo.canReopen = obj.canReopen;
+
+  const rawDate = asPlainRecord(obj.openingDate);
+  if (rawDate) {
+    const openingDate: GbpOpeningDate = {};
+    if (typeof rawDate.year === "number" && Number.isFinite(rawDate.year)) {
+      openingDate.year = rawDate.year;
+    }
+    if (typeof rawDate.month === "number" && Number.isFinite(rawDate.month)) {
+      openingDate.month = rawDate.month;
+    }
+    if (typeof rawDate.day === "number" && Number.isFinite(rawDate.day)) {
+      openingDate.day = rawDate.day;
+    }
+    if (Object.keys(openingDate).length > 0) {
+      openInfo.openingDate = openingDate;
+    }
+  }
+
+  return Object.keys(openInfo).length > 0 ? openInfo : undefined;
+}
+
+function sanitizeGbpLocation(raw: unknown): GbpLocationSummary | null {
+  const obj = asPlainRecord(raw);
+  if (!obj) return null;
+
+  const name = asNonEmptyString(obj.name);
+  if (!name || !GBP_LOCATION_NAME_REGEX.test(name)) return null;
+
+  const location: GbpLocationSummary = { name };
+  const title = asNonEmptyString(obj.title);
+  if (title !== undefined) location.title = title;
+
+  const storefrontAddress = sanitizeStorefrontAddress(obj.storefrontAddress);
+  if (storefrontAddress !== undefined) location.storefrontAddress = storefrontAddress;
+
+  const websiteUri = asNonEmptyString(obj.websiteUri);
+  if (websiteUri !== undefined) location.websiteUri = websiteUri;
+
+  const phoneNumbers = sanitizePhoneNumbers(obj.phoneNumbers);
+  if (phoneNumbers !== undefined) location.phoneNumbers = phoneNumbers;
+
+  const categories = sanitizeCategories(obj.categories);
+  if (categories !== undefined) location.categories = categories;
+
+  const metadata = sanitizeLocationMetadata(obj.metadata);
+  if (metadata !== undefined) location.metadata = metadata;
+
+  const openInfo = sanitizeOpenInfo(obj.openInfo);
+  if (openInfo !== undefined) location.openInfo = openInfo;
+
+  return location;
+}
+
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+}
+
+export async function listAccessibleGbpLocations(
+  accessToken: string
+): Promise<GbpLocationSummary[]> {
+  const locations: GbpLocationSummary[] = [];
+  const seenPageTokens = new Set<string>();
+  let pageToken: string | undefined;
+
+  for (let page = 0; page < MAX_LOCATION_PAGES; page++) {
+    const pageNumber = page + 1;
+    const isFollowUpPage = page > 0;
+    const url = new URL(GBP_LOCATIONS_ENDPOINT);
+    url.searchParams.set("pageSize", String(GBP_LOCATIONS_PAGE_SIZE));
+    url.searchParams.set("readMask", GBP_LOCATIONS_READ_MASK);
+    if (pageToken) {
+      url.searchParams.set("pageToken", pageToken);
+    }
+
+    const signal = AbortSignal.timeout(GOOGLE_HTTP_TIMEOUT_MS);
+    let resp: Response;
+    try {
+      resp = await fetch(url.toString(), {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        signal,
+      });
+    } catch (err) {
+      const timedOut = isTimeoutError(err) || signal.aborted;
+      logGbpEvent("error", "gbp_locations_network_error", {
+        page: pageNumber,
+        timedOut,
+        errorType: err instanceof Error ? err.name : "UnknownError",
+      });
+      if (timedOut) {
+        throw new GbpIntegrationError(
+          isFollowUpPage
+            ? "Google Business Profile Business Information API timed out during pagination."
+            : "Google Business Profile Business Information API request timed out.",
+          504,
+          "gbp_locations_timeout"
+        );
+      }
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Unable to reach Google Business Profile Business Information API during pagination."
+          : "Unable to reach Google Business Profile Business Information API.",
+        502,
+        "gbp_locations_unreachable"
+      );
+    }
+
+    let rawJson: unknown;
+    try {
+      rawJson = await resp.json();
+    } catch (err) {
+      const timedOut = isTimeoutError(err) || signal.aborted;
+      logGbpEvent("error", "gbp_locations_invalid_json", {
+        page: pageNumber,
+        upstreamStatus: resp.status,
+        timedOut,
+      });
+      if (timedOut) {
+        throw new GbpIntegrationError(
+          isFollowUpPage
+            ? "Google Business Profile Business Information API timed out during pagination."
+            : "Google Business Profile Business Information API request timed out.",
+          504,
+          "gbp_locations_timeout"
+        );
+      }
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Google Business Profile Business Information API returned invalid JSON during pagination."
+          : "Google Business Profile Business Information API returned invalid JSON.",
+        502,
+        "gbp_locations_invalid_json"
+      );
+    }
+
+    const data = asPlainRecord(rawJson);
+    if (!data) {
+      logGbpEvent("error", "gbp_locations_invalid_json", {
+        page: pageNumber,
+        upstreamStatus: resp.status,
+      });
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Google Business Profile Business Information API returned an unexpected payload during pagination."
+          : "Google Business Profile Business Information API returned an unexpected payload.",
+        502,
+        "gbp_locations_invalid_json"
+      );
+    }
+
+    if (!resp.ok) {
+      const apiErrObj = asPlainRecord(data.error);
+      const rawErrStatus = typeof apiErrObj?.status === "string" ? apiErrObj.status : "API_ERROR";
+      const errStatus =
+        redactSensitive(rawErrStatus, [accessToken])
+          .slice(0, 64)
+          .replace(/[^A-Z0-9_]/gi, "") || "API_ERROR";
+
+      logGbpEvent("warn", "gbp_locations_api_error", {
+        page: pageNumber,
+        upstreamStatus: resp.status,
+        errorStatus: errStatus,
+      });
+
+      if (resp.status === 401) {
+        throw new GbpIntegrationError(
+          "Google rejected the access token for the Business Information API.",
+          401,
+          "gbp_locations_unauthorized"
+        );
+      }
+      if (resp.status === 403) {
+        throw new GbpIntegrationError(
+          "Google Business Profile Business Information API access was denied. Confirm the API is enabled and quota is allocated.",
+          403,
+          "gbp_locations_forbidden"
+        );
+      }
+      if (resp.status === 429) {
+        throw new GbpIntegrationError(
+          "Google Business Profile Business Information API quota or rate limit exceeded.",
+          429,
+          "gbp_locations_rate_limited"
+        );
+      }
+
+      throw new GbpIntegrationError(
+        isFollowUpPage
+          ? "Google Business Profile Business Information API returned an error during pagination."
+          : "Google Business Profile Business Information API returned an error.",
+        502,
+        "gbp_locations_failed"
+      );
+    }
+
+    if (data.locations !== undefined && !Array.isArray(data.locations)) {
+      logGbpEvent("error", "gbp_locations_invalid_payload", {
+        page: pageNumber,
+      });
+      throw new GbpIntegrationError(
+        "Google Business Profile Business Information API returned an invalid locations list.",
+        502,
+        "gbp_locations_invalid_json"
+      );
+    }
+
+    const rawLocations = Array.isArray(data.locations) ? data.locations : [];
+    for (const item of rawLocations) {
+      const sanitized = sanitizeGbpLocation(item);
+      if (sanitized) {
+        locations.push(sanitized);
+      }
+    }
+
+    if (data.nextPageToken === undefined || data.nextPageToken === null) {
+      return locations;
+    }
+
+    if (typeof data.nextPageToken !== "string") {
+      logGbpEvent("error", "gbp_locations_pagination_error", {
+        page: pageNumber,
+        reason: "invalid_page_token",
+      });
+      throw new GbpIntegrationError(
+        "Google Business Profile Business Information API returned an invalid pagination token.",
+        502,
+        "gbp_locations_pagination_error"
+      );
+    }
+
+    const nextToken = data.nextPageToken.trim();
+    if (nextToken.length === 0) {
+      return locations;
+    }
+
+    if (seenPageTokens.has(nextToken)) {
+      logGbpEvent("error", "gbp_locations_pagination_error", {
+        page: pageNumber,
+        reason: "repeated_page_token",
+      });
+      throw new GbpIntegrationError(
+        "Location pagination stopped because Google returned a repeated page token.",
+        502,
+        "gbp_locations_pagination_error"
+      );
+    }
+
+    if (page === MAX_LOCATION_PAGES - 1) {
+      logGbpEvent("warn", "gbp_locations_page_limit_exceeded", {
+        maxPages: MAX_LOCATION_PAGES,
+        retrievedCount: locations.length,
+      });
+      throw new GbpIntegrationError(
+        "Location pagination exceeded the maximum safety limit.",
+        502,
+        "gbp_locations_page_limit_exceeded"
+      );
+    }
+
+    seenPageTokens.add(nextToken);
+    pageToken = nextToken;
+  }
+
+  return locations;
+}
+
 export async function fetchAuthorizedAccountsForAdmin(): Promise<{
   connectedAt: string;
   updatedAt: string;
@@ -932,5 +1403,30 @@ export async function fetchAuthorizedAccountsForAdmin(): Promise<{
     updatedAt: bundle.updatedAt,
     scope: bundle.scope,
     accounts,
+  };
+}
+
+export async function fetchAuthorizedLocationsForAdmin(): Promise<{
+  retrievedAt: string;
+  locationCount: number;
+  locations: GbpLocationSummary[];
+}> {
+  const oauthConfig = getGbpOAuthConfigOrThrow();
+  const bundle = await loadEncryptedTokenBundle();
+  if (!bundle) {
+    throw new GbpIntegrationError(
+      "Google Business Profile is not connected yet.",
+      404,
+      "gbp_not_connected"
+    );
+  }
+
+  const refreshed = await refreshAccessToken(bundle.refreshToken, oauthConfig);
+  const locations = await listAccessibleGbpLocations(refreshed.accessToken);
+
+  return {
+    retrievedAt: new Date().toISOString(),
+    locationCount: locations.length,
+    locations,
   };
 }

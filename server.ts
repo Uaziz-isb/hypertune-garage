@@ -25,6 +25,7 @@ import {
   buildClearStateCookieHeader,
   disconnectGbpConnection,
   fetchAuthorizedAccountsForAdmin,
+  fetchAuthorizedLocationsForAdmin,
   getGbpAdminToken,
   getGbpConfigReadiness,
   handleGbpOAuthCallback,
@@ -1624,6 +1625,46 @@ app.get(
 );
 
 app.all(["/api/google-reviews/admin/accounts", "/api/google-reviews/admin/accounts/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/admin/locations", "/api/google-reviews/admin/locations/"],
+  gbpAdminRateLimit,
+  async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGbpAdminAuth(req, res)) return;
+
+    try {
+      const result = await fetchAuthorizedLocationsForAdmin();
+      logGbpEvent("info", "admin_locations_retrieved", {
+        locationCount: result.locationCount,
+      });
+      return res.status(200).json({
+        success: true,
+        retrievedAt: result.retrievedAt,
+        locationCount: result.locationCount,
+        locations: result.locations,
+      });
+    } catch (error) {
+      const status = error instanceof GbpIntegrationError ? error.status : 500;
+      const code = error instanceof GbpIntegrationError ? error.code : "admin_locations_failed";
+      logGbpEvent("warn", "admin_locations_failed", { code, status });
+      return res.status(status).json({
+        success: false,
+        code,
+        error:
+          error instanceof GbpIntegrationError
+            ? error.message
+            : "Unable to retrieve Google Business Profile locations.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/admin/locations", "/api/google-reviews/admin/locations/"], (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
