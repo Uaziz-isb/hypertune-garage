@@ -6,7 +6,7 @@ import { brandsData, getBrandDisplayName } from '../data/brandsData';
 import { locationsData } from '../data/locationsData';
 import { blogData } from '../data/blogData';
 import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
-import { googleBusinessData } from '../data/reviewsData';
+import { HYPERTUNE_GOOGLE_MAPS_URL } from './googleReviewsSelection';
 import { faqData } from '../data/faqData';
 import { getRouteMetadata } from '../data/metadataRegistry';
 import { normalizeCanonicalUrl, toAbsoluteImageUrl } from './canonical';
@@ -1338,35 +1338,21 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
       ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/testimonials/'))}
       <div style="text-align:center;margin-bottom:32px;">
         <span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px;">
-          SELECTED CUSTOMER FEEDBACK
+          GOOGLE BUSINESS PROFILE REVIEWS
         </span>
         <h1 style="font-size:36px;font-weight:900;color:#ffffff;margin-bottom:12px;">
-          Customer Testimonials
+          Google Customer Reviews
         </h1>
         <p style="font-size:16px;color:#94a3b8;max-width:800px;margin:0 auto 24px;line-height:1.6;">
-          Read selected customer testimonials and workshop feedback shared by vehicle owners across Islamabad and Rawalpindi.
+          Genuine reviews retrieved directly from HyperTune Garage's connected Google Business Profile in Sector O-9, Islamabad—prioritizing detailed customer feedback.
         </p>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:24px;">
-        ${googleBusinessData.reviews.map((r) => `
-          <div style="background:#0b121e;border:1px solid #1e293b;border-radius:16px;padding:24px;display:flex;flex-direction:column;justify-content:between;">
-            <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                <h2 style="font-size:16px;font-weight:800;color:#ffffff;margin:0;">${escapeHtml(r.authorName)}</h2>
-                <span style="background:#030712;color:#06b6d4;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid rgba(6,182,212,0.3);">Customer Testimonial</span>
-              </div>
-              <div style="color:#f59e0b;font-size:14px;margin-bottom:8px;">${'★'.repeat(r.rating)}</div>
-              <p style="color:#cbd5e1;font-size:13px;line-height:1.6;font-style:italic;margin-bottom:12px;">"${escapeHtml(r.text)}"</p>
-              ${r.vehicle ? `<span style="display:inline-block;background:rgba(6,182,212,0.1);color:#06b6d4;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-bottom:8px;">${escapeHtml(r.vehicle)}</span>` : ''}
-            </div>
-            ${r.ownerResponse ? `
-              <div style="margin-top:12px;padding:14px;border-top:1px solid #1e293b;background:#111b2b;border-radius:10px;border-left:4px solid #06b6d4;">
-                <span style="font-size:11px;font-weight:700;color:#06b6d4;display:block;margin-bottom:4px;">HyperTune Garage — Owner</span>
-                <p style="font-size:12px;color:#cbd5e1;line-height:1.5;margin:0;font-style:italic;">"${escapeHtml(r.ownerResponse)}"</p>
-              </div>
-            ` : ''}
-          </div>
-        `).join('')}
+      <div style="background:#0b121e;border:1px solid #1e293b;border-radius:24px;padding:32px;text-align:center;">
+        <h2 style="font-size:20px;font-weight:800;color:#ffffff;margin:0 0 12px;">Google Reviews Only</h2>
+        <p style="color:#94a3b8;font-size:14px;max-width:640px;margin:0 auto 20px;line-height:1.6;">
+          Customer reviews load live from our connected Google Business Profile cache. You can also view all reviews directly on Google Maps.
+        </p>
+        <a href="${escapeHtml(HYPERTUNE_GOOGLE_MAPS_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0f172a;color:#22d3ee;border:1px solid #334155;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none;font-size:13px;display:inline-block;">View on Google</a>
       </div>
       <div style="text-align:center;margin-top:40px;">
         <a href="/book-appointment/" style="background:#06b6d4;color:#030712;padding:14px 28px;border-radius:10px;font-weight:800;text-decoration:none;font-size:14px;display:inline-block;">Book Service Appointment</a>
@@ -1881,29 +1867,17 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <div class="space-y-6">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">Customer Feedback</span>
-                <h2 class="text-3xl font-black text-white">Selected Customer Testimonials</h2>
+                <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">Verified Google Business Profile</span>
+                <h2 class="text-3xl font-black text-white">Customer Google Reviews</h2>
               </div>
-              <a href="/testimonials/" class="px-4 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 font-bold text-xs">Read All Customer Testimonials &rarr;</a>
+              <a href="/testimonials/" class="px-4 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 font-bold text-xs">Read More Google Reviews &rarr;</a>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-              ${googleBusinessData.reviews.slice(0, 3).map((review) => `
-                <div class="bg-[#0b121e] border border-slate-800 rounded-3xl p-6 space-y-4">
-                  <div class="space-y-3">
-                    <div>
-                      <h3 class="font-extrabold text-white text-sm">${escapeHtml(review.authorName)}</h3>
-                      <span class="text-[11px] text-slate-400 block">${escapeHtml(review.relativeTimeText || 'Customer')}</span>
-                    </div>
-                    <p class="text-slate-300 text-xs leading-relaxed italic text-justify">"${escapeHtml(review.text)}"</p>
-                  </div>
-                  ${review.ownerResponse ? `
-                    <div class="mt-4 pt-3 border-t border-slate-800/80 bg-slate-900/90 p-4 rounded-2xl space-y-1.5 border-l-4 border-l-cyan-400">
-                      <span class="font-extrabold text-cyan-400 text-xs block">HyperTune Garage — Owner</span>
-                      <p class="text-slate-200 text-xs leading-relaxed italic text-justify">"${escapeHtml(review.ownerResponse)}"</p>
-                    </div>
-                  ` : ''}
-                </div>
-              `).join('')}
+            <div class="bg-[#0b121e] border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+              <div class="space-y-1.5">
+                <p class="text-white font-extrabold text-sm">Google Reviews</p>
+                <p class="text-slate-400 text-xs">Genuine customer reviews retrieved directly from HyperTune Garage's Google Business Profile.</p>
+              </div>
+              <a href="${escapeHtml(HYPERTUNE_GOOGLE_MAPS_URL)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-cyan-400 font-bold text-xs shrink-0">View on Google</a>
             </div>
           </div>
         </div>

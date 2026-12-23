@@ -23,25 +23,25 @@ export const TestimonialsView: React.FC<TestimonialsViewProps> = ({ onNavigate, 
           <div className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/30 px-3.5 py-1.5 rounded-full">
             <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
             <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
-              Selected Customer Testimonials
+              Google Business Profile Reviews
             </span>
           </div>
           <h1 className="text-4xl md:text-5xl font-black text-white">
-            Customer Testimonials & Feedback
+            Google Customer Reviews
           </h1>
           <p className="text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">
-            Selected testimonials shared by vehicle owners across Islamabad and Rawalpindi who have visited HyperTune Garage in Sector O-9, Islamabad.
+            Genuine reviews retrieved directly from HyperTune Garage&apos;s connected Google Business Profile in Sector O-9, Islamabad—prioritizing detailed customer feedback.
           </p>
 
           {/* Quick Trust Highlights */}
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <div className="bg-[#0b121e] border border-slate-800 rounded-xl px-4 py-2 flex items-center gap-2 text-xs text-slate-300">
               <CheckCircle2 className="w-4 h-4 text-cyan-400" />
-              <span><strong>Sector O-9 Islamabad</strong> Flagship Workshop</span>
+              <span><strong>Google Reviews Only</strong> — No Mixed Static Quotes</span>
             </div>
             <div className="bg-[#0b121e] border border-slate-800 rounded-xl px-4 py-2 flex items-center gap-2 text-xs text-slate-300">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span><strong>Itemized Estimates</strong> Before Work Begins</span>
+              <span><strong>Full Original Text</strong> Shown As Posted</span>
             </div>
           </div>
         </div>
@@ -49,7 +49,7 @@ export const TestimonialsView: React.FC<TestimonialsViewProps> = ({ onNavigate, 
 
       {/* Main Google Reviews Widget */}
       <section className="max-w-7xl mx-auto px-4">
-        <GoogleReviewsWidget showTitle={true} />
+        <GoogleReviewsWidget compact={false} showTitle={true} />
       </section>
 
       {/* Trust & Transparency Standard */}

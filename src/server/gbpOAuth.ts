@@ -16,6 +16,14 @@ import {
   sha256Hex,
   type GbpReviewsCacheRecord,
 } from "./gbpStore";
+import {
+  HOMEPAGE_GOOGLE_REVIEWS_LIMIT,
+  HYPERTUNE_GOOGLE_MAPS_URL,
+  MAX_PUBLIC_GOOGLE_REVIEWS,
+  selectDetailedGoogleReviews,
+  type PublicGoogleReview,
+  type PublicGoogleReviewsResponse,
+} from "../utils/googleReviewsSelection";
 
 export const EXPECTED_GBP_REDIRECT_URI = "https://hypertunegarage.pk/api/google-reviews/oauth/callback";
 export const GBP_OAUTH_SCOPE = "https://www.googleapis.com/auth/business.manage";
@@ -2193,6 +2201,201 @@ export async function fetchAuthorizedReviewsForAdmin(
       status: "miss",
       cachedAt: null,
       stale: false,
+    },
+  };
+}
+
+function toPublicGoogleReview(raw: GbpNormalizedReview): PublicGoogleReview | null {
+  if (!raw || typeof raw.name !== "string" || !GBP_REVIEW_NAME_REGEX.test(raw.name)) {
+    return null;
+  }
+  if (
+    typeof raw.starRating !== "number" ||
+    !Number.isInteger(raw.starRating) ||
+    raw.starRating < 1 ||
+    raw.starRating > 5
+  ) {
+    return null;
+  }
+
+  const fallbackId = raw.name.split("/reviews/")[1] || raw.name;
+  const id = asNonEmptyString(raw.reviewId) || fallbackId;
+  if (!id) return null;
+
+  const publicReview: PublicGoogleReview = {
+    id,
+    rating: raw.starRating,
+  };
+
+  const authorName = asNonEmptyString(raw.reviewer?.displayName);
+  if (authorName !== undefined) {
+    publicReview.authorName = authorName;
+  }
+
+  const authorPhotoUrl = sanitizeSafeHttpsUrl(raw.reviewer?.profilePhotoUri);
+  if (authorPhotoUrl !== undefined) {
+    publicReview.authorPhotoUrl = authorPhotoUrl;
+  }
+
+  // Preserve original Google review text verbatim.
+  if (typeof raw.comment === "string" && raw.comment.length > 0) {
+    publicReview.text = raw.comment;
+  }
+
+  const createTime = asNonEmptyString(raw.createTime);
+  if (createTime !== undefined) {
+    publicReview.createTime = createTime;
+  }
+
+  const updateTime = asNonEmptyString(raw.updateTime);
+  if (updateTime !== undefined) {
+    publicReview.updateTime = updateTime;
+  }
+
+  // Expose owner replies only when approved (or state omitted) and never expose
+  // internal moderation states or owner-only management reply URLs.
+  const replyState = raw.reviewReply?.reviewReplyState?.trim().toUpperCase();
+  const isReplyPublic = !replyState || replyState === "APPROVED";
+  if (
+    isReplyPublic &&
+    typeof raw.reviewReply?.comment === "string" &&
+    raw.reviewReply.comment.length > 0
+  ) {
+    publicReview.ownerReply = {
+      text: raw.reviewReply.comment,
+      ...(asNonEmptyString(raw.reviewReply.updateTime)
+        ? { updateTime: asNonEmptyString(raw.reviewReply.updateTime) }
+        : {}),
+    };
+  }
+
+  return publicReview;
+}
+
+function buildUnavailablePublicReviewsResponse(
+  cacheStatus: "miss" | "expired",
+  cachedAt: string | null,
+  message: string
+): PublicGoogleReviewsResponse {
+  return {
+    success: true,
+    available: false,
+    status: cacheStatus === "expired" ? "cache_expired" : "cache_miss",
+    source: "google_business_profile",
+    retrievedAt: null,
+    location: {
+      title: "HyperTune Garage",
+      locality: "Islamabad",
+      regionCode: "PK",
+      googleMapsUrl: HYPERTUNE_GOOGLE_MAPS_URL,
+    },
+    summary: null,
+    totalSize: null,
+    retrievedCount: 0,
+    complete: false,
+    reviews: [],
+    homepageReviews: [],
+    cache: {
+      status: cacheStatus,
+      stale: false,
+      cachedAt,
+    },
+    message,
+  };
+}
+
+/**
+ * Strictly cache-backed public Google Reviews reader.
+ * Never performs upstream Google API requests or reads OAuth credentials on public traffic.
+ */
+export async function getPublicGoogleReviews(
+  nowMs: number = Date.now()
+): Promise<PublicGoogleReviewsResponse> {
+  const cached = await loadCachedGbpReviews<GbpReviewsPayload>(
+    HYPERTUNE_TARGET_LOCATION_ID,
+    nowMs
+  );
+
+  if (cached.status === "miss") {
+    return buildUnavailablePublicReviewsResponse(
+      "miss",
+      null,
+      "Google reviews cache has not been populated yet. Please view our reviews directly on Google."
+    );
+  }
+
+  if (cached.status === "expired") {
+    return buildUnavailablePublicReviewsResponse(
+      "expired",
+      cached.cachedAt,
+      "Cached Google reviews have expired and are awaiting refresh. Please view our reviews directly on Google."
+    );
+  }
+
+  const data = cached.entry.data;
+  const rawList = Array.isArray(data.reviews) ? data.reviews : [];
+  const normalizedPublicReviews: PublicGoogleReview[] = [];
+  for (const item of rawList) {
+    const converted = toPublicGoogleReview(item);
+    if (converted) {
+      normalizedPublicReviews.push(converted);
+    }
+  }
+
+  const referenceMs = Date.parse(data.retrievedAt || cached.entry.cachedAt) || nowMs;
+  const ranked = selectDetailedGoogleReviews(normalizedPublicReviews, referenceMs);
+  const publicReviews = ranked.slice(0, MAX_PUBLIC_GOOGLE_REVIEWS);
+  const homepageReviews = publicReviews.slice(0, HOMEPAGE_GOOGLE_REVIEWS_LIMIT);
+
+  const avg = data.summary?.averageRating;
+  const count = data.summary?.reviewCount;
+  const validSummary =
+    typeof avg === "number" &&
+    Number.isFinite(avg) &&
+    avg >= 0 &&
+    avg <= 5 &&
+    typeof count === "number" &&
+    Number.isInteger(count) &&
+    count >= 0
+      ? { averageRating: avg, reviewCount: count }
+      : null;
+
+  const isStale = cached.status === "stale";
+  const mapsCid = data.location?.mapsCid;
+  const googleMapsUrl =
+    typeof mapsCid === "string" && /^\d+$/.test(mapsCid)
+      ? `https://maps.google.com/?cid=${mapsCid}`
+      : HYPERTUNE_GOOGLE_MAPS_URL;
+
+  return {
+    success: true,
+    available: true,
+    status: "ok",
+    source: "google_business_profile",
+    retrievedAt: typeof data.retrievedAt === "string" ? data.retrievedAt : cached.entry.cachedAt,
+    location: {
+      title: asNonEmptyString(data.location?.title) || "HyperTune Garage",
+      ...(asNonEmptyString(data.location?.locality)
+        ? { locality: asNonEmptyString(data.location?.locality) }
+        : {}),
+      ...(asNonEmptyString(data.location?.regionCode)
+        ? { regionCode: asNonEmptyString(data.location?.regionCode) }
+        : {}),
+      googleMapsUrl,
+    },
+    summary: validSummary,
+    totalSize:
+      typeof data.totalSize === "number" && Number.isInteger(data.totalSize) && data.totalSize >= 0
+        ? data.totalSize
+        : null,
+    retrievedCount: normalizedPublicReviews.length,
+    complete: Boolean(data.complete),
+    reviews: publicReviews,
+    homepageReviews,
+    cache: {
+      status: isStale ? "stale" : "fresh",
+      stale: isStale,
+      cachedAt: cached.entry.cachedAt,
     },
   };
 }

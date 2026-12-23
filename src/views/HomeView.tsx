@@ -513,25 +513,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          {/* Customer Testimonials */}
+          {/* Google Customer Reviews */}
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
-                  Customer Testimonials
+                  Verified Google Business Profile
                 </span>
-                <h2 className="text-3xl font-black text-white">Selected Customer Testimonials</h2>
+                <h2 className="text-3xl font-black text-white">Customer Google Reviews</h2>
               </div>
               <button
                 onClick={() => onNavigate('testimonials')}
                 className="px-4 py-2 rounded-xl bg-[#0b121e] border border-slate-800 text-slate-300 font-bold text-xs hover:text-white transition-colors flex items-center gap-1.5"
               >
-                <span>Read Customer Testimonials</span>
+                <span>Read More Google Reviews</span>
                 <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
               </button>
             </div>
 
-            <GoogleReviewsWidget compact={true} limit={3} showTitle={false} />
+            <GoogleReviewsWidget compact={true} showTitle={true} />
           </div>
 
         </div>

@@ -29,6 +29,7 @@ import {
   fetchAuthorizedReviewsForAdmin,
   getGbpAdminToken,
   getGbpConfigReadiness,
+  getPublicGoogleReviews,
   handleGbpOAuthCallback,
   initiateGbpOAuthFlow,
   renderOAuthConnectHtml,
@@ -107,6 +108,7 @@ const rateLimitStores: Record<string, Map<string, RateLimitEntry>> = {
   indexnow: new Map(),
   gbpAdmin: new Map(),
   gbpCallback: new Map(),
+  gbpPublic: new Map(),
 };
 
 type SharedRateLimitReason =
@@ -1358,6 +1360,7 @@ function verifySameOriginForFormPost(req: Request): boolean {
 
 const gbpAdminRateLimit = createRateLimiter("gbpAdmin", 20, 60000);
 const gbpCallbackRateLimit = createRateLimiter("gbpCallback", 20, 60000);
+const gbpPublicRateLimit = createRateLimiter("gbpPublic", 60, 60000);
 const gbpFormUrlencoded = express.urlencoded({ extended: false, limit: "4kb" });
 
 app.get(
@@ -1714,6 +1717,51 @@ app.get(
 );
 
 app.all(["/api/google-reviews/admin/reviews", "/api/google-reviews/admin/reviews/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(
+  ["/api/google-reviews/public", "/api/google-reviews/public/"],
+  gbpPublicRateLimit,
+  async (_req, res) => {
+    try {
+      const payload = await getPublicGoogleReviews();
+      if (!payload.available) {
+        res.setHeader("Cache-Control", "no-store");
+      } else if (payload.cache.stale) {
+        res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      } else {
+        res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
+      }
+      logGbpEvent("info", "public_reviews_served", {
+        available: payload.available,
+        status: payload.status,
+        cacheStatus: payload.cache.status,
+        retrievedCount: payload.retrievedCount,
+      });
+      return res.status(200).json(payload);
+    } catch (error) {
+      res.setHeader("Cache-Control", "no-store");
+      const rawCode = error instanceof GbpIntegrationError ? error.code : "public_reviews_error";
+      const publicCode =
+        rawCode === "reviews_cache_invalid"
+          ? "reviews_cache_invalid"
+          : "reviews_cache_unavailable";
+      logGbpEvent("warn", "public_reviews_failed", { code: rawCode });
+      return res.status(503).json({
+        success: false,
+        available: false,
+        status: "cache_error",
+        code: publicCode,
+        error: "Google reviews are temporarily unavailable due to a cache service error.",
+      });
+    }
+  }
+);
+
+app.all(["/api/google-reviews/public", "/api/google-reviews/public/"], (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });

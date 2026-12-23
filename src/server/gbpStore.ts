@@ -532,7 +532,7 @@ export interface GbpReviewsCacheRecord<T = unknown> {
 
 export type GbpReviewsCacheLookup<T = unknown> =
   | { status: "miss" }
-  | { status: "expired" }
+  | { status: "expired"; cachedAt: string }
   | { status: "fresh"; entry: GbpReviewsCacheRecord<T> }
   | { status: "stale"; entry: GbpReviewsCacheRecord<T> };
 
@@ -605,7 +605,7 @@ export async function loadCachedGbpReviews<T = unknown>(
   }
 
   if (nowMs >= candidate.staleUntil) {
-    return { status: "expired" };
+    return { status: "expired", cachedAt: candidate.cachedAt };
   }
 
   const entry: GbpReviewsCacheRecord<T> = {
