@@ -2,6 +2,10 @@ import { BrandItem } from '../types';
 import { images } from './images';
 import { getRouteMetadata } from './metadataRegistry';
 import { getBrandDisplayName } from './brandDirectory';
+
+const OIL_SVC = 'Scheduled Periodic Oil Change & Preventive Maintenance';
+const fx = (issue: string, solution: string) => ({ issue, solution });
+const qa = (question: string, answer: string) => ({ question, answer });
 export { getBrandDisplayName };
 
 const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
@@ -23,22 +27,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Live Telemetry Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'BMW "Drivetrain Malfunction - Drive Moderately" & Limp Mode',
-        solution: 'Computerized fault code analysis, electronic wastegate solenoid actuator testing, high-pressure fuel pump (HPFP) pressure test, and ignition coil/spark plug replacement.',
-      },
-      {
-        issue: 'Oil Filter Housing & Valve Cover Gasket Leaks (N20, B48, N55)',
-        solution: 'Manufacturer-spec gasket replacement, PCV integrated valve cover renewal, and thorough engine bay degreasing.',
-      },
-      {
-        issue: 'VANOS Camshaft Solenoid & Valvetronic Servo Motor Failure',
-        solution: 'Replacement of VANOS solenoids with BMW-spec parts, eccentric shaft wear inspection, and Valvetronic motor replacement with supported diagnostic checks.',
-      },
-      {
-        issue: 'ZF 8-Speed / 6-Speed Automatic Transmission Jerk & Sluggish Shifts',
-        solution: 'Transmission fluid flush using ZF Lifeguard Fluid 8, pan filter replacement, and supported mechatronic adaptation checks.',
-      },
+      fx('BMW "Drivetrain Malfunction - Drive Moderately" & Limp Mode', 'Computerized fault code analysis, electronic wastegate solenoid actuator testing, high-pressure fuel pump (HPFP) pressure test, and ignition coil/spark plug replacement.'),
+      fx('Oil Filter Housing & Valve Cover Gasket Leaks (N20, B48, N55)', 'Manufacturer-spec gasket replacement, PCV integrated valve cover renewal, and thorough engine bay degreasing.'),
+      fx('VANOS Camshaft Solenoid & Valvetronic Servo Motor Failure', 'Replacement of VANOS solenoids with BMW-spec parts, eccentric shaft wear inspection, and Valvetronic motor replacement with supported diagnostic checks.'),
+      fx('ZF 8-Speed / 6-Speed Automatic Transmission Jerk & Sluggish Shifts', 'Transmission fluid flush using ZF Lifeguard Fluid 8, pan filter replacement, and supported mechatronic adaptation checks.'),
     ],
     specializedServices: [
       'Computerized BMW Diagnostics & Fault-Code Scanning',
@@ -51,30 +43,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 6,000 - PKR 350,000 (Based on Model & Service)',
     faqs: [
-      {
-        question: 'How do you run BMW computerized diagnostics in Islamabad?',
-        answer: 'We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning, supported live sensor data where available, 12V electrical checks, and conventional mechanical servicing. On BMW hybrid and plug-in hybrid models (330e, 530e, ActiveHybrid 7), general OBD scanning is distinct from specialist hybrid high-voltage diagnostics: we do not offer high-voltage traction battery health testing or certification, battery-pack repair or rebuilding, module or cell replacement or balancing, or inverter and electric-drive repairs.',
-      },
-      {
-        question: 'How often should the ZF 8HP transmission fluid be changed on a BMW?',
-        answer: 'While sometimes marketed as lifetime fill, ZF recommends transmission fluid and integrated pan-filter replacement every 60,000 to 80,000 km to help prevent solenoid wear, shift flares, and shuddering.',
-      },
-      {
-        question: 'Can you fix oil leaks on BMW N20, B48, and B58 engines in Islamabad?',
-        answer: 'Yes. We repair oil filter housing gasket, valve cover, oil pan, and turbocharger oil feed line leaks using Victor Reinz, Elring, and BMW-spec seals.',
-      },
-      {
-        question: 'How do you fix BMW Drivetrain Malfunction warnings and boost pressure faults?',
-        answer: 'We run full-system diagnostic scans to read DME shadow codes, test boost pressure solenoids, inspect electronic wastegate actuators, check charge pipes for cracks, and evaluate high-pressure fuel pump pressures.',
-      },
-      {
-        question: 'Can you service BMW adaptive and air suspension components?',
-        answer: 'Yes. We replace worn shock absorbers, struts, and air-spring bellows, inspect air suspension leaks, scan height-sensor fault codes, and perform computerized wheel alignment (specialist Dynamic Drive active hydraulic roll-bar servicing and OEM ride-height calibration are not offered).',
-      },
-      {
-        question: 'What warranty applies to replacement BMW parts in Pakistan?',
-        answer: 'We source BMW-spec parts and Tier-1 European supplier components (Bosch, Lemförder, ZF, Mahle). For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
-      },
+      qa('How do you run BMW computerized diagnostics in Islamabad?', 'We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning, supported live sensor data where available, 12V electrical checks, and conventional mechanical servicing. On BMW hybrid and plug-in hybrid models (330e, 530e, ActiveHybrid 7), general OBD scanning is distinct from specialist hybrid high-voltage diagnostics: we do not offer high-voltage traction battery health testing or certification, battery-pack repair or rebuilding, module or cell replacement or balancing, or inverter and electric-drive repairs.'),
+      qa('How often should the ZF 8HP transmission fluid be changed on a BMW?', 'While sometimes marketed as lifetime fill, ZF recommends transmission fluid and integrated pan-filter replacement every 60,000 to 80,000 km to help prevent solenoid wear, shift flares, and shuddering.'),
+      qa('Can you fix oil leaks on BMW N20, B48, and B58 engines in Islamabad?', 'Yes. We repair oil filter housing gasket, valve cover, oil pan, and turbocharger oil feed line leaks using Victor Reinz, Elring, and BMW-spec seals.'),
+      qa('How do you fix BMW Drivetrain Malfunction warnings and boost pressure faults?', 'We run full-system diagnostic scans to read DME shadow codes, test boost pressure solenoids, inspect electronic wastegate actuators, check charge pipes for cracks, and evaluate high-pressure fuel pump pressures.'),
+      qa('Can you service BMW adaptive and air suspension components?', 'Yes. We replace worn shock absorbers, struts, and air-spring bellows, inspect air suspension leaks, scan height-sensor fault codes, and perform computerized wheel alignment (specialist Dynamic Drive active hydraulic roll-bar servicing and OEM ride-height calibration are not offered).'),
+      qa('What warranty applies to replacement BMW parts in Pakistan?', 'We source BMW-spec parts and Tier-1 European supplier components (Bosch, Lemförder, ZF, Mahle). For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.'),
     ],
   },
   {
@@ -95,22 +69,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Live Module Telemetry',
     commonIssuesAndFixes: [
-      {
-        issue: 'Mercedes-Benz Airmatic Air Suspension "Car Rising / Stop Vehicle Too Low" Error',
-        solution: 'Pneumatic pressure leak testing, air suspension compressor inspection and replacement, air strut bellow replacement, height-sensor fault scanning, and computerized wheel alignment.',
-      },
-      {
-        issue: 'M274 / M271 Camshaft Timing Adjuster Rattle on Cold Start',
-        solution: 'Replacement of worn intake/exhaust camshaft sprockets, hydraulic timing chain tensioner renewal, and precision camshaft timing alignment.',
-      },
-      {
-        issue: '7G-Tronic / 9G-Tronic Transmission Hesitation & Conductor Plate Fault',
-        solution: 'Conductor plate speed sensor repair, valve body solenoid cleaning, Mercedes-spec ATF fluid flush, and supported transmission adaptation checks.',
-      },
-      {
-        issue: 'Auxiliary Battery Malfunction Warning on Dashboard',
-        solution: 'Auxiliary capacitor / AGM voltage regulator replacement, 12V battery and charging-system diagnostics, and general OBD fault scanning.',
-      },
+      fx('Mercedes-Benz Airmatic Air Suspension "Car Rising / Stop Vehicle Too Low" Error', 'Pneumatic pressure leak testing, air suspension compressor inspection and replacement, air strut bellow replacement, height-sensor fault scanning, and computerized wheel alignment.'),
+      fx('M274 / M271 Camshaft Timing Adjuster Rattle on Cold Start', 'Replacement of worn intake/exhaust camshaft sprockets, hydraulic timing chain tensioner renewal, and precision camshaft timing alignment.'),
+      fx('7G-Tronic / 9G-Tronic Transmission Hesitation & Conductor Plate Fault', 'Conductor plate speed sensor repair, valve body solenoid cleaning, Mercedes-spec ATF fluid flush, and supported transmission adaptation checks.'),
+      fx('Auxiliary Battery Malfunction Warning on Dashboard', 'Auxiliary capacitor / AGM voltage regulator replacement, 12V battery and charging-system diagnostics, and general OBD fault scanning.'),
     ],
     specializedServices: [
       'Mercedes-Benz Computerized Diagnostics & Fault-Code Scanning',
@@ -123,30 +85,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 6,000 - PKR 380,000 (Based on Model & Service)',
     faqs: [
-      {
-        question: 'How do you run Mercedes-Benz computerized diagnostic scans in Islamabad?',
-        answer: 'We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning, module fault checks, and supported live telemetry across C, E, S, and G-Class vehicles.',
-      },
-      {
-        question: 'How do you fix Mercedes Airmatic air suspension leaks and sagging?',
-        answer: 'We pinpoint pneumatic leaks using pressure-decay checks and height-sensor fault scans, replace failing air bellows, inspect and service pneumatic valve blocks, and service air suspension compressors (specialist ABC and E-Active Body Control hydraulic systems are not serviced).',
-      },
-      {
-        question: 'Can you service Mercedes-AMG G63, C63, and V8 Biturbo engines in Islamabad & Rawalpindi?',
-        answer: 'Yes. Our experienced technicians service M177 / M178 4.0L V8 Biturbo and M157 5.5L AMG powerplants, handling intercooler auxiliary water pumps, turbo oil scavenge lines, and Brembo braking systems.',
-      },
-      {
-        question: 'How do you resolve M274 / M271 camshaft adjuster phaser rattles on cold start?',
-        answer: 'Cold start rattling on M271 and M274 4-cylinder engines indicates worn camshaft adjuster sprockets and stretched timing chains. We replace sprockets with upgraded hardened units, install new hydraulic chain tensioners, and verify mechanical timing alignment.',
-      },
-      {
-        question: 'How often should Mercedes 7G-Tronic and 9G-Tronic transmission fluid be replaced?',
-        answer: 'We recommend servicing Mercedes 7G-Tronic (Blue ATF 134 FE) and 9G-Tronic (ATF 9134) gearboxes every 60,000 km, including new integrated oil pans, pan filters, and torque converter drain plugs.',
-      },
-      {
-        question: 'What maintenance and diagnostics do you offer for Mercedes EQ electric and plug-in hybrid models?',
-        answer: 'For Mercedes EQ and plug-in hybrid models, we provide general OBD fault-code scanning, 12V auxiliary electrical checks, brake and suspension servicing, cabin AC repair, and detailing or PPF. High-voltage battery packs, battery cooling loops, electric drive units, and onboard AC/DC charging electronics require a qualified EV or hybrid specialist.',
-      },
+      qa('How do you run Mercedes-Benz computerized diagnostic scans in Islamabad?', 'We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning, module fault checks, and supported live telemetry across C, E, S, and G-Class vehicles.'),
+      qa('How do you fix Mercedes Airmatic air suspension leaks and sagging?', 'We pinpoint pneumatic leaks using pressure-decay checks and height-sensor fault scans, replace failing air bellows, inspect and service pneumatic valve blocks, and service air suspension compressors (specialist ABC and E-Active Body Control hydraulic systems are not serviced).'),
+      qa('Can you service Mercedes-AMG G63, C63, and V8 Biturbo engines in Islamabad & Rawalpindi?', 'Yes. Our experienced technicians service M177 / M178 4.0L V8 Biturbo and M157 5.5L AMG powerplants, handling intercooler auxiliary water pumps, turbo oil scavenge lines, and Brembo braking systems.'),
+      qa('How do you resolve M274 / M271 camshaft adjuster phaser rattles on cold start?', 'Cold start rattling on M271 and M274 4-cylinder engines indicates worn camshaft adjuster sprockets and stretched timing chains. We replace sprockets with upgraded hardened units, install new hydraulic chain tensioners, and verify mechanical timing alignment.'),
+      qa('How often should Mercedes 7G-Tronic and 9G-Tronic transmission fluid be replaced?', 'We recommend servicing Mercedes 7G-Tronic (Blue ATF 134 FE) and 9G-Tronic (ATF 9134) gearboxes every 60,000 km, including new integrated oil pans, pan filters, and torque converter drain plugs.'),
+      qa('What maintenance and diagnostics do you offer for Mercedes EQ electric and plug-in hybrid models?', 'For Mercedes EQ and plug-in hybrid models, we provide general OBD fault-code scanning, 12V auxiliary electrical checks, brake and suspension servicing, cabin AC repair, and detailing or PPF. High-voltage battery packs, battery cooling loops, electric drive units, and onboard AC/DC charging electronics require a qualified EV or hybrid specialist.'),
     ],
   },
   {
@@ -168,22 +112,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & VAG Module Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Audi S-Tronic / DSG Transmission "Gearbox Malfunction: You Can Continue Driving"',
-        solution: 'Mechatronic electronic circuit board repair, dual-clutch pack replacement, supported adaptation checks, and DSG fluid flush.',
-      },
-      {
-        issue: 'EA888 1.8L / 2.0L TFSI High Engine Oil Consumption & Timing Chain Stretch',
-        solution: 'Installation of updated piston ring assemblies, revised PCV oil separator, timing chain and hydraulic tensioner replacement with mechanical timing verification.',
-      },
-      {
-        issue: 'Intake Valve Carbon Fouling Causing Cold-Start Misfires (P0300)',
-        solution: 'Intake valve carbon cleaning, direct-injection fuel injector cleaning, and throttle body cleaning.',
-      },
-      {
-        issue: 'Quattro Haldex / Torsen All-Wheel Drive Binding Noise & Shudder',
-        solution: 'Quattro differential and Haldex AWD coupling fluid flush with Audi-spec gear lubricants and clutch pump filter cleaning.',
-      },
+      fx('Audi S-Tronic / DSG Transmission "Gearbox Malfunction: You Can Continue Driving"', 'Mechatronic electronic circuit board repair, dual-clutch pack replacement, supported adaptation checks, and DSG fluid flush.'),
+      fx('EA888 1.8L / 2.0L TFSI High Engine Oil Consumption & Timing Chain Stretch', 'Installation of updated piston ring assemblies, revised PCV oil separator, timing chain and hydraulic tensioner replacement with mechanical timing verification.'),
+      fx('Intake Valve Carbon Fouling Causing Cold-Start Misfires (P0300)', 'Intake valve carbon cleaning, direct-injection fuel injector cleaning, and throttle body cleaning.'),
+      fx('Quattro Haldex / Torsen All-Wheel Drive Binding Noise & Shudder', 'Quattro differential and Haldex AWD coupling fluid flush with Audi-spec gear lubricants and clutch pump filter cleaning.'),
     ],
     specializedServices: [
       'Computerized Audi Diagnostics & Guided Fault Finding',
@@ -196,30 +128,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 5,000 - PKR 360,000 (Based on Model & Service)',
     faqs: [
-      {
-        question: 'How do you run computerized Audi diagnostic checks in Islamabad?',
-        answer: 'We use multi-brand computerized diagnostic scanners and compatible VAG interfaces for fault-code scanning, supported transmission adaptation checks, and live sensor telemetry.',
-      },
-      {
-        question: 'How do you fix DSG / S-Tronic gearbox shudder and mechatronic faults on Audi cars?',
-        answer: 'We repair internal mechatronic solenoid assemblies, replace worn dual clutch packs, flush dual-circuit hydraulic transmission fluids, and run supported clutch adaptation checks.',
-      },
-      {
-        question: 'Why do Audi TFSI engines consume oil and how does HyperTune fix it?',
-        answer: 'Excessive oil consumption in 1.8 and 2.0 TFSI engines is typically caused by clogged oil scraper piston rings or failing crankcase breather PCV valves. We replace PCV assemblies and, if needed, install updated pistons and oil control rings.',
-      },
-      {
-        question: 'How do you fix carbon buildup on 2.0 TFSI and 3.0 TFSI direct injection intake valves?',
-        answer: 'Because direct-injected engines do not wash intake valves with gasoline, carbon builds up and causes misfires. We perform thorough intake valve carbon cleaning and service fuel injectors to restore smooth airflow and idling.',
-      },
-      {
-        question: 'Can you service Audi Quattro differentials and electronic sports differentials?',
-        answer: 'Yes. We change center Torsen differential fluids, crown-gear differential oils, and service Haldex / Ultra clutch packs with Audi-spec lubricants and filter screens.',
-      },
-      {
-        question: 'What warranty applies to Audi replacement transmission and engine parts?',
-        answer: 'Eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
-      },
+      qa('How do you run computerized Audi diagnostic checks in Islamabad?', 'We use multi-brand computerized diagnostic scanners and compatible VAG interfaces for fault-code scanning, supported transmission adaptation checks, and live sensor telemetry.'),
+      qa('How do you fix DSG / S-Tronic gearbox shudder and mechatronic faults on Audi cars?', 'We repair internal mechatronic solenoid assemblies, replace worn dual clutch packs, flush dual-circuit hydraulic transmission fluids, and run supported clutch adaptation checks.'),
+      qa('Why do Audi TFSI engines consume oil and how does HyperTune fix it?', 'Excessive oil consumption in 1.8 and 2.0 TFSI engines is typically caused by clogged oil scraper piston rings or failing crankcase breather PCV valves. We replace PCV assemblies and, if needed, install updated pistons and oil control rings.'),
+      qa('How do you fix carbon buildup on 2.0 TFSI and 3.0 TFSI direct injection intake valves?', 'Because direct-injected engines do not wash intake valves with gasoline, carbon builds up and causes misfires. We perform thorough intake valve carbon cleaning and service fuel injectors to restore smooth airflow and idling.'),
+      qa('Can you service Audi Quattro differentials and electronic sports differentials?', 'Yes. We change center Torsen differential fluids, crown-gear differential oils, and service Haldex / Ultra clutch packs with Audi-spec lubricants and filter screens.'),
+      qa('What warranty applies to Audi replacement transmission and engine parts?', 'Eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.'),
     ],
   },
   {
@@ -240,22 +154,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Live Sensor Telemetry',
     commonIssuesAndFixes: [
-      {
-        issue: 'Porsche PDK Transmission "Transmission Emergency Run" Warning',
-        solution: 'PDK dual-chamber fluid flush (gear & clutch oil), distance sensor / temperature sensor telemetry check, and supported PDK adaptation checks.',
-      },
-      {
-        issue: 'Cayenne / Panamera V8 Coolant Valley Pipe Leak & Engine Overheating',
-        solution: 'Replacement of plastic valley coolant pipes with upgraded aluminum lines, thermostat housing renewal, and vacuum bleed with Porsche-spec coolant.',
-      },
-      {
-        issue: 'PASM (Porsche Active Suspension Management) Chassis System Fault',
-        solution: 'PASM valve solenoid testing, air spring strut bladder leak detection, height sensor replacement, height-sensor fault scanning, and computerized wheel alignment.',
-      },
-      {
-        issue: 'Porsche Direct-Injection (DFI) Spark Plug & Ignition Coil Breakdown',
-        solution: 'Installation of Bosch/Beru DFI spark plugs, heat shield inspection, and ignition coil pack replacement.',
-      },
+      fx('Porsche PDK Transmission "Transmission Emergency Run" Warning', 'PDK dual-chamber fluid flush (gear & clutch oil), distance sensor / temperature sensor telemetry check, and supported PDK adaptation checks.'),
+      fx('Cayenne / Panamera V8 Coolant Valley Pipe Leak & Engine Overheating', 'Replacement of plastic valley coolant pipes with upgraded aluminum lines, thermostat housing renewal, and vacuum bleed with Porsche-spec coolant.'),
+      fx('PASM (Porsche Active Suspension Management) Chassis System Fault', 'PASM valve solenoid testing, air spring strut bladder leak detection, height sensor replacement, height-sensor fault scanning, and computerized wheel alignment.'),
+      fx('Porsche Direct-Injection (DFI) Spark Plug & Ignition Coil Breakdown', 'Installation of Bosch/Beru DFI spark plugs, heat shield inspection, and ignition coil pack replacement.'),
     ],
     specializedServices: [
       'Computerized Porsche Diagnostics & Live Sensor Telemetry',
@@ -268,30 +170,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 10,000 - PKR 500,000 (Based on Model & Service)',
     faqs: [
-      {
-        question: 'How do you perform Porsche computerized diagnostics in Islamabad?',
-        answer: 'We use multi-brand computerized diagnostic scanners and compatible interfaces to inspect DME, PDK, PASM, PDCC, and PTV control modules.',
-      },
-      {
-        question: 'How do you service Porsche PDK transmissions in Pakistan?',
-        answer: 'We perform clutch fluid and gear oil services on 7-speed and 8-speed PDK transmissions using Porsche-spec fluids, replacing pan-filters and running supported adaptation checks.',
-      },
-      {
-        question: 'Can you install Paint Protection Film (PPF) on Porsche sports cars and GT3s?',
-        answer: 'Yes. We use computerized CAD pattern-cutting for 911, 718 Cayman/Boxster, Taycan, and Macan/Cayenne models, finishing edges neatly around body panels.',
-      },
-      {
-        question: 'How do you maintain Cayenne and Macan air suspension and transfer case systems?',
-        answer: 'We service Cayenne and Macan multi-plate clutch transfer cases to help eliminate low-speed binding shudder, and diagnose Porsche Active Suspension Management (PASM) air struts and pneumatic lines.',
-      },
-      {
-        question: 'Can you upgrade Cayenne and Panamera plastic coolant valley pipes?',
-        answer: 'Yes. On Cayenne and Panamera V6 and V8 platforms, we replace brittle plastic coolant valley lines with upgraded aluminum pipes, pressure-test expansion tanks, and vacuum-bleed with Porsche-spec coolant.',
-      },
-      {
-        question: 'What engine oil and service intervals are recommended for Porsche flat-6 and V8 engines?',
-        answer: 'We use Porsche A40 and C40 specification fully synthetic motor oils with vehicle-matched filter elements, typically serviced every 7,500 to 10,000 km.',
-      },
+      qa('How do you perform Porsche computerized diagnostics in Islamabad?', 'We use multi-brand computerized diagnostic scanners and compatible interfaces to inspect DME, PDK, PASM, PDCC, and PTV control modules.'),
+      qa('How do you service Porsche PDK transmissions in Pakistan?', 'We perform clutch fluid and gear oil services on 7-speed and 8-speed PDK transmissions using Porsche-spec fluids, replacing pan-filters and running supported adaptation checks.'),
+      qa('Can you install Paint Protection Film (PPF) on Porsche sports cars and GT3s?', 'Yes. We use computerized CAD pattern-cutting for 911, 718 Cayman/Boxster, Taycan, and Macan/Cayenne models, finishing edges neatly around body panels.'),
+      qa('How do you maintain Cayenne and Macan air suspension and transfer case systems?', 'We service Cayenne and Macan multi-plate clutch transfer cases to help eliminate low-speed binding shudder, and diagnose Porsche Active Suspension Management (PASM) air struts and pneumatic lines.'),
+      qa('Can you upgrade Cayenne and Panamera plastic coolant valley pipes?', 'Yes. On Cayenne and Panamera V6 and V8 platforms, we replace brittle plastic coolant valley lines with upgraded aluminum pipes, pressure-test expansion tanks, and vacuum-bleed with Porsche-spec coolant.'),
+      qa('What engine oil and service intervals are recommended for Porsche flat-6 and V8 engines?', 'We use Porsche A40 and C40 specification fully synthetic motor oils with vehicle-matched filter elements, typically serviced every 7,500 to 10,000 km.'),
     ],
   },
   {
@@ -314,22 +198,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & OBD Fault-Code Scanning',
     commonIssuesAndFixes: [
-      {
-        issue: 'Check Hybrid System Warning & P0A80 Error Code',
-        solution: 'General OBD fault-code scanning, 12V auxiliary battery check, and engine/cooling diagnostics; high-voltage battery pack inspection, module replacement, or balancing requires a qualified hybrid-battery specialist.',
-      },
-      {
-        issue: 'Land Cruiser 1VD-FTV / Hilux Revo Black Smoke & Turbo Boost Drop',
-        solution: 'Common-rail injector cleaning and fuel-delivery checks, boost-hose and turbo mechanical inspection, and emissions-sensor diagnostics.',
-      },
-      {
-        issue: 'Corolla / Yaris CVT Transmission Drone & Acceleration Jerk',
-        solution: 'CVT fluid flush using Toyota-spec CVT Fluid FE/TC, pan cleaning, strainer replacement, and supported adaptation checks.',
-      },
-      {
-        issue: 'Prado / Land Cruiser Suspension Knock, Sway & Steering Drift',
-        solution: 'Undercarriage suspension, sway-bar bushing and air-suspension leak inspection, general OBD fault scanning, and computerized wheel alignment.',
-      },
+      fx('Check Hybrid System Warning & P0A80 Error Code', 'General OBD fault-code scanning, 12V auxiliary battery check, and engine/cooling diagnostics; high-voltage battery pack inspection, module replacement, or balancing requires a qualified hybrid-battery specialist.'),
+      fx('Land Cruiser 1VD-FTV / Hilux Revo Black Smoke & Turbo Boost Drop', 'Common-rail injector cleaning and fuel-delivery checks, boost-hose and turbo mechanical inspection, and emissions-sensor diagnostics.'),
+      fx('Corolla / Yaris CVT Transmission Drone & Acceleration Jerk', 'CVT fluid flush using Toyota-spec CVT Fluid FE/TC, pan cleaning, strainer replacement, and supported adaptation checks.'),
+      fx('Prado / Land Cruiser Suspension Knock, Sway & Steering Drift', 'Undercarriage suspension, sway-bar bushing and air-suspension leak inspection, general OBD fault scanning, and computerized wheel alignment.'),
     ],
     specializedServices: [
       'Computerized Toyota Health Scans & Live Sensor Telemetry',
@@ -342,30 +214,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 180,000 (Based on Model & Service)',
     faqs: [
-      {
-        question: 'Do you use Toyota-spec parts and fluids?',
-        answer: 'Yes. We source Toyota-spec replacement parts and manufacturer-recommended fluids, including synthetic engine oils (0W-20, 5W-30), Super Long Life Coolant, and CVT-FE fluids.',
-      },
-      {
-        question: 'Do you repair P0A80 Hybrid Battery packs on Prius, Aqua, and Cross?',
-        answer: 'No. HyperTune Garage does not offer hybrid battery repair, pack rebuilding, module replacement, cell balancing, or cooling blower fan cleaning. We perform general OBD fault-code scanning, 12V battery checks, and routine mechanical, cooling, brake, and engine maintenance on Toyota hybrids, while physical high-voltage battery work requires a qualified hybrid-battery specialist.',
-      },
-      {
-        question: 'Can you service Toyota Fortuner Sigma 4 and Land Cruiser LC200 / LC300 in Islamabad?',
-        answer: 'Yes. We service Toyota SUVs and 4x4s, offering 1GD-FTV and 1VD-FTV turbo diesel mechanical servicing, suspension and air-suspension repair, common-rail injector cleaning and fuel-delivery checks, and 4WD transfer case maintenance.',
-      },
-      {
-        question: 'How often should Toyota Super Long Life Coolant and CVT-FE fluid be changed?',
-        answer: 'CVT fluid is commonly serviced around every 40,000 km in Pakistan’s hot climate, and long-life coolant checked and flushed per schedule to help prevent aluminum head corrosion and water pump wear.',
-      },
-      {
-        question: 'Can you repair KD and GD series common rail diesel injector knocking on Hilux and Fortuner?',
-        answer: 'Yes. We perform computerized OBD and fuel-delivery checks, inspect common-rail injectors, and clean or replace worn mechanical injector assemblies as confirmed on your estimate.',
-      },
-      {
-        question: 'Do you perform 4WD transfer case actuator and differential servicing for Land Cruisers?',
-        answer: 'Yes. We repair stuck electronic 4WD high/low actuator motors, replace leaking axle pinion seals, and flush front and rear differentials with Toyota-spec 75W-85 GL-5 synthetic gear oil.',
-      },
+      qa('Do you use Toyota-spec parts and fluids?', 'Yes. We source Toyota-spec replacement parts and manufacturer-recommended fluids, including synthetic engine oils (0W-20, 5W-30), Super Long Life Coolant, and CVT-FE fluids.'),
+      qa('Do you repair P0A80 Hybrid Battery packs on Prius, Aqua, and Cross?', 'No. HyperTune Garage does not offer hybrid battery repair, pack rebuilding, module replacement, cell balancing, or cooling blower fan cleaning. We perform general OBD fault-code scanning, 12V battery checks, and routine mechanical, cooling, brake, and engine maintenance on Toyota hybrids, while physical high-voltage battery work requires a qualified hybrid-battery specialist.'),
+      qa('Can you service Toyota Fortuner Sigma 4 and Land Cruiser LC200 / LC300 in Islamabad?', 'Yes. We service Toyota SUVs and 4x4s, offering 1GD-FTV and 1VD-FTV turbo diesel mechanical servicing, suspension and air-suspension repair, common-rail injector cleaning and fuel-delivery checks, and 4WD transfer case maintenance.'),
+      qa('How often should Toyota Super Long Life Coolant and CVT-FE fluid be changed?', 'CVT fluid is commonly serviced around every 40,000 km in Pakistan’s hot climate, and long-life coolant checked and flushed per schedule to help prevent aluminum head corrosion and water pump wear.'),
+      qa('Can you repair KD and GD series common rail diesel injector knocking on Hilux and Fortuner?', 'Yes. We perform computerized OBD and fuel-delivery checks, inspect common-rail injectors, and clean or replace worn mechanical injector assemblies as confirmed on your estimate.'),
+      qa('Do you perform 4WD transfer case actuator and differential servicing for Land Cruisers?', 'Yes. We repair stuck electronic 4WD high/low actuator motors, replace leaking axle pinion seals, and flush front and rear differentials with Toyota-spec 75W-85 GL-5 synthetic gear oil.'),
     ],
   },
   {
@@ -388,22 +242,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Live Telemetry Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Honda Vezel Transmission Warning & "Transmission Temperature High"',
-        solution: 'i-DCD slave cylinder actuator clutch fluid flush with DOT 4, hydraulic release bleeding, and supported clutch adaptation checks.',
-      },
-      {
-        issue: 'Civic 1.5L VTEC Turbo Engine Judder & Cold Start Misfires',
-        solution: 'Intake valve carbon cleaning to remove deposits from intake valves, direct-injection fuel injector cleaning, and spark plug refresh.',
-      },
-      {
-        issue: 'Honda Civic / City Steering Rack Noise & EPS Warning Light',
-        solution: 'Electronic Power Steering (EPS) rack inspection, fault-code scanning, bushing replacement, and rack backlash adjustment.',
-      },
-      {
-        issue: 'Honda CVT Acceleration Whine & Delayed Reverse Engagement',
-        solution: 'Complete CVT flush using Honda HCF-2 fluid, internal pan filter renewal, and supported CVT adaptation checks.',
-      },
+      fx('Honda Vezel Transmission Warning & "Transmission Temperature High"', 'i-DCD slave cylinder actuator clutch fluid flush with DOT 4, hydraulic release bleeding, and supported clutch adaptation checks.'),
+      fx('Civic 1.5L VTEC Turbo Engine Judder & Cold Start Misfires', 'Intake valve carbon cleaning to remove deposits from intake valves, direct-injection fuel injector cleaning, and spark plug refresh.'),
+      fx('Honda Civic / City Steering Rack Noise & EPS Warning Light', 'Electronic Power Steering (EPS) rack inspection, fault-code scanning, bushing replacement, and rack backlash adjustment.'),
+      fx('Honda CVT Acceleration Whine & Delayed Reverse Engagement', 'Complete CVT flush using Honda HCF-2 fluid, internal pan filter renewal, and supported CVT adaptation checks.'),
     ],
     specializedServices: [
       'Computerized Honda Diagnostics & Fault-Code Scanning',
@@ -416,30 +258,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 160,000',
     faqs: [
-      {
-        question: 'Can you fix the Vezel dual-clutch transmission warning in Islamabad?',
-        answer: 'Yes. We service Honda i-DCD dual-clutch gearboxes (Vezel, Grace, Fit, Shuttle)—flushing actuator clutch fluid (DOT 4), bleeding the hydraulic release system, and running supported clutch adaptation checks.',
-      },
-      {
-        question: 'Why does my Honda Civic 1.5 Turbo hesitate during boost or throw knock sensor codes?',
-        answer: 'Civic Turbo hesitation in Pakistan is frequently caused by carbon deposits on direct injectors, fuel octane knock retard, or leaking charge/blow-off piping. We test live fuel-trim data, clean GDI injectors, and pressure-test intercooler piping for boost leaks.',
-      },
-      {
-        question: 'Do you use Honda HCF-2 transmission fluid for CVTs?',
-        answer: 'Yes. Using the wrong fluid in a Honda CVT risks premature belt and pulley wear. We use Honda HCF-2 (or Ultra ATF-DW1 for conventional automatics) with fresh internal filters.',
-      },
-      {
-        question: 'How do you resolve steering rack clicking and EPS motor noise on Civic X and XI?',
-        answer: 'Steering clunks on Civic X/XI often stem from worn steering rack guide sliders or EPS motor dampeners. We overhaul the steering rack with replacement guide bushings and lubricate the EPS worm gear to eliminate rattles.',
-      },
-      {
-        question: 'How often should valve clearances and spark plugs be tuned on Honda i-VTEC engines?',
-        answer: 'Mechanical valve clearances on applicable i-VTEC engines are commonly inspected around every 40,000 km, while iridium spark plugs are inspected and replaced every 60,000 to 80,000 km.',
-      },
-      {
-        question: 'What maintenance and diagnostics do you provide for Honda e:HEV hybrid models?',
-        answer: 'For Honda e:HEV models, we perform general OBD fault-code scanning, 12V battery checks, conventional petrol-engine maintenance, and brake, suspension, and AC servicing. High-voltage Intelligent Power Unit (IPU) lithium battery pack testing, repair, and electric-motor inverter cooling-loop servicing are not offered and require a qualified hybrid specialist.',
-      },
+      qa('Can you fix the Vezel dual-clutch transmission warning in Islamabad?', 'Yes. We service Honda i-DCD dual-clutch gearboxes (Vezel, Grace, Fit, Shuttle)—flushing actuator clutch fluid (DOT 4), bleeding the hydraulic release system, and running supported clutch adaptation checks.'),
+      qa('Why does my Honda Civic 1.5 Turbo hesitate during boost or throw knock sensor codes?', 'Civic Turbo hesitation in Pakistan is frequently caused by carbon deposits on direct injectors, fuel octane knock retard, or leaking charge/blow-off piping. We test live fuel-trim data, clean GDI injectors, and pressure-test intercooler piping for boost leaks.'),
+      qa('Do you use Honda HCF-2 transmission fluid for CVTs?', 'Yes. Using the wrong fluid in a Honda CVT risks premature belt and pulley wear. We use Honda HCF-2 (or Ultra ATF-DW1 for conventional automatics) with fresh internal filters.'),
+      qa('How do you resolve steering rack clicking and EPS motor noise on Civic X and XI?', 'Steering clunks on Civic X/XI often stem from worn steering rack guide sliders or EPS motor dampeners. We overhaul the steering rack with replacement guide bushings and lubricate the EPS worm gear to eliminate rattles.'),
+      qa('How often should valve clearances and spark plugs be tuned on Honda i-VTEC engines?', 'Mechanical valve clearances on applicable i-VTEC engines are commonly inspected around every 40,000 km, while iridium spark plugs are inspected and replaced every 60,000 to 80,000 km.'),
+      qa('What maintenance and diagnostics do you provide for Honda e:HEV hybrid models?', 'For Honda e:HEV models, we perform general OBD fault-code scanning, 12V battery checks, conventional petrol-engine maintenance, and brake, suspension, and AC servicing. High-voltage Intelligent Power Unit (IPU) lithium battery pack testing, repair, and electric-motor inverter cooling-loop servicing are not offered and require a qualified hybrid specialist.'),
     ],
   },
   {
@@ -461,22 +285,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & OBD-II CAN Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Suzuki AGS Gear Transmission Warning & Jerky Gear Changes (Alto / Cultus)',
-        solution: 'Automated Manual Transmission (AGS) hydraulic pump test, actuator solenoid cleaning, clutch pack inspection, and supported AGS adaptation.',
-      },
-      {
-        issue: 'K-Series Engine Idle Vibration, Hunting & Low Fuel Economy',
-        solution: 'Fuel injector cleaning and testing, electronic throttle body carbon decoking, valve tappet adjustment, and spark plug replacement.',
-      },
-      {
-        issue: 'Suspension Knocking & Steering Rattle on Broken Islamabad / Pindi Roads',
-        solution: 'Control arm bushing replacement, ball joint renewal, strut mounting replacement, and computerized wheel alignment.',
-      },
-      {
-        issue: 'Weak AC Cooling in 45°C Summer Heat',
-        solution: 'AC condenser pressure washing, expansion valve replacement, compressor clutch gap adjustment, and R134a refrigerant recharge.',
-      },
+      fx('Suzuki AGS Gear Transmission Warning & Jerky Gear Changes (Alto / Cultus)', 'Automated Manual Transmission (AGS) hydraulic pump test, actuator solenoid cleaning, clutch pack inspection, and supported AGS adaptation.'),
+      fx('K-Series Engine Idle Vibration, Hunting & Low Fuel Economy', 'Fuel injector cleaning and testing, electronic throttle body carbon decoking, valve tappet adjustment, and spark plug replacement.'),
+      fx('Suspension Knocking & Steering Rattle on Broken Islamabad / Pindi Roads', 'Control arm bushing replacement, ball joint renewal, strut mounting replacement, and computerized wheel alignment.'),
+      fx('Weak AC Cooling in 45°C Summer Heat', 'AC condenser pressure washing, expansion valve replacement, compressor clutch gap adjustment, and R134a refrigerant recharge.'),
     ],
     specializedServices: [
       'Computerized Suzuki Health Scans & DTC Clearing',
@@ -486,34 +298,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Suspension, Steering Rack & Bushing Refresh',
       'Car AC Servicing & Refrigerant Leak Testing',
       'Paint Correction, Ceramic Coating & Front-End PPF for Suzuki Swift & Jimny',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 2,500 - PKR 75,000',
     faqs: [
-      {
-        question: 'Can you solve the jerky shifting on Suzuki Alto and Cultus AGS models?',
-        answer: 'Yes. Suzuki Auto Gear Shift (AGS) jerkiness often comes from clutch wear, hydraulic pressure loss, or shifting actuator issues. We service AGS actuators, replace worn clutch components, and run supported transmission adaptation checks.',
-      },
-      {
-        question: 'Do you service imported Japanese 660cc Suzuki Hustler, Spacia, and Every models?',
-        answer: 'Yes. We service Japanese imported Kei cars, offering turbocharger inspections, conventional 12V battery and charging-system checks, CVT fluid replacements with Suzuki Green-2 oil, and general OBD scans (specialist lithium sub-battery testing or rebuilding is not offered).',
-      },
-      {
-        question: 'How long does a routine Suzuki periodic maintenance oil service take?',
-        answer: 'A routine maintenance service—including synthetic engine oil, oil filter, air filter inspection/replacement, and undercarriage suspension and brake checks—typically takes 45 minutes to 2 hours.',
-      },
-      {
-        question: 'How do you repair Suzuki EPS electric power steering column vibration and rattle?',
-        answer: 'Vibration and clattering on rough roads often trace back to worn rubber couplers inside the electric power steering column motor. We disassemble the column and install replacement couplers.',
-      },
-      {
-        question: 'What coolant and engine oil viscosity is best for Suzuki K-Series engines in Pakistan?',
-        answer: 'For Suzuki K10B, K10C, and K12M engines, we use 0W-20 or 5W-30 API SP fully synthetic engine oil matched to vehicle specs alongside long-life ethylene glycol coolant.',
-      },
-      {
-        question: 'Can you resolve Suzuki catalytic converter choking and low mileage issues?',
-        answer: 'Yes. Poor fuel quality and city traffic can foul catalytic converters. We inspect exhaust backpressure, perform catalytic converter cleaning where serviceable, and test oxygen sensor response.',
-      },
+      qa('Can you solve the jerky shifting on Suzuki Alto and Cultus AGS models?', 'Yes. Suzuki Auto Gear Shift (AGS) jerkiness often comes from clutch wear, hydraulic pressure loss, or shifting actuator issues. We service AGS actuators, replace worn clutch components, and run supported transmission adaptation checks.'),
+      qa('Do you service imported Japanese 660cc Suzuki Hustler, Spacia, and Every models?', 'Yes. We service Japanese imported Kei cars, offering turbocharger inspections, conventional 12V battery and charging-system checks, CVT fluid replacements with Suzuki Green-2 oil, and general OBD scans (specialist lithium sub-battery testing or rebuilding is not offered).'),
+      qa('How long does a routine Suzuki periodic maintenance oil service take?', 'A routine maintenance service—including synthetic engine oil, oil filter, air filter inspection/replacement, and undercarriage suspension and brake checks—typically takes 45 minutes to 2 hours.'),
+      qa('How do you repair Suzuki EPS electric power steering column vibration and rattle?', 'Vibration and clattering on rough roads often trace back to worn rubber couplers inside the electric power steering column motor. We disassemble the column and install replacement couplers.'),
+      qa('What coolant and engine oil viscosity is best for Suzuki K-Series engines in Pakistan?', 'For Suzuki K10B, K10C, and K12M engines, we use 0W-20 or 5W-30 API SP fully synthetic engine oil matched to vehicle specs alongside long-life ethylene glycol coolant.'),
+      qa('Can you resolve Suzuki catalytic converter choking and low mileage issues?', 'Yes. Poor fuel quality and city traffic can foul catalytic converters. We inspect exhaust backpressure, perform catalytic converter cleaning where serviceable, and test oxygen sensor response.'),
     ],
   },
   {
@@ -535,22 +329,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Compatible VCI Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Hyundai Tucson / Sonata DCT Shudder & Low-Speed Gear Hesitation',
-        solution: 'Dry dual-clutch clearance inspection, actuator motor servicing, and supported clutch adaptation checks.',
-      },
-      {
-        issue: 'Elantra / Sonata Engine Knocking & Tappet Noise on Cold Start',
-        solution: 'Hydraulic lash adjuster (HLA) inspection, oil gallery pressure test, and synthetic 5W-30/0W-20 oil service with spec filter.',
-      },
-      {
-        issue: 'Electronic Parking Brake (EPB) / Auto-Hold Warning Light On',
-        solution: 'EPB diagnostic fault scanning, service-mode rear brake caliper servicing, and ceramic brake pad renewal.',
-      },
-      {
-        issue: 'AWD 4WD Lock Warning & Rear Differential Binding on Tucson',
-        solution: 'Electromagnetic coupling solenoid testing, transfer case fluid replacement, and multi-plate clutch inspection.',
-      },
+      fx('Hyundai Tucson / Sonata DCT Shudder & Low-Speed Gear Hesitation', 'Dry dual-clutch clearance inspection, actuator motor servicing, and supported clutch adaptation checks.'),
+      fx('Elantra / Sonata Engine Knocking & Tappet Noise on Cold Start', 'Hydraulic lash adjuster (HLA) inspection, oil gallery pressure test, and synthetic 5W-30/0W-20 oil service with spec filter.'),
+      fx('Electronic Parking Brake (EPB) / Auto-Hold Warning Light On', 'EPB diagnostic fault scanning, service-mode rear brake caliper servicing, and ceramic brake pad renewal.'),
+      fx('AWD 4WD Lock Warning & Rear Differential Binding on Tucson', 'Electromagnetic coupling solenoid testing, transfer case fluid replacement, and multi-plate clutch inspection.'),
     ],
     specializedServices: [
       'Computerized Hyundai Diagnostic Scans & Module Checks',
@@ -560,34 +342,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Electronic Power Steering, Suspension & Computerized Wheel Alignment',
       'Brake Pad & Rotor Replacement, Brake Fluid & ABS Checks',
       'CAD Computer Pre-Cut Paint Protection Film (PPF) for Sonata & Tucson',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 4,000 - PKR 150,000',
     faqs: [
-      {
-        question: 'Do you have diagnostic tools for Hyundai Sonata, Tucson, and Elantra in Islamabad?',
-        answer: 'Yes. We run multi-brand computerized diagnostic scanners capable of reading Smartstream engine control units, chassis warning codes, and electronic transmission modules (ADAS radar and camera calibration is not offered).',
-      },
-      {
-        question: 'What maintenance do you offer for the Hyundai Santa Fe Hybrid and Tucson Hybrid in Islamabad?',
-        answer: 'For Hyundai hybrid models, we handle conventional petrol-engine maintenance, conventional cooling-system care, brakes, suspension, 12V electrical checks, and general OBD fault-code scanning. High-voltage traction battery health testing, hybrid starter-generator (HSG) repair, and low-conductivity EV coolant or inverter cooling loops are not offered and require a qualified hybrid specialist.',
-      },
-      {
-        question: 'What engine oil is recommended for Hyundai Elantra and Sonata in Pakistan?',
-        answer: 'We use API SP / ILSAC GF-6 fully synthetic 5W-20 or 5W-30 engine oils formulated to protect against Low-Speed Pre-Ignition (LSPI) in Nu 2.0L and Theta II / Smartstream 2.5L engines.',
-      },
-      {
-        question: 'How do you diagnose and prevent Theta II and Smartstream engine oil consumption?',
-        answer: 'We inspect PCV oil separation, test cylinder compression, and service with high-shear synthetic lubricants.',
-      },
-      {
-        question: 'Can you service Hyundai 7-speed and 8-speed dual-clutch transmissions (DCT)?',
-        answer: 'Yes. We service dry and wet dual-clutch transmissions on Hyundai Tucson and Sonata, replacing clutch gear fluid, servicing clutch actuators, and running supported clutch adaptation checks.',
-      },
-      {
-        question: 'How do you service Hyundai Tucson electronic AWD coupling units?',
-        answer: 'We inspect the electronic AWD coupling on all-wheel-drive Tucsons, replace synthetic differential oil, and repair hydraulic pump seals to eliminate rear-axle binding noises.',
-      },
+      qa('Do you have diagnostic tools for Hyundai Sonata, Tucson, and Elantra in Islamabad?', 'Yes. We run multi-brand computerized diagnostic scanners capable of reading Smartstream engine control units, chassis warning codes, and electronic transmission modules (ADAS radar and camera calibration is not offered).'),
+      qa('What maintenance do you offer for the Hyundai Santa Fe Hybrid and Tucson Hybrid in Islamabad?', 'For Hyundai hybrid models, we handle conventional petrol-engine maintenance, conventional cooling-system care, brakes, suspension, 12V electrical checks, and general OBD fault-code scanning. High-voltage traction battery health testing, hybrid starter-generator (HSG) repair, and low-conductivity EV coolant or inverter cooling loops are not offered and require a qualified hybrid specialist.'),
+      qa('What engine oil is recommended for Hyundai Elantra and Sonata in Pakistan?', 'We use API SP / ILSAC GF-6 fully synthetic 5W-20 or 5W-30 engine oils formulated to protect against Low-Speed Pre-Ignition (LSPI) in Nu 2.0L and Theta II / Smartstream 2.5L engines.'),
+      qa('How do you diagnose and prevent Theta II and Smartstream engine oil consumption?', 'We inspect PCV oil separation, test cylinder compression, and service with high-shear synthetic lubricants.'),
+      qa('Can you service Hyundai 7-speed and 8-speed dual-clutch transmissions (DCT)?', 'Yes. We service dry and wet dual-clutch transmissions on Hyundai Tucson and Sonata, replacing clutch gear fluid, servicing clutch actuators, and running supported clutch adaptation checks.'),
+      qa('How do you service Hyundai Tucson electronic AWD coupling units?', 'We inspect the electronic AWD coupling on all-wheel-drive Tucsons, replace synthetic differential oil, and repair hydraulic pump seals to eliminate rear-axle binding noises.'),
     ],
   },
   {
@@ -609,22 +373,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Compatible VCI Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Sportage AWD Jerk / Binding During Tight Turning',
-        solution: 'Rear electro-hydraulic AWD coupling oil replacement, differential fluid flush with 75W-90, and coupling unit mechanical/electrical fault checks.',
-      },
-      {
-        issue: 'Kia Picanto Automatic Gearbox Late Shifting & High Fuel Burn',
-        solution: 'ATF fluid flush, throttle body cleaning, general OBD fault scanning, and ignition coil resistance testing.',
-      },
-      {
-        issue: 'Carnival / Sorento 3.5L V6 High-Temperature Coolant Leak',
-        solution: 'Intake manifold removal, thermostat housing seal renewal, water pump replacement, and cooling system flush.',
-      },
-      {
-        issue: 'Panoramic Sunroof Rattle, Sticking & Wind Noise on Sportage',
-        solution: 'Track cleaning, synthetic lubrication, guide rail alignment, and sunroof switch/motor inspection.',
-      },
+      fx('Sportage AWD Jerk / Binding During Tight Turning', 'Rear electro-hydraulic AWD coupling oil replacement, differential fluid flush with 75W-90, and coupling unit mechanical/electrical fault checks.'),
+      fx('Kia Picanto Automatic Gearbox Late Shifting & High Fuel Burn', 'ATF fluid flush, throttle body cleaning, general OBD fault scanning, and ignition coil resistance testing.'),
+      fx('Carnival / Sorento 3.5L V6 High-Temperature Coolant Leak', 'Intake manifold removal, thermostat housing seal renewal, water pump replacement, and cooling system flush.'),
+      fx('Panoramic Sunroof Rattle, Sticking & Wind Noise on Sportage', 'Track cleaning, synthetic lubrication, guide rail alignment, and sunroof switch/motor inspection.'),
     ],
     specializedServices: [
       'Computerized Kia Diagnostic Scans & DTC Troubleshooting',
@@ -634,34 +386,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Suspension Control Arm Bushings, Shock Absorber & Computerized Wheel Alignment',
       'Brake Pad & Rotor Replacement for Heavy SUVs',
       'TPU Paint Protection Film (PPF) for Sportage & Carnival',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 3,500 - PKR 150,000',
     faqs: [
-      {
-        question: 'Why does my Kia Sportage AWD shudder when making sharp turns in parking?',
-        answer: 'This often points to the electro-hydraulic AWD rear differential coupling. We inspect the coupling clutch pack, flush the differential gear oil with manufacturer-spec synthetic lubricant, and service or replace worn coupling units.',
-      },
-      {
-        question: 'Do you service the Kia Grand Carnival 3.3 / 3.5 V6 and 2.2 CRDi Diesel in Islamabad?',
-        answer: 'Yes. We service Kia Grand Carnival models, handling diesel common-rail injectors, DPF cleaning, V6 timing chain replacements, water pumps, and rear AC lines.',
-      },
-      {
-        question: 'Can I keep detailed service records for my Kia maintenance visits?',
-        answer: 'Yes. We follow scheduled maintenance intervals, install manufacturer-spec filters and fluids, and provide itemized service invoices and inspection records.',
-      },
-      {
-        question: 'How do you fix the steering wheel MDPS flexible coupler knocking noise on Kia Sportage?',
-        answer: 'A clicking sound in the steering wheel over bumps is commonly caused by a worn Motor Driven Power Steering (MDPS) rubber coupler. We disassemble the steering column motor and install a replacement dampener.',
-      },
-      {
-        question: 'How often should Kia 6-speed and 8-speed automatic transmission fluid be serviced?',
-        answer: 'We recommend changing ATF (SP-IV / SP-IV-RR) around every 50,000 km in Pakistan to maintain smooth shifts and help protect torque converter lock-up clutches.',
-      },
-      {
-        question: 'What maintenance and diagnostics do you offer for Kia Sorento V6, Hybrid, and EV models?',
-        answer: 'We perform mechanical maintenance for Kia Sorento 2.4L and 3.5L Lambda V6 petrol engines. For Kia Sorento 1.6T Hybrid, Niro EV, and EV6 models, we limit support to general OBD fault-code scanning, 12V electrical checks, conventional mechanical services, brakes, suspension, alignment, and cabin AC care. We do not offer high-voltage traction battery testing or repair, electric-motor and inverter servicing, or specialist EV powertrain repairs.',
-      },
+      qa('Why does my Kia Sportage AWD shudder when making sharp turns in parking?', 'This often points to the electro-hydraulic AWD rear differential coupling. We inspect the coupling clutch pack, flush the differential gear oil with manufacturer-spec synthetic lubricant, and service or replace worn coupling units.'),
+      qa('Do you service the Kia Grand Carnival 3.3 / 3.5 V6 and 2.2 CRDi Diesel in Islamabad?', 'Yes. We service Kia Grand Carnival models, handling diesel common-rail injectors, DPF cleaning, V6 timing chain replacements, water pumps, and rear AC lines.'),
+      qa('Can I keep detailed service records for my Kia maintenance visits?', 'Yes. We follow scheduled maintenance intervals, install manufacturer-spec filters and fluids, and provide itemized service invoices and inspection records.'),
+      qa('How do you fix the steering wheel MDPS flexible coupler knocking noise on Kia Sportage?', 'A clicking sound in the steering wheel over bumps is commonly caused by a worn Motor Driven Power Steering (MDPS) rubber coupler. We disassemble the steering column motor and install a replacement dampener.'),
+      qa('How often should Kia 6-speed and 8-speed automatic transmission fluid be serviced?', 'We recommend changing ATF (SP-IV / SP-IV-RR) around every 50,000 km in Pakistan to maintain smooth shifts and help protect torque converter lock-up clutches.'),
+      qa('What maintenance and diagnostics do you offer for Kia Sorento V6, Hybrid, and EV models?', 'We perform mechanical maintenance for Kia Sorento 2.4L and 3.5L Lambda V6 petrol engines. For Kia Sorento 1.6T Hybrid, Niro EV, and EV6 models, we limit support to general OBD fault-code scanning, 12V electrical checks, conventional mechanical services, brakes, suspension, alignment, and cabin AC care. We do not offer high-voltage traction battery testing or repair, electric-motor and inverter servicing, or specialist EV powertrain repairs.'),
     ],
   },
   {
@@ -682,22 +416,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic Scanners & CAN Telemetry Interfaces',
     commonIssuesAndFixes: [
-      {
-        issue: 'Changan Alsvin 5-Speed DCT Shifting Delay & Rattle in Stop-and-Go Traffic',
-        solution: 'Wet/dry DCT valve-body cleaning, transmission fluid flush with approved low-viscosity DCT fluid, and supported clutch adaptation checks.',
-      },
-      {
-        issue: 'Oshan X7 Blue Core 1.5T Engine Spark Knock & High Summer Coolant Temps',
-        solution: 'Direct-injection high-pressure fuel pump diagnostics, intake manifold decoking, synthetic 0W-20/5W-30 oil service, and coolant flush.',
-      },
-      {
-        issue: 'Changan Oshan X7 Chassis, Steering & Warning-Light Checks',
-        solution: 'General OBD fault-code scanning, steering and suspension mechanical inspection, and computerized wheel alignment (ADAS radar and camera calibration is not offered).',
-      },
-      {
-        issue: 'Changan Karvaan Rear Leaf Spring Squeak & Differential Drone',
-        solution: 'Leaf spring bushing replacement, differential gear oil flush with 80W-90, and axle bearing inspection.',
-      },
+      fx('Changan Alsvin 5-Speed DCT Shifting Delay & Rattle in Stop-and-Go Traffic', 'Wet/dry DCT valve-body cleaning, transmission fluid flush with approved low-viscosity DCT fluid, and supported clutch adaptation checks.'),
+      fx('Oshan X7 Blue Core 1.5T Engine Spark Knock & High Summer Coolant Temps', 'Direct-injection high-pressure fuel pump diagnostics, intake manifold decoking, synthetic 0W-20/5W-30 oil service, and coolant flush.'),
+      fx('Changan Oshan X7 Chassis, Steering & Warning-Light Checks', 'General OBD fault-code scanning, steering and suspension mechanical inspection, and computerized wheel alignment (ADAS radar and camera calibration is not offered).'),
+      fx('Changan Karvaan Rear Leaf Spring Squeak & Differential Drone', 'Leaf spring bushing replacement, differential gear oil flush with 80W-90, and axle bearing inspection.'),
     ],
     specializedServices: [
       'Computerized Changan Diagnostics & General OBD Scans',
@@ -707,34 +429,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Suspension, Steering Rack & Computerized Wheel Alignment',
       'Car AC Gas Recharge & Compressor Repair',
       'TPU Paint Protection Film (PPF) for Oshan X7 & Deepal S07',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 3,000 - PKR 135,000',
     faqs: [
-      {
-        question: 'Can you service Changan Oshan X7 7-speed Wet DCT transmission in Islamabad?',
-        answer: 'Yes. We service the Changan Oshan X7 1.5T Blue Core with 7-speed wet dual-clutch transmission—flushing specialized wet DCT fluids, replacing filters, and performing supported clutch adaptation checks.',
-      },
-      {
-        question: 'Do you source spare parts and filters for Changan Alsvin and Oshan X7?',
-        answer: 'Yes. We source Changan-spec engine oil filters, air filters, cabin filters, spark plugs, brake pads, and suspension components for scheduled services and repairs.',
-      },
-      {
-        question: 'What services do you provide for Changan Deepal S07 and L07 models?',
-        answer: 'For Deepal S07 and L07 models, we provide general OBD fault-code scanning, 12V electrical checks, conventional brake and suspension servicing, computerized wheel alignment, cabin AC care, and PPF. High-voltage traction battery testing, inverter diagnostics, and electric-drive axle servicing are not offered.',
-      },
-      {
-        question: 'How do you diagnose Blue Core turbocharger boost pressure and intercooler leaks?',
-        answer: 'We run intake and boost pressure leak tests across the charge-pipe tract, test electronic wastegate solenoids, and inspect intercooler couplers for boost leaks on Alsvin and Oshan models.',
-      },
-      {
-        question: 'Do you calibrate Changan ADAS radar or 360-degree camera systems?',
-        answer: 'No. HyperTune Garage performs general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment, which does not calibrate ADAS radar or camera sensors. Specialist ADAS calibration requires an equipped provider.',
-      },
-      {
-        question: 'How often should the wet dual-clutch transmission fluid be changed on an Oshan X7?',
-        answer: 'We recommend changing wet DCT oil around every 40,000 km to help prevent clutch debris from contaminating the hydraulic valve body in summer stop-and-go driving.',
-      },
+      qa('Can you service Changan Oshan X7 7-speed Wet DCT transmission in Islamabad?', 'Yes. We service the Changan Oshan X7 1.5T Blue Core with 7-speed wet dual-clutch transmission—flushing specialized wet DCT fluids, replacing filters, and performing supported clutch adaptation checks.'),
+      qa('Do you source spare parts and filters for Changan Alsvin and Oshan X7?', 'Yes. We source Changan-spec engine oil filters, air filters, cabin filters, spark plugs, brake pads, and suspension components for scheduled services and repairs.'),
+      qa('What services do you provide for Changan Deepal S07 and L07 models?', 'For Deepal S07 and L07 models, we provide general OBD fault-code scanning, 12V electrical checks, conventional brake and suspension servicing, computerized wheel alignment, cabin AC care, and PPF. High-voltage traction battery testing, inverter diagnostics, and electric-drive axle servicing are not offered.'),
+      qa('How do you diagnose Blue Core turbocharger boost pressure and intercooler leaks?', 'We run intake and boost pressure leak tests across the charge-pipe tract, test electronic wastegate solenoids, and inspect intercooler couplers for boost leaks on Alsvin and Oshan models.'),
+      qa('Do you calibrate Changan ADAS radar or 360-degree camera systems?', 'No. HyperTune Garage performs general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment, which does not calibrate ADAS radar or camera sensors. Specialist ADAS calibration requires an equipped provider.'),
+      qa('How often should the wet dual-clutch transmission fluid be changed on an Oshan X7?', 'We recommend changing wet DCT oil around every 40,000 km to help prevent clutch debris from contaminating the hydraulic valve body in summer stop-and-go driving.'),
     ],
   },
   {
@@ -755,22 +459,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & OBD Telemetry Scanner',
     commonIssuesAndFixes: [
-      {
-        issue: 'Haval H6 HEV Warning Lights & Powertrain Drivability Codes',
-        solution: 'General OBD fault-code scanning, petrol engine and fluid inspection, and 12V battery checks; high-voltage battery balancing, cooling-loop bleeding, or specialist DHT hybrid-drive repair requires a qualified hybrid specialist.',
-      },
-      {
-        issue: 'Haval Jolion / H6 7-Speed Wet DCT Gear Shudder During City Traffic',
-        solution: 'DCT fluid change with GWM-spec low-viscosity transmission oil and supported DCT clutch adaptation checks.',
-      },
-      {
-        issue: 'Haval H6 Steering Pull, Sensor Warning Lights & Wheel Misalignment',
-        solution: 'General OBD fault-code scanning, steering linkage and bushing inspection, and computerized four-wheel alignment (specialist ADAS radar and camera calibration is not offered).',
-      },
-      {
-        issue: 'Brake Squeal & Heavy Dust on Haval H6 AWD Rotors',
-        solution: 'Brake pad and rotor inspection and replacement, and caliper slider lubrication.',
-      },
+      fx('Haval H6 HEV Warning Lights & Powertrain Drivability Codes', 'General OBD fault-code scanning, petrol engine and fluid inspection, and 12V battery checks; high-voltage battery balancing, cooling-loop bleeding, or specialist DHT hybrid-drive repair requires a qualified hybrid specialist.'),
+      fx('Haval Jolion / H6 7-Speed Wet DCT Gear Shudder During City Traffic', 'DCT fluid change with GWM-spec low-viscosity transmission oil and supported DCT clutch adaptation checks.'),
+      fx('Haval H6 Steering Pull, Sensor Warning Lights & Wheel Misalignment', 'General OBD fault-code scanning, steering linkage and bushing inspection, and computerized four-wheel alignment (specialist ADAS radar and camera calibration is not offered).'),
+      fx('Brake Squeal & Heavy Dust on Haval H6 AWD Rotors', 'Brake pad and rotor inspection and replacement, and caliper slider lubrication.'),
     ],
     specializedServices: [
       'Haval GWM Computer Scans & General OBD Telemetry',
@@ -780,34 +472,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Brake Overhauls & Computerized Wheel Alignment',
       'GWM Tank 500 Off-Road Suspension & 4x4 Maintenance',
       'TPU Paint Protection Film (PPF) for Haval H6 & Jolion',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 4,500 - PKR 165,000',
     faqs: [
-      {
-        question: 'Can you service Haval H6 1.5T and 2.0T 7-speed dual-clutch gearboxes in Islamabad?',
-        answer: 'Yes. We service the Great Wall Motor (GWM) 7DCT wet dual-clutch transmission used in Haval H6 and Jolion, executing fluid exchanges and supported clutch adaptation checks.',
-      },
-      {
-        question: 'Do you service Haval H6 HEV and Jolion Hybrid battery systems?',
-        answer: 'No. HyperTune Garage does not inspect, test, repair, or service high-voltage hybrid battery packs, hybrid cooling loops, or DHT electric-drive units. On Haval H6 HEV and Jolion Hybrid models, we provide general OBD fault-code scanning, 12V auxiliary battery checks, petrol-engine maintenance, brake, suspension, and AC servicing, while high-voltage battery or hybrid-drive work requires a qualified specialist.',
-      },
-      {
-        question: 'Can you scan Haval warning lights or perform ADAS radar and camera calibration?',
-        answer: 'We perform general OBD fault-code scanning to read stored warning codes alongside steering, suspension, and computerized wheel alignment checks. HyperTune Garage does not perform ADAS radar, lane-camera, blind-spot, or 360-camera calibration, which requires specialist dealer or ADAS equipment.',
-      },
-      {
-        question: 'How do you troubleshoot Haval infotainment screen freezing and instrument cluster lag?',
-        answer: 'We run general OBD fault-code scans, check battery voltage and charging stability, and trace power and ground wiring faults; infotainment firmware updates require an authorized dealer or specialist.',
-      },
-      {
-        question: 'What synthetic engine oil and maintenance schedule does HyperTune use for Haval engines?',
-        answer: 'We use API SP / ACEA C2/C5 0W-20 and 5W-30 fully synthetic lubricants matched to GWM direct-injection turbo engines.',
-      },
-      {
-        question: 'Do you source GWM Haval brake pads, air filters, and cooling components?',
-        answer: 'Yes. We source Haval-spec consumables including brake pads, oil filters, spark plugs, and coolant hoses for scheduled servicing and repairs.',
-      },
+      qa('Can you service Haval H6 1.5T and 2.0T 7-speed dual-clutch gearboxes in Islamabad?', 'Yes. We service the Great Wall Motor (GWM) 7DCT wet dual-clutch transmission used in Haval H6 and Jolion, executing fluid exchanges and supported clutch adaptation checks.'),
+      qa('Do you service Haval H6 HEV and Jolion Hybrid battery systems?', 'No. HyperTune Garage does not inspect, test, repair, or service high-voltage hybrid battery packs, hybrid cooling loops, or DHT electric-drive units. On Haval H6 HEV and Jolion Hybrid models, we provide general OBD fault-code scanning, 12V auxiliary battery checks, petrol-engine maintenance, brake, suspension, and AC servicing, while high-voltage battery or hybrid-drive work requires a qualified specialist.'),
+      qa('Can you scan Haval warning lights or perform ADAS radar and camera calibration?', 'We perform general OBD fault-code scanning to read stored warning codes alongside steering, suspension, and computerized wheel alignment checks. HyperTune Garage does not perform ADAS radar, lane-camera, blind-spot, or 360-camera calibration, which requires specialist dealer or ADAS equipment.'),
+      qa('How do you troubleshoot Haval infotainment screen freezing and instrument cluster lag?', 'We run general OBD fault-code scans, check battery voltage and charging stability, and trace power and ground wiring faults; infotainment firmware updates require an authorized dealer or specialist.'),
+      qa('What synthetic engine oil and maintenance schedule does HyperTune use for Haval engines?', 'We use API SP / ACEA C2/C5 0W-20 and 5W-30 fully synthetic lubricants matched to GWM direct-injection turbo engines.'),
+      qa('Do you source GWM Haval brake pads, air filters, and cooling components?', 'Yes. We source Haval-spec consumables including brake pads, oil filters, spark plugs, and coolant hoses for scheduled servicing and repairs.'),
     ],
   },
   {
@@ -828,22 +502,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & OBD Fault-Code Scanning',
     commonIssuesAndFixes: [
-      {
-        issue: 'MG HS 7-Speed DCT Gearbox Clunking & Hesitation in 1st/2nd Gear',
-        solution: 'Supported adaptation checks, DCT hydraulic fluid flush with low-friction oil, and road-load shift checks.',
-      },
-      {
-        issue: 'MG HS 1.5T Turbo Boost Drop & Check Engine Light (P0299)',
-        solution: 'Electronic turbo wastegate solenoid diagnosis, intercooler boost hose pressure leak test, and direct injector cleaning.',
-      },
-      {
-        issue: 'MG ZS EV / HS PHEV Warning Lights & Drivetrain Alerts',
-        solution: 'General OBD fault-code scanning, 12V auxiliary battery testing, and mechanical/cooling system checks; high-voltage battery isolation testing, inverter cooling flushes, or battery pack repair requires a qualified EV specialist.',
-      },
-      {
-        issue: 'Electronic Power Steering Stiffness, Pulling & Warning Lights',
-        solution: 'General OBD fault-code scanning, steering rack and tie-rod inspection, and computerized wheel alignment (ADAS front windscreen camera calibration is not offered).',
-      },
+      fx('MG HS 7-Speed DCT Gearbox Clunking & Hesitation in 1st/2nd Gear', 'Supported adaptation checks, DCT hydraulic fluid flush with low-friction oil, and road-load shift checks.'),
+      fx('MG HS 1.5T Turbo Boost Drop & Check Engine Light (P0299)', 'Electronic turbo wastegate solenoid diagnosis, intercooler boost hose pressure leak test, and direct injector cleaning.'),
+      fx('MG ZS EV / HS PHEV Warning Lights & Drivetrain Alerts', 'General OBD fault-code scanning, 12V auxiliary battery testing, and mechanical/cooling system checks; high-voltage battery isolation testing, inverter cooling flushes, or battery pack repair requires a qualified EV specialist.'),
+      fx('Electronic Power Steering Stiffness, Pulling & Warning Lights', 'General OBD fault-code scanning, steering rack and tie-rod inspection, and computerized wheel alignment (ADAS front windscreen camera calibration is not offered).'),
     ],
     specializedServices: [
       'Computerized MG Health Scans & Live Sensor Telemetry',
@@ -853,34 +515,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Brake Pad & Disc Replacement & ABS Warning-Light Diagnostics',
       'Suspension Strut & Control Arm Bushing Overhaul',
       'TPU Paint Protection Film (PPF) for MG HS & MG GT',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 4,000 - PKR 160,000',
     faqs: [
-      {
-        question: 'How do you fix DCT transmission lag and jerky acceleration on MG HS in Islamabad?',
-        answer: 'MG HS dual-clutch hesitation is addressed by inspecting clutch clearance values, flushing transmission/actuator fluid, and running supported adaptation checks.',
-      },
-      {
-        question: 'Can you service MG ZS EV and MG4 electric vehicle high-voltage batteries?',
-        answer: 'No. HyperTune Garage does not perform high-voltage EV battery diagnostics, state-of-health (SOH) testing, insulation resistance checks, or battery pack repair. For MG EV and PHEV owners, we provide general OBD fault-code scanning, 12V battery checks, brake, suspension, wheel alignment, AC, and PPF services, while high-voltage battery or electric-drive work requires a qualified EV specialist.',
-      },
-      {
-        question: 'Why does the MG HS 1.5T engine run hot in summer and how do you resolve it?',
-        answer: 'High under-hood temperatures can expose air pockets in the cooling circuit, thermostat issues, or weak radiator fans. We perform cooling circuit vacuum bleeding and radiator fan operation checks.',
-      },
-      {
-        question: 'How do you repair MG electric tailgate actuator and panoramic sunroof squeaks?',
-        answer: 'We clean and lubricate panoramic sunroof sliding tracks and replace failing electric tailgate spindle struts to restore smooth motorized operation.',
-      },
-      {
-        question: 'How do you run computerized MG diagnostic scans?',
-        answer: 'We use multi-brand computerized diagnostic scanners to read fault codes, run module tests, and perform supported adaptation checks across MG HS, ZS, and GT models.',
-      },
-      {
-        question: 'Can you supply MG-spec spark plugs, ignition coils, and brake pads?',
-        answer: 'Yes. We source MG-spec parts including iridium spark plugs, ignition coils, filters, and brake pads matched to your vehicle estimate.',
-      },
+      qa('How do you fix DCT transmission lag and jerky acceleration on MG HS in Islamabad?', 'MG HS dual-clutch hesitation is addressed by inspecting clutch clearance values, flushing transmission/actuator fluid, and running supported adaptation checks.'),
+      qa('Can you service MG ZS EV and MG4 electric vehicle high-voltage batteries?', 'No. HyperTune Garage does not perform high-voltage EV battery diagnostics, state-of-health (SOH) testing, insulation resistance checks, or battery pack repair. For MG EV and PHEV owners, we provide general OBD fault-code scanning, 12V battery checks, brake, suspension, wheel alignment, AC, and PPF services, while high-voltage battery or electric-drive work requires a qualified EV specialist.'),
+      qa('Why does the MG HS 1.5T engine run hot in summer and how do you resolve it?', 'High under-hood temperatures can expose air pockets in the cooling circuit, thermostat issues, or weak radiator fans. We perform cooling circuit vacuum bleeding and radiator fan operation checks.'),
+      qa('How do you repair MG electric tailgate actuator and panoramic sunroof squeaks?', 'We clean and lubricate panoramic sunroof sliding tracks and replace failing electric tailgate spindle struts to restore smooth motorized operation.'),
+      qa('How do you run computerized MG diagnostic scans?', 'We use multi-brand computerized diagnostic scanners to read fault codes, run module tests, and perform supported adaptation checks across MG HS, ZS, and GT models.'),
+      qa('Can you supply MG-spec spark plugs, ignition coils, and brake pads?', 'Yes. We source MG-spec parts including iridium spark plugs, ignition coils, filters, and brake pads matched to your vehicle estimate.'),
     ],
   },
   {
@@ -901,22 +545,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized OBD Diagnostics & Fault-Code Scanning',
     commonIssuesAndFixes: [
-      {
-        issue: 'BYD EV & DM-i Warning Lights or Stored Fault Codes',
-        solution: 'General OBD fault-code scanning and 12V auxiliary battery testing; high-voltage Blade Battery SOH testing, cell balancing, thermal-management balancing, or BMS programming requires a qualified BYD EV specialist.',
-      },
-      {
-        issue: 'BYD DM-i Petrol Range-Extender Engine Tune-Up & Radiator Cooling Checks',
-        solution: '1.5L Xiaoyun petrol engine periodic oil, filter, and spark plug maintenance alongside conventional radiator cooling checks (high-voltage EV cooling loops are excluded).',
-      },
-      {
-        issue: 'BYD Steering Pull, Uneven Tyre Wear & Driver-Assist Warning Lights',
-        solution: 'General OBD fault-code scanning, suspension and steering inspection, and computerized wheel alignment (specialist DiPilot ADAS radar and 360-camera calibration is not offered).',
-      },
-      {
-        issue: 'Brake Squeal, Pad Wear & Conventional Braking Vibration',
-        solution: 'Conventional brake pad and disc inspection, pad and rotor replacement, and brake fluid service.',
-      },
+      fx('BYD EV & DM-i Warning Lights or Stored Fault Codes', 'General OBD fault-code scanning and 12V auxiliary battery testing; high-voltage Blade Battery SOH testing, cell balancing, thermal-management balancing, or BMS programming requires a qualified BYD EV specialist.'),
+      fx('BYD DM-i Petrol Range-Extender Engine Tune-Up & Radiator Cooling Checks', '1.5L Xiaoyun petrol engine periodic oil, filter, and spark plug maintenance alongside conventional radiator cooling checks (high-voltage EV cooling loops are excluded).'),
+      fx('BYD Steering Pull, Uneven Tyre Wear & Driver-Assist Warning Lights', 'General OBD fault-code scanning, suspension and steering inspection, and computerized wheel alignment (specialist DiPilot ADAS radar and 360-camera calibration is not offered).'),
+      fx('Brake Squeal, Pad Wear & Conventional Braking Vibration', 'Conventional brake pad and disc inspection, pad and rotor replacement, and brake fluid service.'),
     ],
     specializedServices: [
       'Computerized BYD General OBD Fault-Code Scanning',
@@ -928,30 +560,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 4,500 - PKR 175,000',
     faqs: [
-      {
-        question: 'Can HyperTune Garage service BYD Atto 3, Seal, and Dolphin in Islamabad & Rawalpindi?',
-        answer: 'We provide general OBD fault-code scanning, 12V electrical checks, DM-i petrol engine oil and filter maintenance, cabin AC servicing, brake and suspension repairs, computerized wheel alignment, and CAD pre-cut PPF for BYD owners. We do not perform high-voltage Blade Battery testing, EV drivetrain repair, or thermal-management servicing.',
-      },
-      {
-        question: 'Do you inspect, test, or repair BYD Blade Battery packs?',
-        answer: 'No. HyperTune Garage does not inspect, load-test, balance, rebuild, or repair BYD Blade Battery packs or LFP high-voltage cells, and does not certify battery State-of-Health (SOH). General OBD scanning can read stored trouble codes, while physical high-voltage battery testing or repair requires a qualified EV specialist.',
-      },
-      {
-        question: 'Can you service BYD high-voltage EV coolant, thermal-management loops, or reduction gear oil?',
-        answer: 'No. High-voltage battery thermal-management systems, low-conductivity EV coolant loops, and electric reduction gearboxes are outside our workshop service scope and should be handled by a qualified EV specialist. We handle cabin AC refrigerant servicing, conventional DM-i petrol engine cooling checks, brakes, suspension, and alignment.',
-      },
-      {
-        question: 'How do you handle high-voltage insulation warnings and charging port faults on BYD EVs?',
-        answer: 'HyperTune Garage can run a general OBD fault-code scan to read stored alerts and check the 12V auxiliary system, but we do not perform high-voltage insulation resistance testing, HV cable repair, contactor work, or GB/T and CCS2 charging-port repairs; those require a qualified EV specialist.',
-      },
-      {
-        question: 'Can you scan BYD driver-assistance warning lights or calibrate DiPilot radar and cameras?',
-        answer: 'We perform general OBD fault-code scanning to read stored warning codes alongside bumper fitment checks, suspension repairs, and computerized wheel alignment. HyperTune Garage does not perform DiPilot radar, 360-camera, or emergency-braking calibration, which requires specialist ADAS calibration equipment.',
-      },
-      {
-        question: 'Do you install Paint Protection Film (PPF) on BYD electric vehicles?',
-        answer: 'Yes. We offer pre-cut computerized CAD TPU PPF coverage for BYD Atto 3, Seal, and Dolphin panels to help shield paint from highway stone chips.',
-      },
+      qa('Can HyperTune Garage service BYD Atto 3, Seal, and Dolphin in Islamabad & Rawalpindi?', 'We provide general OBD fault-code scanning, 12V electrical checks, DM-i petrol engine oil and filter maintenance, cabin AC servicing, brake and suspension repairs, computerized wheel alignment, and CAD pre-cut PPF for BYD owners. We do not perform high-voltage Blade Battery testing, EV drivetrain repair, or thermal-management servicing.'),
+      qa('Do you inspect, test, or repair BYD Blade Battery packs?', 'No. HyperTune Garage does not inspect, load-test, balance, rebuild, or repair BYD Blade Battery packs or LFP high-voltage cells, and does not certify battery State-of-Health (SOH). General OBD scanning can read stored trouble codes, while physical high-voltage battery testing or repair requires a qualified EV specialist.'),
+      qa('Can you service BYD high-voltage EV coolant, thermal-management loops, or reduction gear oil?', 'No. High-voltage battery thermal-management systems, low-conductivity EV coolant loops, and electric reduction gearboxes are outside our workshop service scope and should be handled by a qualified EV specialist. We handle cabin AC refrigerant servicing, conventional DM-i petrol engine cooling checks, brakes, suspension, and alignment.'),
+      qa('How do you handle high-voltage insulation warnings and charging port faults on BYD EVs?', 'HyperTune Garage can run a general OBD fault-code scan to read stored alerts and check the 12V auxiliary system, but we do not perform high-voltage insulation resistance testing, HV cable repair, contactor work, or GB/T and CCS2 charging-port repairs; those require a qualified EV specialist.'),
+      qa('Can you scan BYD driver-assistance warning lights or calibrate DiPilot radar and cameras?', 'We perform general OBD fault-code scanning to read stored warning codes alongside bumper fitment checks, suspension repairs, and computerized wheel alignment. HyperTune Garage does not perform DiPilot radar, 360-camera, or emergency-braking calibration, which requires specialist ADAS calibration equipment.'),
+      qa('Do you install Paint Protection Film (PPF) on BYD electric vehicles?', 'Yes. We offer pre-cut computerized CAD TPU PPF coverage for BYD Atto 3, Seal, and Dolphin panels to help shield paint from highway stone chips.'),
     ],
   },
   {
@@ -972,22 +586,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Hybrid Telemetry Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Tiggo 8 Pro 7-Speed Wet DCT Gear Hunting & Hesitation at Red Lights',
-        solution: 'TCU software adaptation, wet dual-clutch solenoid pressure test, and synthetic DCT transmission fluid replacement.',
-      },
-      {
-        issue: '1.6L / 2.0L TGDI ACTECO Engine Carbon Crust on Intake Valves',
-        solution: 'Intake valve carbon cleaning, high-pressure direct fuel injector cleaning, and iridium spark plugs.',
-      },
-      {
-        issue: 'Chery Tiggo 4 Pro CVT Acceleration Drone & Whining Noise',
-        solution: 'CVT fluid flush with approved high-shear fluid, internal magnet pan clean, and transmission line pressure reset.',
-      },
-      {
-        issue: 'Electronic Parking Brake (EPB) / Hill Hold System Warning Light',
-        solution: 'Rear caliper EPB motor calibration, brake rotor skimming, and ABS sensor harness inspection.',
-      },
+      fx('Tiggo 8 Pro 7-Speed Wet DCT Gear Hunting & Hesitation at Red Lights', 'TCU software adaptation, wet dual-clutch solenoid pressure test, and synthetic DCT transmission fluid replacement.'),
+      fx('1.6L / 2.0L TGDI ACTECO Engine Carbon Crust on Intake Valves', 'Intake valve carbon cleaning, high-pressure direct fuel injector cleaning, and iridium spark plugs.'),
+      fx('Chery Tiggo 4 Pro CVT Acceleration Drone & Whining Noise', 'CVT fluid flush with approved high-shear fluid, internal magnet pan clean, and transmission line pressure reset.'),
+      fx('Electronic Parking Brake (EPB) / Hill Hold System Warning Light', 'Rear caliper EPB motor calibration, brake rotor skimming, and ABS sensor harness inspection.'),
     ],
     specializedServices: [
       'Chery Computer Scans & ACTECO Engine Sensor Diagnostics',
@@ -1000,30 +602,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 150,000',
     faqs: [
-      {
-        question: 'Can you service Chery Tiggo 4 Pro and Tiggo 8 Pro in Islamabad?',
-        answer: 'Yes. We provide maintenance and repair for Chery Tiggo 4 Pro and Tiggo 8 Pro, including 1.5T, 1.6T, and 2.0T TGDI engine diagnostics, dual-clutch transmission flushes, and suspension work.',
-      },
-      {
-        question: 'How do you maintain the 1.6T and 2.0T TGDI engines on Chery Tiggo models?',
-        answer: 'We use API SP full synthetic oils to protect against turbo coking and timing chain wear, inspect intercooler charge piping, and service high-pressure direct injectors.',
-      },
-      {
-        question: 'How often should the 7-speed wet dual-clutch transmission fluid be changed on Chery?',
-        answer: 'We recommend replacing wet DCT transmission fluid and internal filter elements around every 40,000 km to help maintain smooth shifting and reduce clutch shudder.',
-      },
-      {
-        question: 'Can you diagnose Chery electronic parking brake and auto-hold glitches?',
-        answer: 'Yes. We test electronic parking brake (EPB) actuator caliper motors, inspect wheel speed sensors, and calibrate auto-hold thresholds using computer diagnostics.',
-      },
-      {
-        question: 'Do you source oil filters and lubricants for Chery vehicles?',
-        answer: 'Yes. We source Chery-spec replacement filters, spark plugs, brake pads, and approved synthetic lubricants at our Islamabad workshop.',
-      },
-      {
-        question: 'Can you service Chery Tiggo dual-zone automatic climate control systems?',
-        answer: 'Yes. We service Tiggo HVAC systems, repairing blend door actuators, leak-testing condensers, and recharging measured R134a refrigerant.',
-      },
+      qa('Can you service Chery Tiggo 4 Pro and Tiggo 8 Pro in Islamabad?', 'Yes. We provide maintenance and repair for Chery Tiggo 4 Pro and Tiggo 8 Pro, including 1.5T, 1.6T, and 2.0T TGDI engine diagnostics, dual-clutch transmission flushes, and suspension work.'),
+      qa('How do you maintain the 1.6T and 2.0T TGDI engines on Chery Tiggo models?', 'We use API SP full synthetic oils to protect against turbo coking and timing chain wear, inspect intercooler charge piping, and service high-pressure direct injectors.'),
+      qa('How often should the 7-speed wet dual-clutch transmission fluid be changed on Chery?', 'We recommend replacing wet DCT transmission fluid and internal filter elements around every 40,000 km to help maintain smooth shifting and reduce clutch shudder.'),
+      qa('Can you diagnose Chery electronic parking brake and auto-hold glitches?', 'Yes. We test electronic parking brake (EPB) actuator caliper motors, inspect wheel speed sensors, and calibrate auto-hold thresholds using computer diagnostics.'),
+      qa('Do you source oil filters and lubricants for Chery vehicles?', 'Yes. We source Chery-spec replacement filters, spark plugs, brake pads, and approved synthetic lubricants at our Islamabad workshop.'),
+      qa('Can you service Chery Tiggo dual-zone automatic climate control systems?', 'Yes. We service Tiggo HVAC systems, repairing blend door actuators, leak-testing condensers, and recharging measured R134a refrigerant.'),
     ],
   },
   {
@@ -1043,22 +627,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Diesel Common Rail Testing',
     commonIssuesAndFixes: [
-      {
-        issue: '4JJ1 / 4JJ3 Engine Black Smoke & Loss of Boost on Highway Climb',
-        solution: 'Variable geometry turbocharger (VGT) vane cleaning, mechanical actuator inspection, and common rail diesel injector servicing.',
-      },
-      {
-        issue: 'D-Max 4x4 Electronic Shift-on-the-Fly Selector Flashing',
-        solution: 'Transfer case shift actuator solenoid testing, wiring harness repair, and front differential vacuum actuator service.',
-      },
-      {
-        issue: 'Heavy Leaf Spring Rattle & Rough Ride on Rawalpindi-Islamabad Terrain',
-        solution: 'Shackle bushing replacement, greaseable shackle pins, and heavy-duty shock absorber replacement.',
-      },
-      {
-        issue: 'Aisin 6-Speed Automatic Transmission Shudder Under Heavy Load',
-        solution: 'Transmission fluid flush with Isuzu-spec ATF, valve body solenoid clean, and transmission pan filter renewal.',
-      },
+      fx('4JJ1 / 4JJ3 Engine Black Smoke & Loss of Boost on Highway Climb', 'Variable geometry turbocharger (VGT) vane cleaning, mechanical actuator inspection, and common rail diesel injector servicing.'),
+      fx('D-Max 4x4 Electronic Shift-on-the-Fly Selector Flashing', 'Transfer case shift actuator solenoid testing, wiring harness repair, and front differential vacuum actuator service.'),
+      fx('Heavy Leaf Spring Rattle & Rough Ride on Rawalpindi-Islamabad Terrain', 'Shackle bushing replacement, greaseable shackle pins, and heavy-duty shock absorber replacement.'),
+      fx('Aisin 6-Speed Automatic Transmission Shudder Under Heavy Load', 'Transmission fluid flush with Isuzu-spec ATF, valve body solenoid clean, and transmission pan filter renewal.'),
     ],
     specializedServices: [
       'Computerized Isuzu Fault Scans & Common-Rail Diagnostics',
@@ -1071,30 +643,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 4,000 - PKR 220,000',
     faqs: [
-      {
-        question: 'Can you service Isuzu D-Max 3.0L and 1.9L BluePower turbo diesel engines in Islamabad?',
-        answer: 'Yes. We service Isuzu 4JJ1, 4JJ3 3.0L, and RZ4E 1.9L D-Max diesel engines, handling common-rail injection pumps, turbochargers, and valve train repairs.',
-      },
-      {
-        question: 'How do you clean choked Isuzu D-Max DPF filters and EGR valves?',
-        answer: 'We inspect soot loading via computerized diagnostics and carefully clean carbon-choked EGR coolers and serviceable DPFs without damaging catalyst substrates (specialist forced DPF regeneration and ECU injector coding are not offered).',
-      },
-      {
-        question: 'How do you service Isuzu 4x4 Terrain Command shift-on-the-fly transfer cases?',
-        answer: 'We service electronic 4WD shift actuators, repair transfer case components, replace output shaft seals, and refill with synthetic gear lubricants.',
-      },
-      {
-        question: 'How often should diesel fuel filters and water separators be replaced on D-Max?',
-        answer: 'Given local diesel fuel quality, fuel filters and water separators should be drained at routine checks and replaced on schedule to help protect high-pressure fuel injectors.',
-      },
-      {
-        question: 'Can you overhaul Isuzu heavy-duty leaf spring and independent front suspensions?',
-        answer: 'Yes. We replace worn leaf spring bushings, shackle pins, front control arm ball joints, and shock absorbers.',
-      },
-      {
-        question: 'What engine oil spec is required for Isuzu common-rail diesel engines in Pakistan?',
-        answer: 'We use API CK-4 / CJ-4 15W-40 and 5W-40 heavy-duty synthetic diesel motor oils formulated to control soot dispersion and resist thermal oxidation.',
-      },
+      qa('Can you service Isuzu D-Max 3.0L and 1.9L BluePower turbo diesel engines in Islamabad?', 'Yes. We service Isuzu 4JJ1, 4JJ3 3.0L, and RZ4E 1.9L D-Max diesel engines, handling common-rail injection pumps, turbochargers, and valve train repairs.'),
+      qa('How do you clean choked Isuzu D-Max DPF filters and EGR valves?', 'We inspect soot loading via computerized diagnostics and carefully clean carbon-choked EGR coolers and serviceable DPFs without damaging catalyst substrates (specialist forced DPF regeneration and ECU injector coding are not offered).'),
+      qa('How do you service Isuzu 4x4 Terrain Command shift-on-the-fly transfer cases?', 'We service electronic 4WD shift actuators, repair transfer case components, replace output shaft seals, and refill with synthetic gear lubricants.'),
+      qa('How often should diesel fuel filters and water separators be replaced on D-Max?', 'Given local diesel fuel quality, fuel filters and water separators should be drained at routine checks and replaced on schedule to help protect high-pressure fuel injectors.'),
+      qa('Can you overhaul Isuzu heavy-duty leaf spring and independent front suspensions?', 'Yes. We replace worn leaf spring bushings, shackle pins, front control arm ball joints, and shock absorbers.'),
+      qa('What engine oil spec is required for Isuzu common-rail diesel engines in Pakistan?', 'We use API CK-4 / CJ-4 15W-40 and 5W-40 heavy-duty synthetic diesel motor oils formulated to control soot dispersion and resist thermal oxidation.'),
     ],
   },
   {
@@ -1114,22 +668,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'FAW Diagnostic Scanner & OBD-II Multiplexer',
     commonIssuesAndFixes: [
-      {
-        issue: 'FAW V2 Engine Idle Hunting, RPM Fluctuations & Low Mileage',
-        solution: 'Throttle body carbon clean, idle air control (IAC) valve testing, oxygen sensor diagnostic, and spark plug replacement.',
-      },
-      {
-        issue: 'FAW X-PV / Carrier Overheating in Summer Traffic',
-        solution: 'Radiator descaling and flushing, water pump replacement, electric cooling fan relay testing, and coolant flush.',
-      },
-      {
-        issue: 'Gear Grinding & Hard Shifting into 1st / Reverse on FAW V2',
-        solution: 'Clutch release bearing replacement, clutch pressure plate renewal, and transmission gear oil service.',
-      },
-      {
-        issue: 'Front Suspension Squeaks & Steering Wobble on Islamabad Highway',
-        solution: 'Control arm bushing renewal, tie rod end replacement, and computerized wheel alignment.',
-      },
+      fx('FAW V2 Engine Idle Hunting, RPM Fluctuations & Low Mileage', 'Throttle body carbon clean, idle air control (IAC) valve testing, oxygen sensor diagnostic, and spark plug replacement.'),
+      fx('FAW X-PV / Carrier Overheating in Summer Traffic', 'Radiator descaling and flushing, water pump replacement, electric cooling fan relay testing, and coolant flush.'),
+      fx('Gear Grinding & Hard Shifting into 1st / Reverse on FAW V2', 'Clutch release bearing replacement, clutch pressure plate renewal, and transmission gear oil service.'),
+      fx('Front Suspension Squeaks & Steering Wobble on Islamabad Highway', 'Control arm bushing renewal, tie rod end replacement, and computerized wheel alignment.'),
     ],
     specializedServices: [
       'FAW Computer Diagnostic Health Scans & Sensor Reset',
@@ -1142,30 +684,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 2,500 - PKR 65,000',
     faqs: [
-      {
-        question: 'Can you service FAW V2 1.3L engines and manual transmissions in Islamabad?',
-        answer: 'Yes. We provide mechanical and electrical servicing for FAW V2 hatchbacks, including 1.3L 4-cylinder engine servicing, clutch plate replacement, and gearbox overhauls.',
-      },
-      {
-        question: 'How do you fix FAW Carrier and X-PV commercial van overheating in summer?',
-        answer: 'Summer overheating in under-seat engines is addressed by flushing mineral scale from the cooling system, replacing stuck thermostats, servicing radiators, and checking electric fan relays.',
-      },
-      {
-        question: 'Where do you source FAW spare parts and suspension components?',
-        answer: 'We source FAW-spec replacement parts including suspension tie rods, ball joints, brake rotors, brake master cylinders, and engine mountings.',
-      },
-      {
-        question: 'How do you troubleshoot FAW electronic fuel injection and throttle body idling?',
-        answer: 'We clean electronic throttle bodies, test manifold absolute pressure (MAP) sensors, and check idle air control operation to restore steady idling.',
-      },
-      {
-        question: 'Can you repair FAW air conditioning compressor leaks and weak cooling?',
-        answer: 'Yes. We test AC compressor pressures, inspect front and rear evaporator cooling coils for leaks, and recharge with measured R134a refrigerant.',
-      },
-      {
-        question: 'What maintenance schedule does HyperTune recommend for FAW vehicles?',
-        answer: 'We follow vehicle-specific intervals—typically oil and filter changes every 5,000 km, gear oil and brake fluid checks every 20,000 km, and regular suspension inspection.',
-      },
+      qa('Can you service FAW V2 1.3L engines and manual transmissions in Islamabad?', 'Yes. We provide mechanical and electrical servicing for FAW V2 hatchbacks, including 1.3L 4-cylinder engine servicing, clutch plate replacement, and gearbox overhauls.'),
+      qa('How do you fix FAW Carrier and X-PV commercial van overheating in summer?', 'Summer overheating in under-seat engines is addressed by flushing mineral scale from the cooling system, replacing stuck thermostats, servicing radiators, and checking electric fan relays.'),
+      qa('Where do you source FAW spare parts and suspension components?', 'We source FAW-spec replacement parts including suspension tie rods, ball joints, brake rotors, brake master cylinders, and engine mountings.'),
+      qa('How do you troubleshoot FAW electronic fuel injection and throttle body idling?', 'We clean electronic throttle bodies, test manifold absolute pressure (MAP) sensors, and check idle air control operation to restore steady idling.'),
+      qa('Can you repair FAW air conditioning compressor leaks and weak cooling?', 'Yes. We test AC compressor pressures, inspect front and rear evaporator cooling coils for leaks, and recharge with measured R134a refrigerant.'),
+      qa('What maintenance schedule does HyperTune recommend for FAW vehicles?', 'We follow vehicle-specific intervals—typically oil and filter changes every 5,000 km, gear oil and brake fluid checks every 20,000 km, and regular suspension inspection.'),
     ],
   },
   {
@@ -1188,22 +712,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Computerized Multi-Brand Diagnostic Scanners & Global OBD-II CAN Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Eco-Idle Flashing Orange & Stop-Start System Inoperative (Mira / Move)',
-        solution: 'Eco-Idle secondary 12V EFB battery health check, charging-circuit inspection, and EFB battery replacement.',
-      },
-      {
-        issue: 'CVT Transmission Drone, Whining & Hesitation on Incline',
-        solution: 'CVT fluid flush with Daihatsu-spec Amix CVT Fluid-DC, pan magnet cleaning, strainer replacement, and supported CVT adaptation.',
-      },
-      {
-        issue: 'KF-VE / KF-DET 660cc Engine Oil Burning & Rattle on Acceleration',
-        solution: 'Piston ring cleaning, valve stem seal replacement, PCV valve renewal, and synthetic 0W-20/5W-30 oil service.',
-      },
-      {
-        issue: 'Suspension Knocking & Strut Mount Squeaks on Rawalpindi Roads',
-        solution: 'Front strut mount replacement, lower arm bush renewal, stabilizer bar link replacement, and computerized wheel alignment.',
-      },
+      fx('Eco-Idle Flashing Orange & Stop-Start System Inoperative (Mira / Move)', 'Eco-Idle secondary 12V EFB battery health check, charging-circuit inspection, and EFB battery replacement.'),
+      fx('CVT Transmission Drone, Whining & Hesitation on Incline', 'CVT fluid flush with Daihatsu-spec Amix CVT Fluid-DC, pan magnet cleaning, strainer replacement, and supported CVT adaptation.'),
+      fx('KF-VE / KF-DET 660cc Engine Oil Burning & Rattle on Acceleration', 'Piston ring cleaning, valve stem seal replacement, PCV valve renewal, and synthetic 0W-20/5W-30 oil service.'),
+      fx('Suspension Knocking & Strut Mount Squeaks on Rawalpindi Roads', 'Front strut mount replacement, lower arm bush renewal, stabilizer bar link replacement, and computerized wheel alignment.'),
     ],
     specializedServices: [
       'Full-System Computerized Diagnostics & Eco-Idle Battery Checks',
@@ -1213,34 +725,16 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
       'Suspension, Steering Rack & Bushing Overhaul',
       'Brake Pad & Disc Replacement & ABS Checks',
       'Ceramic Coating & Paint Protection Film (PPF) for Daihatsu Rocky & Mira',
-      'Scheduled Periodic Oil Change & Preventive Maintenance',
+      OIL_SVC,
     ],
     pricingRange: 'PKR 2,500 - PKR 75,000',
     faqs: [
-      {
-        question: 'Can you service Japanese imported Daihatsu Mira, Move, Cast, and Taft in Islamabad?',
-        answer: 'Yes. We service imported Japanese 660cc Daihatsu models, handling KF-VE naturally aspirated and KF-DET turbocharged engines, Eco-Idle circuits, and CVTs.',
-      },
-      {
-        question: 'How do you diagnose and repair Daihatsu KF engine oil consumption?',
-        answer: 'Daihatsu 660cc engines can develop stuck piston oil control rings when run on mineral oils or extended intervals. We inspect cylinder compression, service piston rings and valve stem oil seals where required, and use 0W-20 API SP synthetic oils.',
-      },
-      {
-        question: 'How often should CVT transmission fluid be replaced on Daihatsu 660cc cars?',
-        answer: 'Because of small CVT fluid capacity and urban heat, we recommend servicing Daihatsu CVT fluid around every 25,000 to 30,000 km with Daihatsu-spec CVT Fluid-DC.',
-      },
-      {
-        question: 'Does HyperTune Garage calibrate Daihatsu Smart Assist stereo forward-camera systems?',
-        answer: 'No. We provide general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment (which does not calibrate ADAS cameras). Specialist Smart Assist stereo forward-camera calibration is not offered.',
-      },
-      {
-        question: 'How do you repair Daihatsu front lower control arm and engine mount vibrations?',
-        answer: 'Excessive idle vibration is often caused by collapsed hydraulic right-hand engine mounts. We inspect and replace worn engine mounts and control arm bushings.',
-      },
-      {
-        question: 'Do you stock Daihatsu spark plugs, air filters, and brake shoes?',
-        answer: 'Yes. We source Daihatsu-spec filters, NGK iridium spark plugs, and brake friction components for routine service and repairs.',
-      },
+      qa('Can you service Japanese imported Daihatsu Mira, Move, Cast, and Taft in Islamabad?', 'Yes. We service imported Japanese 660cc Daihatsu models, handling KF-VE naturally aspirated and KF-DET turbocharged engines, Eco-Idle circuits, and CVTs.'),
+      qa('How do you diagnose and repair Daihatsu KF engine oil consumption?', 'Daihatsu 660cc engines can develop stuck piston oil control rings when run on mineral oils or extended intervals. We inspect cylinder compression, service piston rings and valve stem oil seals where required, and use 0W-20 API SP synthetic oils.'),
+      qa('How often should CVT transmission fluid be replaced on Daihatsu 660cc cars?', 'Because of small CVT fluid capacity and urban heat, we recommend servicing Daihatsu CVT fluid around every 25,000 to 30,000 km with Daihatsu-spec CVT Fluid-DC.'),
+      qa('Does HyperTune Garage calibrate Daihatsu Smart Assist stereo forward-camera systems?', 'No. We provide general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment (which does not calibrate ADAS cameras). Specialist Smart Assist stereo forward-camera calibration is not offered.'),
+      qa('How do you repair Daihatsu front lower control arm and engine mount vibrations?', 'Excessive idle vibration is often caused by collapsed hydraulic right-hand engine mounts. We inspect and replace worn engine mounts and control arm bushings.'),
+      qa('Do you stock Daihatsu spark plugs, air filters, and brake shoes?', 'Yes. We source Daihatsu-spec filters, NGK iridium spark plugs, and brake friction components for routine service and repairs.'),
     ],
   },
   {
@@ -1263,22 +757,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics, CAN Bus Interfaces & OBD Fault-Code Scanning',
     commonIssuesAndFixes: [
-      {
-        issue: 'Nissan Xtronic CVT Judder, RPM Slipping & Overheating in Hot Weather',
-        solution: 'CVT fluid flush using Nissan-spec NS-2 / NS-3 fluid, transmission oil cooler check, stepper motor inspection, and supported CVT adaptation checks.',
-      },
-      {
-        issue: 'Nissan Note e-Power Warning Lights & Range-Extender Engine Servicing',
-        solution: 'HR12DE petrol range-extender engine oil, filter, spark plug, and radiator checks, 12V auxiliary battery testing, and general OBD fault-code scanning; high-voltage battery or inverter repair requires a qualified hybrid specialist.',
-      },
-      {
-        issue: 'MR16DDT / HR15DE Engine Carbon Clog on Valves & Cold Misfire',
-        solution: 'Intake valve carbon cleaning, direct fuel injector cleaning, and iridium spark plug renewal.',
-      },
-      {
-        issue: 'Patrol Y62 V8 Suspension Knock, Sway & Steering Drift',
-        solution: 'Undercarriage suspension bushing, control-arm, and shock absorber inspection, general OBD fault scanning, and computerized wheel alignment (specialist HBMC hydraulic servicing is not offered).',
-      },
+      fx('Nissan Xtronic CVT Judder, RPM Slipping & Overheating in Hot Weather', 'CVT fluid flush using Nissan-spec NS-2 / NS-3 fluid, transmission oil cooler check, stepper motor inspection, and supported CVT adaptation checks.'),
+      fx('Nissan Note e-Power Warning Lights & Range-Extender Engine Servicing', 'HR12DE petrol range-extender engine oil, filter, spark plug, and radiator checks, 12V auxiliary battery testing, and general OBD fault-code scanning; high-voltage battery or inverter repair requires a qualified hybrid specialist.'),
+      fx('MR16DDT / HR15DE Engine Carbon Clog on Valves & Cold Misfire', 'Intake valve carbon cleaning, direct fuel injector cleaning, and iridium spark plug renewal.'),
+      fx('Patrol Y62 V8 Suspension Knock, Sway & Steering Drift', 'Undercarriage suspension bushing, control-arm, and shock absorber inspection, general OBD fault scanning, and computerized wheel alignment (specialist HBMC hydraulic servicing is not offered).'),
     ],
     specializedServices: [
       'Full-System Computerized Diagnostics & Live Telemetry Logging',
@@ -1291,30 +773,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 250,000',
     faqs: [
-      {
-        question: 'How do you prevent and repair Nissan X-Trail, Juke, and Note CVT transmission shudder?',
-        answer: 'Nissan Xtronic CVTs can suffer from valve body sticking or belt wear when fluid degrades. We replace internal paper and pan filters, flush Nissan-spec NS-3 fluid, and run supported CVT adaptation checks.',
-      },
-      {
-        question: 'Do you service Nissan Note e-Power series hybrid generators and inverters in Islamabad?',
-        answer: 'On Nissan e-Power models, HyperTune Garage services the HR12DE petrol range-extender engine, radiator cooling, brakes, suspension, 12V auxiliary battery, and general OBD fault-code scanning. We do not inspect, test, or repair high-voltage traction batteries, inverters, or inverter cooling circuits, which require a qualified hybrid specialist.',
-      },
-      {
-        question: 'Do you offer computerized diagnostic scanning and active testing for Nissan vehicles?',
-        answer: 'Yes. We use multi-brand computerized diagnostic software with compatible interfaces to read BCM fault codes, run supported CVT adaptation checks, and verify engine idle data.',
-      },
-      {
-        question: 'How often should Nissan NS-2 / NS-3 CVT fluid be changed in Pakistan?',
-        answer: 'In hot summer traffic, Nissan CVT fluid is typically serviced every 35,000 to 40,000 km to help prevent overheating limp mode and internal pulley wear.',
-      },
-      {
-        question: 'Can you service Nissan Patrol Y61 and Y62 V8 4x4 drivetrains and suspension?',
-        answer: 'Yes. We service Nissan Patrol VK56VD 5.6L V8 engines, conventional suspension bushings, shocks, and steering linkages, and 4WD transfer case and differential fluids. Specialist HBMC hydraulic pressure balancing and accumulator recharging are not offered.',
-      },
-      {
-        question: 'How do you resolve Nissan rough idling, intake, and airflow sensor faults?',
-        answer: 'We run computerized OBD and live sensor diagnostics, inspect intake vacuum leaks and mass airflow sensor signals, and clean throttle components and fuel injectors to address rough idling.',
-      },
+      qa('How do you prevent and repair Nissan X-Trail, Juke, and Note CVT transmission shudder?', 'Nissan Xtronic CVTs can suffer from valve body sticking or belt wear when fluid degrades. We replace internal paper and pan filters, flush Nissan-spec NS-3 fluid, and run supported CVT adaptation checks.'),
+      qa('Do you service Nissan Note e-Power series hybrid generators and inverters in Islamabad?', 'On Nissan e-Power models, HyperTune Garage services the HR12DE petrol range-extender engine, radiator cooling, brakes, suspension, 12V auxiliary battery, and general OBD fault-code scanning. We do not inspect, test, or repair high-voltage traction batteries, inverters, or inverter cooling circuits, which require a qualified hybrid specialist.'),
+      qa('Do you offer computerized diagnostic scanning and active testing for Nissan vehicles?', 'Yes. We use multi-brand computerized diagnostic software with compatible interfaces to read BCM fault codes, run supported CVT adaptation checks, and verify engine idle data.'),
+      qa('How often should Nissan NS-2 / NS-3 CVT fluid be changed in Pakistan?', 'In hot summer traffic, Nissan CVT fluid is typically serviced every 35,000 to 40,000 km to help prevent overheating limp mode and internal pulley wear.'),
+      qa('Can you service Nissan Patrol Y61 and Y62 V8 4x4 drivetrains and suspension?', 'Yes. We service Nissan Patrol VK56VD 5.6L V8 engines, conventional suspension bushings, shocks, and steering linkages, and 4WD transfer case and differential fluids. Specialist HBMC hydraulic pressure balancing and accumulator recharging are not offered.'),
+      qa('How do you resolve Nissan rough idling, intake, and airflow sensor faults?', 'We run computerized OBD and live sensor diagnostics, inspect intake vacuum leaks and mass airflow sensor signals, and clean throttle components and fuel injectors to address rough idling.'),
     ],
   },
   {
@@ -1336,22 +800,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic Software & Compatible VCI Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Pajero Super Select 4WD-II Center Diff Lock Indicator Flashing',
-        solution: 'Vacuum actuator switch replacement, 4WD transfer case solenoid harness repair, and front axle freewheel actuator service.',
-      },
-      {
-        issue: 'Outlander PHEV "EV System Service Required" Warning',
-        solution: 'General OBD fault-code scanning and 12V auxiliary battery testing alongside conventional mechanical and brake checks; high-voltage drive battery or PHEV hybrid-drive repair requires a qualified specialist.',
-      },
-      {
-        issue: '3.2L 4M41 Di-D Turbo Diesel Black Smoke & Hard Cold Starting',
-        solution: 'Common rail injector servicing, glow plug circuit overhaul, and fuel suction control valve (SCV) renewal.',
-      },
-      {
-        issue: 'Ek Wagon / Mirage CVT Acceleration Shudder & Drone',
-        solution: 'Transmission fluid flush with Mitsubishi-spec DiaQueen CVT Fluid J4, pan magnet cleaning, and supported CVT adaptation checks.',
-      },
+      fx('Pajero Super Select 4WD-II Center Diff Lock Indicator Flashing', 'Vacuum actuator switch replacement, 4WD transfer case solenoid harness repair, and front axle freewheel actuator service.'),
+      fx('Outlander PHEV "EV System Service Required" Warning', 'General OBD fault-code scanning and 12V auxiliary battery testing alongside conventional mechanical and brake checks; high-voltage drive battery or PHEV hybrid-drive repair requires a qualified specialist.'),
+      fx('3.2L 4M41 Di-D Turbo Diesel Black Smoke & Hard Cold Starting', 'Common rail injector servicing, glow plug circuit overhaul, and fuel suction control valve (SCV) renewal.'),
+      fx('Ek Wagon / Mirage CVT Acceleration Shudder & Drone', 'Transmission fluid flush with Mitsubishi-spec DiaQueen CVT Fluid J4, pan magnet cleaning, and supported CVT adaptation checks.'),
     ],
     specializedServices: [
       'Full-System Computerized Scans & Live Sensor Telemetry',
@@ -1364,30 +816,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 220,000',
     faqs: [
-      {
-        question: 'Can you service Mitsubishi Pajero 3.2 DiD diesel and 3.8 V6 gasoline engines?',
-        answer: 'Yes. We provide overhauls and tuning for Mitsubishi Pajero 4M41 3.2L common-rail diesel and 6G75 3.8L MIVEC V6 engines, including timing guides and fuel pumps.',
-      },
-      {
-        question: 'How do you maintain Mitsubishi Super Select 4WD-II transfer cases and center differentials?',
-        answer: 'We diagnose flashing transfer case indicator lights, replace vacuum actuator switches on the front differential, and flush GL-5 transfer case and differential fluids.',
-      },
-      {
-        question: 'Do you service imported Mitsubishi Ek Wagon and Outlander PHEV hybrid systems?',
-        answer: 'We service Japanese Ek Wagon 660cc CVTs as well as Outlander PHEV petrol engines, brakes, suspension, AC systems, 12V checks, and general OBD fault-code scanning. HyperTune Garage does not inspect, test, balance, or repair high-voltage PHEV drive batteries, electric drive motors, or hybrid cooling loops, which require a qualified specialist.',
-      },
-      {
-        question: 'How do you fix Mitsubishi INVECS-III CVT transmission slippage and fluid overheating?',
-        answer: 'We replace clogged CVT oil cooler filters, flush Mitsubishi-spec DiaQueen CVTF-J4 fluid, and inspect torque converter lockup solenoids.',
-      },
-      {
-        question: 'Can you overhaul Mitsubishi front torsion bar and multi-link coil suspensions?',
-        answer: 'Yes. We replace worn upper and lower control arm ball joints, stabilizer bar links, and shock absorbers to restore smooth handling.',
-      },
-      {
-        question: 'Do you source Mitsubishi timing belts, tensioners, and water pumps?',
-        answer: 'Yes. Timing belt kits installed on Pajero and Lancer models use Mitsubishi-spec parts alongside Japanese GMB/Aisin water pumps.',
-      },
+      qa('Can you service Mitsubishi Pajero 3.2 DiD diesel and 3.8 V6 gasoline engines?', 'Yes. We provide overhauls and tuning for Mitsubishi Pajero 4M41 3.2L common-rail diesel and 6G75 3.8L MIVEC V6 engines, including timing guides and fuel pumps.'),
+      qa('How do you maintain Mitsubishi Super Select 4WD-II transfer cases and center differentials?', 'We diagnose flashing transfer case indicator lights, replace vacuum actuator switches on the front differential, and flush GL-5 transfer case and differential fluids.'),
+      qa('Do you service imported Mitsubishi Ek Wagon and Outlander PHEV hybrid systems?', 'We service Japanese Ek Wagon 660cc CVTs as well as Outlander PHEV petrol engines, brakes, suspension, AC systems, 12V checks, and general OBD fault-code scanning. HyperTune Garage does not inspect, test, balance, or repair high-voltage PHEV drive batteries, electric drive motors, or hybrid cooling loops, which require a qualified specialist.'),
+      qa('How do you fix Mitsubishi INVECS-III CVT transmission slippage and fluid overheating?', 'We replace clogged CVT oil cooler filters, flush Mitsubishi-spec DiaQueen CVTF-J4 fluid, and inspect torque converter lockup solenoids.'),
+      qa('Can you overhaul Mitsubishi front torsion bar and multi-link coil suspensions?', 'Yes. We replace worn upper and lower control arm ball joints, stabilizer bar links, and shock absorbers to restore smooth handling.'),
+      qa('Do you source Mitsubishi timing belts, tensioners, and water pumps?', 'Yes. Timing belt kits installed on Pajero and Lancer models use Mitsubishi-spec parts alongside Japanese GMB/Aisin water pumps.'),
     ],
   },
   {
@@ -1409,22 +843,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic System & Compatible VCI Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'SkyActiv-G High-Compression Intake Valve Carbon Build-up & Hesitation',
-        solution: 'Intake valve carbon cleaning, direct-injection fuel injector servicing, and spark plug replacement.',
-      },
-      {
-        issue: 'i-Stop Warning & 12V Charging System Checks',
-        solution: 'Conventional 12V battery health testing, alternator output inspection, and general OBD fault-code scanning (specialist i-ELOOP capacitor or DC-DC converter repair is not offered).',
-      },
-      {
-        issue: 'SkyActiv-Drive 6-Speed Automatic Transmission Harsh 2nd to 3rd Shift',
-        solution: 'Transmission fluid flush with Mazda-spec FZ fluid, and supported transmission adaptation checks.',
-      },
-      {
-        issue: 'Front Lower Control Arm Bushing Cracking & Highway Vibration',
-        solution: 'Hydraulic control arm bushing replacement, ball joint renewal, and computerized wheel alignment.',
-      },
+      fx('SkyActiv-G High-Compression Intake Valve Carbon Build-up & Hesitation', 'Intake valve carbon cleaning, direct-injection fuel injector servicing, and spark plug replacement.'),
+      fx('i-Stop Warning & 12V Charging System Checks', 'Conventional 12V battery health testing, alternator output inspection, and general OBD fault-code scanning (specialist i-ELOOP capacitor or DC-DC converter repair is not offered).'),
+      fx('SkyActiv-Drive 6-Speed Automatic Transmission Harsh 2nd to 3rd Shift', 'Transmission fluid flush with Mazda-spec FZ fluid, and supported transmission adaptation checks.'),
+      fx('Front Lower Control Arm Bushing Cracking & Highway Vibration', 'Hydraulic control arm bushing replacement, ball joint renewal, and computerized wheel alignment.'),
     ],
     specializedServices: [
       'Full-System Computerized Scans & Live Sensor Diagnostics',
@@ -1437,30 +859,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 160,000',
     faqs: [
-      {
-        question: 'Can you service Mazda SkyActiv-G and SkyActiv-D engines in Islamabad & Rawalpindi?',
-        answer: 'Yes. We service SkyActiv-G gasoline (1.5L, 2.0L, 2.5L) and SkyActiv-D diesel engines across Mazda 3, Mazda 6, CX-3, CX-5, and CX-9 models.',
-      },
-      {
-        question: 'How do you clean carbon buildup from Mazda direct-injection intake valves?',
-        answer: 'Because SkyActiv-G engines use high-pressure direct injection, intake valves accumulate carbon over time. We perform specialized intake valve carbon cleaning to restore airflow and throttle response.',
-      },
-      {
-        question: 'Do you service Mazda 6-speed SkyActiv-Drive automatic transmissions with ATF-FZ fluid?',
-        answer: 'Yes. SkyActiv-Drive gearboxes require low-viscosity Mazda-spec ATF-FZ fluid. We perform fluid exchanges and filter replacements to help reduce shift shudder.',
-      },
-      {
-        question: 'What battery and charging checks do you offer for Mazda i-Stop models?',
-        answer: 'We perform conventional 12V battery health checks, alternator output testing, and general OBD fault-code scanning. Specialist i-ELOOP capacitor or DC-DC converter repair and proprietary battery-management counter resets are not offered.',
-      },
-      {
-        question: 'Do you calibrate Mazda i-ActivSense ADAS radar cruise or front cameras?',
-        answer: 'No. HyperTune Garage provides general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment (which does not calibrate ADAS sensors). Specialist i-ActivSense radar and camera calibration is not offered.',
-      },
-      {
-        question: 'Can you repair Mazda electric power steering motor and suspension clunks?',
-        answer: 'Yes. We overhaul steering rack guide bushings and replace worn front lower control arm hydraulic bushings to eliminate clunking over bumps.',
-      },
+      qa('Can you service Mazda SkyActiv-G and SkyActiv-D engines in Islamabad & Rawalpindi?', 'Yes. We service SkyActiv-G gasoline (1.5L, 2.0L, 2.5L) and SkyActiv-D diesel engines across Mazda 3, Mazda 6, CX-3, CX-5, and CX-9 models.'),
+      qa('How do you clean carbon buildup from Mazda direct-injection intake valves?', 'Because SkyActiv-G engines use high-pressure direct injection, intake valves accumulate carbon over time. We perform specialized intake valve carbon cleaning to restore airflow and throttle response.'),
+      qa('Do you service Mazda 6-speed SkyActiv-Drive automatic transmissions with ATF-FZ fluid?', 'Yes. SkyActiv-Drive gearboxes require low-viscosity Mazda-spec ATF-FZ fluid. We perform fluid exchanges and filter replacements to help reduce shift shudder.'),
+      qa('What battery and charging checks do you offer for Mazda i-Stop models?', 'We perform conventional 12V battery health checks, alternator output testing, and general OBD fault-code scanning. Specialist i-ELOOP capacitor or DC-DC converter repair and proprietary battery-management counter resets are not offered.'),
+      qa('Do you calibrate Mazda i-ActivSense ADAS radar cruise or front cameras?', 'No. HyperTune Garage provides general OBD warning-code scanning, steering and suspension repairs, and computerized wheel alignment (which does not calibrate ADAS sensors). Specialist i-ActivSense radar and camera calibration is not offered.'),
+      qa('Can you repair Mazda electric power steering motor and suspension clunks?', 'Yes. We overhaul steering rack guide bushings and replace worn front lower control arm hydraulic bushings to eliminate clunking over bumps.'),
     ],
   },
   {
@@ -1481,22 +885,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic Scanners & AWD Telemetry Software',
     commonIssuesAndFixes: [
-      {
-        issue: 'Boxer Engine Oil Leaks from Valve Covers & Cam Carrier Gaskets',
-        solution: 'Engine reseal using multi-layer steel gaskets and sealant torqued to manufacturer Newton-meter specifications.',
-      },
-      {
-        issue: 'Subaru Lineartronic CVT Chain Slip & High Temperature Warning Light',
-        solution: 'CVT fluid flush with Subaru-spec High-Torque CVTF-II / Lineartronic II, valve-body inspection, and supported TCM adaptation.',
-      },
-      {
-        issue: 'Symmetrical AWD Binding / Judder During Tight Low-Speed Turns',
-        solution: 'Center differential transfer clutch fluid flush, front/rear differential oil replacement with 75W-90, and solenoid test.',
-      },
-      {
-        issue: 'Chassis Warning Lights & Steering/Alignment Inspection',
-        solution: 'General OBD warning-code scanning, steering and suspension inspection, and computerized wheel alignment (EyeSight stereo-camera calibration is not offered).',
-      },
+      fx('Boxer Engine Oil Leaks from Valve Covers & Cam Carrier Gaskets', 'Engine reseal using multi-layer steel gaskets and sealant torqued to manufacturer Newton-meter specifications.'),
+      fx('Subaru Lineartronic CVT Chain Slip & High Temperature Warning Light', 'CVT fluid flush with Subaru-spec High-Torque CVTF-II / Lineartronic II, valve-body inspection, and supported TCM adaptation.'),
+      fx('Symmetrical AWD Binding / Judder During Tight Low-Speed Turns', 'Center differential transfer clutch fluid flush, front/rear differential oil replacement with 75W-90, and solenoid test.'),
+      fx('Chassis Warning Lights & Steering/Alignment Inspection', 'General OBD warning-code scanning, steering and suspension inspection, and computerized wheel alignment (EyeSight stereo-camera calibration is not offered).'),
     ],
     specializedServices: [
       'Full-System General OBD Scans & Chassis Telemetry Checks',
@@ -1509,30 +901,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 4,500 - PKR 240,000',
     faqs: [
-      {
-        question: 'Can you service Subaru Boxer engines (EJ20, FA20, FB20, FA24) in Islamabad?',
-        answer: 'Yes. We service horizontally-opposed Subaru Boxer engines, providing spark plug replacements, valve cover gasket reseals, oil separator servicing, and internal rebuilds.',
-      },
-      {
-        question: 'How do you resolve Subaru Boxer head gasket oil and coolant weeping?',
-        answer: 'We remove the Boxer engine to install multi-layer steel (MLS) head gaskets, verify cylinder head flatness using workshop machining checks, and replace cylinder head fasteners as specified.',
-      },
-      {
-        question: 'How do you service Subaru Symmetrical All-Wheel Drive (AWD) and Lineartronic CVTs?',
-        answer: 'We service Subaru Lineartronic CVTs with Subaru-spec High Torque CVTF, inspect center differentials, and replace worn rear differential carrier bearings.',
-      },
-      {
-        question: 'Can you inspect and replace Subaru timing belts, pulleys, and water pumps?',
-        answer: 'Yes. We install Gates / Aisin timing belt component kits including hydraulic tensioners, idler pulleys, camshaft seals, and water pumps.',
-      },
-      {
-        question: 'Does HyperTune Garage perform Subaru EyeSight stereo-camera calibration?',
-        answer: 'No. We provide general OBD warning-code scanning, steering and suspension inspection, and computerized wheel alignment (which does not calibrate ADAS cameras). Specialist EyeSight stereo-camera calibration requires an equipped provider.',
-      },
-      {
-        question: 'What oil viscosity and coolant specs are recommended for Subaru Boxer engines in Pakistan?',
-        answer: 'We use 0W-20 or 5W-30 API SP synthetic oils matched to the engine code alongside Subaru-spec Super Coolant.',
-      },
+      qa('Can you service Subaru Boxer engines (EJ20, FA20, FB20, FA24) in Islamabad?', 'Yes. We service horizontally-opposed Subaru Boxer engines, providing spark plug replacements, valve cover gasket reseals, oil separator servicing, and internal rebuilds.'),
+      qa('How do you resolve Subaru Boxer head gasket oil and coolant weeping?', 'We remove the Boxer engine to install multi-layer steel (MLS) head gaskets, verify cylinder head flatness using workshop machining checks, and replace cylinder head fasteners as specified.'),
+      qa('How do you service Subaru Symmetrical All-Wheel Drive (AWD) and Lineartronic CVTs?', 'We service Subaru Lineartronic CVTs with Subaru-spec High Torque CVTF, inspect center differentials, and replace worn rear differential carrier bearings.'),
+      qa('Can you inspect and replace Subaru timing belts, pulleys, and water pumps?', 'Yes. We install Gates / Aisin timing belt component kits including hydraulic tensioners, idler pulleys, camshaft seals, and water pumps.'),
+      qa('Does HyperTune Garage perform Subaru EyeSight stereo-camera calibration?', 'No. We provide general OBD warning-code scanning, steering and suspension inspection, and computerized wheel alignment (which does not calibrate ADAS cameras). Specialist EyeSight stereo-camera calibration requires an equipped provider.'),
+      qa('What oil viscosity and coolant specs are recommended for Subaru Boxer engines in Pakistan?', 'We use 0W-20 or 5W-30 API SP synthetic oils matched to the engine code alongside Subaru-spec Super Coolant.'),
     ],
   },
   {
@@ -1554,22 +928,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic Software & OBD Fault-Code Scanning',
     commonIssuesAndFixes: [
-      {
-        issue: 'Lexus RX450h / ES300h "Check Hybrid System" & P0A80 Trouble Code',
-        solution: 'General OBD fault-code scanning, 12V auxiliary battery testing, and petrol-engine/cooling checks; high-voltage battery module testing, replacement, balancing, or cooling blower work requires a qualified hybrid-battery specialist.',
-      },
-      {
-        issue: 'LX570 / LX470 Suspension Harshness, Ride-Height Warning & Undercarriage Wear',
-        solution: 'General OBD and height-sensor fault scanning, mechanical suspension bushing and shock inspection, and computerized wheel alignment (specialist AHC hydraulic flushing, accumulator testing, and step bleeding are not offered).',
-      },
-      {
-        issue: 'LX600 / LS500 3.5L Twin-Turbo (V35A) Boost Pressure Solenoid Code',
-        solution: 'General OBD fault scanning, intercooler boost-hose leak inspection, and fuel-delivery checks.',
-      },
-      {
-        issue: 'Lexus Direct Shift 8-Speed / 10-Speed Automatic Gearbox Hesitation',
-        solution: 'Transmission fluid flush with Lexus-spec ATF-WS, pan magnet cleaning, fine filter replacement, and supported transmission adaptation checks.',
-      },
+      fx('Lexus RX450h / ES300h "Check Hybrid System" & P0A80 Trouble Code', 'General OBD fault-code scanning, 12V auxiliary battery testing, and petrol-engine/cooling checks; high-voltage battery module testing, replacement, balancing, or cooling blower work requires a qualified hybrid-battery specialist.'),
+      fx('LX570 / LX470 Suspension Harshness, Ride-Height Warning & Undercarriage Wear', 'General OBD and height-sensor fault scanning, mechanical suspension bushing and shock inspection, and computerized wheel alignment (specialist AHC hydraulic flushing, accumulator testing, and step bleeding are not offered).'),
+      fx('LX600 / LS500 3.5L Twin-Turbo (V35A) Boost Pressure Solenoid Code', 'General OBD fault scanning, intercooler boost-hose leak inspection, and fuel-delivery checks.'),
+      fx('Lexus Direct Shift 8-Speed / 10-Speed Automatic Gearbox Hesitation', 'Transmission fluid flush with Lexus-spec ATF-WS, pan magnet cleaning, fine filter replacement, and supported transmission adaptation checks.'),
     ],
     specializedServices: [
       'Full-System Computer Health Scans & Live Sensor Telemetry',
@@ -1582,30 +944,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 5,000 - PKR 260,000',
     faqs: [
-      {
-        question: 'Can you service Lexus RX450h, ES300h, and NX300h hybrid systems in Islamabad?',
-        answer: 'We handle routine petrol-engine maintenance, brake and suspension servicing, AC repair, 12V auxiliary battery checks, and general OBD fault-code scanning for Lexus RX450h, ES300h, and NX300h models. HyperTune Garage does not service high-voltage batteries, electric motor transaxles, or inverter cooling systems, which require a qualified hybrid specialist.',
-      },
-      {
-        question: 'Do you inspect, test, or recondition Lexus high-voltage hybrid battery packs?',
-        answer: 'No. HyperTune Garage does not perform module-by-module voltage/load testing, cell replacement, pack balancing, busbar cleaning, or battery cooling-fan servicing on Lexus hybrid battery packs. We provide general OBD fault-code scanning to read stored codes such as P0A80 alongside conventional mechanical maintenance, while physical battery-pack testing or repair requires a qualified hybrid-battery specialist.',
-      },
-      {
-        question: 'Do you service Lexus LX570 / LX600 V8 and Twin-Turbo V6 engines and suspension?',
-        answer: 'Yes. We service 3UR-FE 5.7L V8 and V35A-FTS 3.5L Twin-Turbo V6 engines alongside conventional suspension components, electronic height-sensor fault scans, and computerized wheel alignment. Specialist AHC hydraulic fluid flushing, accumulator pressure testing, step bleeding, and height calibration are not offered.',
-      },
-      {
-        question: 'Do you diagnose 12V electrical drains or repair Mark Levinson DSP audio amplifiers?',
-        answer: 'We perform 12V battery, alternator, parasitic-drain, and wiring fault tracing alongside general OBD fault-code scanning. HyperTune Garage does not perform Mark Levinson DSP amplifier or audio circuit-board repair, which requires a specialist automotive audio-electronics technician.',
-      },
-      {
-        question: 'Do you use computerized diagnostic software with live data logging for Lexus vehicles?',
-        answer: 'Yes. We connect multi-brand computerized diagnostic scanners with compatible interfaces to execute live data graphing, active tests, and electrical fault checks.',
-      },
-      {
-        question: 'Can you apply Paint Protection Film (PPF) on Lexus spindle grilles and bodywork?',
-        answer: 'Yes. We offer computer CAD pre-cut TPU PPF coverage for intricate Lexus spindle grilles, headlights, hoods, and door panels to guard against road chips.',
-      },
+      qa('Can you service Lexus RX450h, ES300h, and NX300h hybrid systems in Islamabad?', 'We handle routine petrol-engine maintenance, brake and suspension servicing, AC repair, 12V auxiliary battery checks, and general OBD fault-code scanning for Lexus RX450h, ES300h, and NX300h models. HyperTune Garage does not service high-voltage batteries, electric motor transaxles, or inverter cooling systems, which require a qualified hybrid specialist.'),
+      qa('Do you inspect, test, or recondition Lexus high-voltage hybrid battery packs?', 'No. HyperTune Garage does not perform module-by-module voltage/load testing, cell replacement, pack balancing, busbar cleaning, or battery cooling-fan servicing on Lexus hybrid battery packs. We provide general OBD fault-code scanning to read stored codes such as P0A80 alongside conventional mechanical maintenance, while physical battery-pack testing or repair requires a qualified hybrid-battery specialist.'),
+      qa('Do you service Lexus LX570 / LX600 V8 and Twin-Turbo V6 engines and suspension?', 'Yes. We service 3UR-FE 5.7L V8 and V35A-FTS 3.5L Twin-Turbo V6 engines alongside conventional suspension components, electronic height-sensor fault scans, and computerized wheel alignment. Specialist AHC hydraulic fluid flushing, accumulator pressure testing, step bleeding, and height calibration are not offered.'),
+      qa('Do you diagnose 12V electrical drains or repair Mark Levinson DSP audio amplifiers?', 'We perform 12V battery, alternator, parasitic-drain, and wiring fault tracing alongside general OBD fault-code scanning. HyperTune Garage does not perform Mark Levinson DSP amplifier or audio circuit-board repair, which requires a specialist automotive audio-electronics technician.'),
+      qa('Do you use computerized diagnostic software with live data logging for Lexus vehicles?', 'Yes. We connect multi-brand computerized diagnostic scanners with compatible interfaces to execute live data graphing, active tests, and electrical fault checks.'),
+      qa('Can you apply Paint Protection Film (PPF) on Lexus spindle grilles and bodywork?', 'Yes. We offer computer CAD pre-cut TPU PPF coverage for intricate Lexus spindle grilles, headlights, hoods, and door panels to guard against road chips.'),
     ],
   },
   {
@@ -1625,22 +969,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Air Suspension Leak Testing',
     commonIssuesAndFixes: [
-      {
-        issue: 'Air Suspension Dropped to Bump Stops & "Suspension Fault" Alert',
-        solution: 'Air compressor output check, valve block O-ring renewal, air strut bladder leak check, height-sensor fault scanning, and computerized wheel alignment.',
-      },
-      {
-        issue: 'Land Rover Ingenium 2.0T / 3.0T Timing Chain Rattle & Stretch',
-        solution: 'Installation of updated timing chains, guides, hydraulic tensioners, and VCT solenoid inspection with mechanical timing verification.',
-      },
-      {
-        issue: 'Terrain Response System Inoperative & Dynamic Stability Light On',
-        solution: 'Computerized live telemetry scan, transfer case control module (TCCM) diagnostic, rear differential motor service, and wheel speed sensor renewal.',
-      },
-      {
-        issue: 'ZF 8-Speed Automatic Gearbox Judder & Leak from Plastic Pan',
-        solution: 'ZF fluid drain, mechatronic sleeve seal inspection, integrated pan filter replacement, and supported transmission adaptation checks.',
-      },
+      fx('Air Suspension Dropped to Bump Stops & "Suspension Fault" Alert', 'Air compressor output check, valve block O-ring renewal, air strut bladder leak check, height-sensor fault scanning, and computerized wheel alignment.'),
+      fx('Land Rover Ingenium 2.0T / 3.0T Timing Chain Rattle & Stretch', 'Installation of updated timing chains, guides, hydraulic tensioners, and VCT solenoid inspection with mechanical timing verification.'),
+      fx('Terrain Response System Inoperative & Dynamic Stability Light On', 'Computerized live telemetry scan, transfer case control module (TCCM) diagnostic, rear differential motor service, and wheel speed sensor renewal.'),
+      fx('ZF 8-Speed Automatic Gearbox Judder & Leak from Plastic Pan', 'ZF fluid drain, mechatronic sleeve seal inspection, integrated pan filter replacement, and supported transmission adaptation checks.'),
     ],
     specializedServices: [
       'Full-System Computerized Fault Scans & Live Telemetry',
@@ -1653,30 +985,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 6,000 - PKR 320,000',
     faqs: [
-      {
-        question: 'Do you have computerized diagnostic scanners for Land Rover models in Islamabad?',
-        answer: 'Yes. We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning and supported live telemetry.',
-      },
-      {
-        question: 'How do you service Land Rover Defender and Discovery Terrain Response air suspension?',
-        answer: 'We test air suspension spring bellows, repair valve blocks, service air compressor dryers, scan height-sensor fault codes, and verify computerized wheel alignment.',
-      },
-      {
-        question: 'How do you prevent Ingenium 2.0L diesel and petrol timing chain stretch and failure?',
-        answer: 'We check timing chain phase correlation via diagnostics and replace worn timing chain assemblies with updated guides and tensioners.',
-      },
-      {
-        question: 'Can you service Land Rover ZF 8HP and 9HP automatic transmissions and transfer cases?',
-        answer: 'Yes. We perform transmission fluid flushes with ZF Lifeguard Fluid, install new pan-filters, and service electronic twin-speed transfer cases.',
-      },
-      {
-        question: 'Can you inspect Land Rover chassis, steering, and stabilizer components?',
-        answer: 'Yes. We replace worn stabilizer links, control-arm bushings, and conventional suspension components, and run computerized wheel alignment (specialist Dynamic Response active hydraulic roll-bar servicing is not offered).',
-      },
-      {
-        question: 'What warranty applies to Land Rover replacement parts?',
-        answer: 'We install Land Rover-spec or Tier-1 European supplier parts matched to your estimate. For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.',
-      },
+      qa('Do you have computerized diagnostic scanners for Land Rover models in Islamabad?', 'Yes. We use multi-brand computerized diagnostic scanners and compatible interfaces for general OBD fault-code scanning and supported live telemetry.'),
+      qa('How do you service Land Rover Defender and Discovery Terrain Response air suspension?', 'We test air suspension spring bellows, repair valve blocks, service air compressor dryers, scan height-sensor fault codes, and verify computerized wheel alignment.'),
+      qa('How do you prevent Ingenium 2.0L diesel and petrol timing chain stretch and failure?', 'We check timing chain phase correlation via diagnostics and replace worn timing chain assemblies with updated guides and tensioners.'),
+      qa('Can you service Land Rover ZF 8HP and 9HP automatic transmissions and transfer cases?', 'Yes. We perform transmission fluid flushes with ZF Lifeguard Fluid, install new pan-filters, and service electronic twin-speed transfer cases.'),
+      qa('Can you inspect Land Rover chassis, steering, and stabilizer components?', 'Yes. We replace worn stabilizer links, control-arm bushings, and conventional suspension components, and run computerized wheel alignment (specialist Dynamic Response active hydraulic roll-bar servicing is not offered).'),
+      qa('What warranty applies to Land Rover replacement parts?', 'We install Land Rover-spec or Tier-1 European supplier parts matched to your estimate. For engine, brake/suspension/steering, transmission, and AC repairs, eligible replacement parts may carry a written warranty of up to 12 months, subject to manufacturer/supplier terms, eligibility and conditions, confirmed on the estimate and final invoice. Labour, consumables and unrelated parts are not automatically covered.'),
     ],
   },
   {
@@ -1696,22 +1010,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Air Suspension Testing',
     commonIssuesAndFixes: [
-      {
-        issue: 'Dynamic Air Suspension Sagging Overnight & "Vehicle Raising Slowly"',
-        solution: 'Air spring bladder leak detection, central valve block solenoid service, AMK air compressor servicing or replacement, height-sensor fault scanning, and computerized wheel alignment.',
-      },
-      {
-        issue: '5.0L Supercharged V8 Coolant Pipe Leaks under Supercharger',
-        solution: 'Supercharger removal, installation of upgraded aluminum crossover coolant pipes, thermostat housing replacement, and vacuum bleeding.',
-      },
-      {
-        issue: 'Control Arm Bushing Wear & Chassis Clunking Over Bumps',
-        solution: 'Undercarriage suspension bushing and ball-joint replacement, shock inspection, and computerized wheel alignment (specialist ARC hydraulic servicing is not offered).',
-      },
-      {
-        issue: 'Deployable Side Steps Jammed or Clicking Noise',
-        solution: 'Motor gear cleaning, linkage hinge lubrication, door-switch inspection, and wiring fault tracing.',
-      },
+      fx('Dynamic Air Suspension Sagging Overnight & "Vehicle Raising Slowly"', 'Air spring bladder leak detection, central valve block solenoid service, AMK air compressor servicing or replacement, height-sensor fault scanning, and computerized wheel alignment.'),
+      fx('5.0L Supercharged V8 Coolant Pipe Leaks under Supercharger', 'Supercharger removal, installation of upgraded aluminum crossover coolant pipes, thermostat housing replacement, and vacuum bleeding.'),
+      fx('Control Arm Bushing Wear & Chassis Clunking Over Bumps', 'Undercarriage suspension bushing and ball-joint replacement, shock inspection, and computerized wheel alignment (specialist ARC hydraulic servicing is not offered).'),
+      fx('Deployable Side Steps Jammed or Clicking Noise', 'Motor gear cleaning, linkage hinge lubrication, door-switch inspection, and wiring fault tracing.'),
     ],
     specializedServices: [
       'Full-System Computerized Fault Scans & Live Telemetry',
@@ -1724,30 +1026,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 6,500 - PKR 350,000',
     faqs: [
-      {
-        question: 'How do you repair Range Rover Autobiography and Sport air suspension compressor and airbag leaks?',
-        answer: 'We locate pneumatic leaks across air bellows, valve blocks, and air lines, replace failing air struts, service central pneumatic valve blocks, and service or replace AMK compressors.',
-      },
-      {
-        question: 'Can you service Range Rover 5.0L Supercharged V8 and 3.0L Inline-6 Mild Hybrid engines?',
-        answer: 'Yes. We service AJ133 5.0L Supercharged V8s (timing chains, supercharger isolator couplers, coolant crossover pipes) and 3.0L Ingenium MHEV turbocharged powertrains.',
-      },
-      {
-        question: 'Do you use computerized diagnostic software for Range Rover vehicles in Islamabad?',
-        answer: 'Yes. We use multi-brand computerized diagnostic platforms for fault-code scanning, supported live telemetry, and system diagnostics.',
-      },
-      {
-        question: 'How do you resolve Range Rover dual touchscreen infotainment and digital cluster blackouts?',
-        answer: 'We inspect InControl Touch Pro and Pivi Pro power feeds, verify optical bus continuity, and diagnose module or ground faults.',
-      },
-      {
-        question: 'How often should Range Rover high-performance brake pads and rotors be inspected?',
-        answer: 'Due to heavy SUV curb weight, front brake pads and rotors require regular inspection and typically need replacement every 25,000 to 35,000 km depending on driving style.',
-      },
-      {
-        question: 'Do you offer vehicle transport assistance for Range Rover owners in Islamabad & Rawalpindi?',
-        answer: 'Transport assistance may be requested and is confirmed based on availability, timing and applicable arrangements.',
-      },
+      qa('How do you repair Range Rover Autobiography and Sport air suspension compressor and airbag leaks?', 'We locate pneumatic leaks across air bellows, valve blocks, and air lines, replace failing air struts, service central pneumatic valve blocks, and service or replace AMK compressors.'),
+      qa('Can you service Range Rover 5.0L Supercharged V8 and 3.0L Inline-6 Mild Hybrid engines?', 'Yes. We service AJ133 5.0L Supercharged V8s (timing chains, supercharger isolator couplers, coolant crossover pipes) and 3.0L Ingenium MHEV turbocharged powertrains.'),
+      qa('Do you use computerized diagnostic software for Range Rover vehicles in Islamabad?', 'Yes. We use multi-brand computerized diagnostic platforms for fault-code scanning, supported live telemetry, and system diagnostics.'),
+      qa('How do you resolve Range Rover dual touchscreen infotainment and digital cluster blackouts?', 'We inspect InControl Touch Pro and Pivi Pro power feeds, verify optical bus continuity, and diagnose module or ground faults.'),
+      qa('How often should Range Rover high-performance brake pads and rotors be inspected?', 'Due to heavy SUV curb weight, front brake pads and rotors require regular inspection and typically need replacement every 25,000 to 35,000 km depending on driving style.'),
+      qa('Do you offer vehicle transport assistance for Range Rover owners in Islamabad & Rawalpindi?', 'Transport assistance may be requested and is confirmed based on availability, timing and applicable arrangements.'),
     ],
   },
   {
@@ -1768,22 +1052,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic Suite & Compatible Interfaces',
     commonIssuesAndFixes: [
-      {
-        issue: 'Jeep Wrangler "Death Wobble" Steering Vibration at Highway Speeds',
-        solution: 'Track bar bushing replacement, drag link/tie rod end renewal, steering stabilizer upgrade, ball joint inspection, and computerized wheel alignment.',
-      },
-      {
-        issue: 'Pentastar 3.6L V6 Oil Filter Housing Leak & Coolant Mix in Valley',
-        solution: 'Replacement of brittle plastic oil cooler housing with upgraded aluminum unit, intake manifold gasket renewal, and cooling flush.',
-      },
-      {
-        issue: 'Grand Cherokee Quadra-Lift Air Suspension Warning & Compressor Overheat',
-        solution: 'Air-spring and line leak check, valve block inspection, air spring bladder renewal, and height-sensor fault scanning.',
-      },
-      {
-        issue: 'Quadra-Trac II / Quadra-Drive II 4x4 Transfer Case Shudder',
-        solution: 'Transfer case fluid flush with Mopar-spec lubricant, coupling test, and front/rear differential oil replacement with friction modifier.',
-      },
+      fx('Jeep Wrangler "Death Wobble" Steering Vibration at Highway Speeds', 'Track bar bushing replacement, drag link/tie rod end renewal, steering stabilizer upgrade, ball joint inspection, and computerized wheel alignment.'),
+      fx('Pentastar 3.6L V6 Oil Filter Housing Leak & Coolant Mix in Valley', 'Replacement of brittle plastic oil cooler housing with upgraded aluminum unit, intake manifold gasket renewal, and cooling flush.'),
+      fx('Grand Cherokee Quadra-Lift Air Suspension Warning & Compressor Overheat', 'Air-spring and line leak check, valve block inspection, air spring bladder renewal, and height-sensor fault scanning.'),
+      fx('Quadra-Trac II / Quadra-Drive II 4x4 Transfer Case Shudder', 'Transfer case fluid flush with Mopar-spec lubricant, coupling test, and front/rear differential oil replacement with friction modifier.'),
     ],
     specializedServices: [
       'Full-System Computer Scans & Module Diagnostics',
@@ -1796,30 +1068,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 4,500 - PKR 250,000',
     faqs: [
-      {
-        question: 'Can you service Jeep Wrangler, Grand Cherokee, and Gladiator 4x4 systems in Islamabad?',
-        answer: 'Yes. We provide maintenance, diagnostics, and repairs for Jeep Wrangler JL/JK, Grand Cherokee WK2/WL, and Gladiator models, including engines, transmissions, and 4x4 axles.',
-      },
-      {
-        question: 'How do you diagnose and fix Jeep Grand Cherokee air suspension (Quadra-Lift) sagging?',
-        answer: 'We leak-test air springs, service valve manifolds, inspect compressor operation, and check height-sensor fault codes (specialist closed-loop nitrogen Quadra-Lift recharging and OEM ride-height calibration are not offered).',
-      },
-      {
-        question: 'How do you resolve Jeep Wrangler front solid axle death wobble vibration?',
-        answer: 'We inspect track bar mounting brackets, replace worn drag links and tie rod ends, check ball joints and steering box play, and install heavy-duty steering stabilizers.',
-      },
-      {
-        question: 'How do you service 3.6L Pentastar V6 rocker arm ticking and oil cooler housing leaks?',
-        answer: 'Ticking on Pentastar engines is often caused by worn roller rocker needle bearings. We replace faulty rocker arms and camshafts as needed and install upgraded aluminum oil filter housings.',
-      },
-      {
-        question: 'Can you rebuild Jeep Dana 44 heavy-duty differentials and electronic locker solenoids?',
-        answer: 'Yes. We inspect ring-and-pinion backlash, replace worn carrier bearings, service Tru-Lok electronic locker solenoids, and refill with 75W-140 synthetic gear oil.',
-      },
-      {
-        question: 'Do you install off-road suspension kits, winches, and aftermarket bumpers?',
-        answer: 'Yes. We fit aftermarket suspension kits, recovery winches, steel bumpers, and snorkel intakes after compatibility and clearance checks.',
-      },
+      qa('Can you service Jeep Wrangler, Grand Cherokee, and Gladiator 4x4 systems in Islamabad?', 'Yes. We provide maintenance, diagnostics, and repairs for Jeep Wrangler JL/JK, Grand Cherokee WK2/WL, and Gladiator models, including engines, transmissions, and 4x4 axles.'),
+      qa('How do you diagnose and fix Jeep Grand Cherokee air suspension (Quadra-Lift) sagging?', 'We leak-test air springs, service valve manifolds, inspect compressor operation, and check height-sensor fault codes (specialist closed-loop nitrogen Quadra-Lift recharging and OEM ride-height calibration are not offered).'),
+      qa('How do you resolve Jeep Wrangler front solid axle death wobble vibration?', 'We inspect track bar mounting brackets, replace worn drag links and tie rod ends, check ball joints and steering box play, and install heavy-duty steering stabilizers.'),
+      qa('How do you service 3.6L Pentastar V6 rocker arm ticking and oil cooler housing leaks?', 'Ticking on Pentastar engines is often caused by worn roller rocker needle bearings. We replace faulty rocker arms and camshafts as needed and install upgraded aluminum oil filter housings.'),
+      qa('Can you rebuild Jeep Dana 44 heavy-duty differentials and electronic locker solenoids?', 'Yes. We inspect ring-and-pinion backlash, replace worn carrier bearings, service Tru-Lok electronic locker solenoids, and refill with 75W-140 synthetic gear oil.'),
+      qa('Do you install off-road suspension kits, winches, and aftermarket bumpers?', 'Yes. We fit aftermarket suspension kits, recovery winches, steel bumpers, and snorkel intakes after compatibility and clearance checks.'),
     ],
   },
   {
@@ -1840,22 +1094,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic System & Compatible Interface',
     commonIssuesAndFixes: [
-      {
-        issue: 'Ford 10-Speed Automatic (10R80) Harsh 3rd-to-4th Shift & Gear Hunting',
-        solution: 'Transmission fluid flush with Motorcraft Mercon ULV, valve-body inspection, and supported transmission adaptation checks.',
-      },
-      {
-        issue: 'EcoBoost 2.3L / 3.5L Engine Intake Valve Carbon Clog & Boost Surge',
-        solution: 'Intake valve carbon cleaning, direct injector servicing, electronic blow-off valve inspection, and iridium spark plugs.',
-      },
-      {
-        issue: 'Ranger Raptor / F-150 Electronic Damper & Shock Warning',
-        solution: 'Electronic damper and height-sensor fault scanning, shock mounting inspection, and wiring checks.',
-      },
-      {
-        issue: 'Ford 2.0L Bi-Turbo Diesel Camshaft Belt-in-Oil Degradation',
-        solution: 'Wet timing belt inspection, oil pump strainer cleaning, updated belt replacement, and Motorcraft-spec low-SAPS oil service.',
-      },
+      fx('Ford 10-Speed Automatic (10R80) Harsh 3rd-to-4th Shift & Gear Hunting', 'Transmission fluid flush with Motorcraft Mercon ULV, valve-body inspection, and supported transmission adaptation checks.'),
+      fx('EcoBoost 2.3L / 3.5L Engine Intake Valve Carbon Clog & Boost Surge', 'Intake valve carbon cleaning, direct injector servicing, electronic blow-off valve inspection, and iridium spark plugs.'),
+      fx('Ranger Raptor / F-150 Electronic Damper & Shock Warning', 'Electronic damper and height-sensor fault scanning, shock mounting inspection, and wiring checks.'),
+      fx('Ford 2.0L Bi-Turbo Diesel Camshaft Belt-in-Oil Degradation', 'Wet timing belt inspection, oil pump strainer cleaning, updated belt replacement, and Motorcraft-spec low-SAPS oil service.'),
     ],
     specializedServices: [
       'Full-System Computerized Fault Scans & Live Telemetry',
@@ -1868,30 +1110,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 4,500 - PKR 260,000',
     faqs: [
-      {
-        question: 'Can you service Ford F-150 Raptor, Ranger, and Everest EcoBoost engines in Islamabad?',
-        answer: 'Yes. We service 2.0L, 2.3L, 2.7L, and 3.5L Twin-Turbo EcoBoost engines, handling high-pressure fuel pumps, direct injectors, turbochargers, and cam phasers.',
-      },
-      {
-        question: 'How do you prevent and fix Ford 10-speed (10R80) automatic transmission harsh shifting?',
-        answer: '10R80 harsh shifts are addressed by flushing with Ford Motorcraft Mercon ULV fluid, inspecting valve body solenoids, and running supported transmission adaptation checks.',
-      },
-      {
-        question: 'Do you use computerized diagnostic equipment for Ford vehicles?',
-        answer: 'Yes. We utilize multi-brand computerized diagnostic software with compatible interfaces for general OBD fault-code scanning and supported live telemetry.',
-      },
-      {
-        question: 'Can you service Ford EcoBoost twin-turbochargers, high-pressure fuel pumps, and direct injectors?',
-        answer: 'Yes. We inspect twin-turbo wastegate play, service carbon-fouled direct injectors, and test rail pressure sensors.',
-      },
-      {
-        question: 'How do you maintain Ford suspension shocks on Raptor models?',
-        answer: 'We inspect shock absorbers for leaks, check seals and mounting hardware, and scan active damper fault codes (specialist OEM Fox Live Valve damper software calibration is not offered).',
-      },
-      {
-        question: 'Do you source Ford Motorcraft synthetic fluids, filters, and brake components?',
-        answer: 'Yes. We source Motorcraft-spec engine oils, Mercon transmission fluids, filters, and heavy-duty brake pads.',
-      },
+      qa('Can you service Ford F-150 Raptor, Ranger, and Everest EcoBoost engines in Islamabad?', 'Yes. We service 2.0L, 2.3L, 2.7L, and 3.5L Twin-Turbo EcoBoost engines, handling high-pressure fuel pumps, direct injectors, turbochargers, and cam phasers.'),
+      qa('How do you prevent and fix Ford 10-speed (10R80) automatic transmission harsh shifting?', '10R80 harsh shifts are addressed by flushing with Ford Motorcraft Mercon ULV fluid, inspecting valve body solenoids, and running supported transmission adaptation checks.'),
+      qa('Do you use computerized diagnostic equipment for Ford vehicles?', 'Yes. We utilize multi-brand computerized diagnostic software with compatible interfaces for general OBD fault-code scanning and supported live telemetry.'),
+      qa('Can you service Ford EcoBoost twin-turbochargers, high-pressure fuel pumps, and direct injectors?', 'Yes. We inspect twin-turbo wastegate play, service carbon-fouled direct injectors, and test rail pressure sensors.'),
+      qa('How do you maintain Ford suspension shocks on Raptor models?', 'We inspect shock absorbers for leaks, check seals and mounting hardware, and scan active damper fault codes (specialist OEM Fox Live Valve damper software calibration is not offered).'),
+      qa('Do you source Ford Motorcraft synthetic fluids, filters, and brake components?', 'Yes. We source Motorcraft-spec engine oils, Mercon transmission fluids, filters, and heavy-duty brake pads.'),
     ],
   },
   {
@@ -1913,22 +1137,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostic System & Compatible Interfaces',
     commonIssuesAndFixes: [
-      {
-        issue: '5.3L / 6.2L EcoTec3 V8 Active Fuel Management (AFM/DFM) Lifter Tick & Misfire',
-        solution: 'AFM lifter inspection, replacement with updated lifters and guide trays, camshaft inspection, and post-repair OBD fault checks.',
-      },
-      {
-        issue: 'GM 8-Speed / 10-Speed Transmission Shudder & Torque Converter Slip',
-        solution: 'Transmission triple-flush with GM-spec Dexron HP/VI fluid, fluid condition checks, and supported transmission adaptation checks.',
-      },
-      {
-        issue: 'Electronic Damper & Shock Absorber Leaks (MagneRide Hardware)',
-        solution: 'Shock absorber leak inspection, height-sensor fault scanning, and damper harness repair.',
-      },
-      {
-        issue: 'Chevrolet Captiva / Cruze Coolant Leak from Thermostat & Oil Cooler Housing',
-        solution: 'Aluminum thermostat housing replacement, oil cooler heat exchanger reseal, and cooling circuit pressure test.',
-      },
+      fx('5.3L / 6.2L EcoTec3 V8 Active Fuel Management (AFM/DFM) Lifter Tick & Misfire', 'AFM lifter inspection, replacement with updated lifters and guide trays, camshaft inspection, and post-repair OBD fault checks.'),
+      fx('GM 8-Speed / 10-Speed Transmission Shudder & Torque Converter Slip', 'Transmission triple-flush with GM-spec Dexron HP/VI fluid, fluid condition checks, and supported transmission adaptation checks.'),
+      fx('Electronic Damper & Shock Absorber Leaks (MagneRide Hardware)', 'Shock absorber leak inspection, height-sensor fault scanning, and damper harness repair.'),
+      fx('Chevrolet Captiva / Cruze Coolant Leak from Thermostat & Oil Cooler Housing', 'Aluminum thermostat housing replacement, oil cooler heat exchanger reseal, and cooling circuit pressure test.'),
     ],
     specializedServices: [
       'Full-System Computer Diagnostic Health Scans',
@@ -1941,30 +1153,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 3,500 - PKR 260,000',
     faqs: [
-      {
-        question: 'Can you service Chevrolet Corvette, Camaro, Tahoe, and Suburban V8 engines in Islamabad?',
-        answer: 'Yes. We service GM Small Block V8 powerplants (5.3L, 6.2L LT1, LT4, L86), handling mechanical maintenance, cooling systems, and drivelines.',
-      },
-      {
-        question: 'How do you diagnose and repair GM Active Fuel Management (AFM / DFM) lifter failure?',
-        answer: 'Misfires and lifter ticking on GM V8s often stem from collapsed AFM/DFM lifters. We replace faulty lifters, inspect camshaft lobes, and service VLOM oil manifolds.',
-      },
-      {
-        question: 'Do you use computerized diagnostic software for Chevrolet and GM vehicles?',
-        answer: 'Yes. We utilize multi-brand computerized diagnostic scanners with compatible interfaces to scan engine, body, suspension, and transmission modules.',
-      },
-      {
-        question: 'Can you service GM 6-speed, 8-speed, and 10-speed automatic transmissions?',
-        answer: 'Yes. We address 8L90 torque converter shudder via GM-spec Dexron HP/VI fluid exchanges and service 10L80 10-speed gearboxes.',
-      },
-      {
-        question: 'How do you inspect Chevrolet Magnetic Ride Control (MagneRide) shock absorbers?',
-        answer: 'We inspect shock absorbers for leaks, check damper coil resistance and wiring, and scan damper/height-sensor fault codes (specialist OEM MagneRide ride-height calibration is not offered).',
-      },
-      {
-        question: 'Can you source ACDelco and GM-spec replacement parts in Pakistan?',
-        answer: 'Yes. We source ACDelco and GM-spec filters, spark plugs, sensors, brake pads, and suspension components matched to your service estimate.',
-      },
+      qa('Can you service Chevrolet Corvette, Camaro, Tahoe, and Suburban V8 engines in Islamabad?', 'Yes. We service GM Small Block V8 powerplants (5.3L, 6.2L LT1, LT4, L86), handling mechanical maintenance, cooling systems, and drivelines.'),
+      qa('How do you diagnose and repair GM Active Fuel Management (AFM / DFM) lifter failure?', 'Misfires and lifter ticking on GM V8s often stem from collapsed AFM/DFM lifters. We replace faulty lifters, inspect camshaft lobes, and service VLOM oil manifolds.'),
+      qa('Do you use computerized diagnostic software for Chevrolet and GM vehicles?', 'Yes. We utilize multi-brand computerized diagnostic scanners with compatible interfaces to scan engine, body, suspension, and transmission modules.'),
+      qa('Can you service GM 6-speed, 8-speed, and 10-speed automatic transmissions?', 'Yes. We address 8L90 torque converter shudder via GM-spec Dexron HP/VI fluid exchanges and service 10L80 10-speed gearboxes.'),
+      qa('How do you inspect Chevrolet Magnetic Ride Control (MagneRide) shock absorbers?', 'We inspect shock absorbers for leaks, check damper coil resistance and wiring, and scan damper/height-sensor fault codes (specialist OEM MagneRide ride-height calibration is not offered).'),
+      qa('Can you source ACDelco and GM-spec replacement parts in Pakistan?', 'Yes. We source ACDelco and GM-spec filters, spark plugs, sensors, brake pads, and suspension components matched to your service estimate.'),
     ],
   },
   {
@@ -1985,22 +1179,10 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     diagnosticSoftware: 'Multi-Brand Computerized Diagnostics & Compatible Interfaces',
     commonIssuesAndFixes: [
-      {
-        issue: 'Volvo XC90 / XC60 T8 Twin-Engine "Hybrid System Service Required" Warning',
-        solution: 'General OBD fault-code scanning, 12V battery checks, and Drive-E petrol engine/cooling diagnostics; high-voltage battery testing, ERAD electric axle service, or hybrid cooling-loop flushing requires a qualified Volvo EV/hybrid specialist.',
-      },
-      {
-        issue: 'Drive-E 2.0L Twin-Charged (Supercharger + Turbo) Boost Loss & Intake Leaks',
-        solution: 'General OBD fault-code scanning, boost-hose and intake leak inspection, and mechanical Drive-E engine and cooling checks (supercharger magnetic-clutch gap adjustment and module configuration are not offered).',
-      },
-      {
-        issue: 'Four-C Active Air Suspension Dropping Overnight on XC90',
-        solution: 'Air compressor pressure output test, front/rear air spring bladder leak check, valve block reseal, and height-sensor fault scanning.',
-      },
-      {
-        issue: 'Aisin 8-Speed Automatic Gearbox Hesitation & Harsh Downshift',
-        solution: 'Transmission fluid flush with Volvo-spec AW-1 fluid, solenoid checks, and supported transmission adaptation.',
-      },
+      fx('Volvo XC90 / XC60 T8 Twin-Engine "Hybrid System Service Required" Warning', 'General OBD fault-code scanning, 12V battery checks, and Drive-E petrol engine/cooling diagnostics; high-voltage battery testing, ERAD electric axle service, or hybrid cooling-loop flushing requires a qualified Volvo EV/hybrid specialist.'),
+      fx('Drive-E 2.0L Twin-Charged (Supercharger + Turbo) Boost Loss & Intake Leaks', 'General OBD fault-code scanning, boost-hose and intake leak inspection, and mechanical Drive-E engine and cooling checks (supercharger magnetic-clutch gap adjustment and module configuration are not offered).'),
+      fx('Four-C Active Air Suspension Dropping Overnight on XC90', 'Air compressor pressure output test, front/rear air spring bladder leak check, valve block reseal, and height-sensor fault scanning.'),
+      fx('Aisin 8-Speed Automatic Gearbox Hesitation & Harsh Downshift', 'Transmission fluid flush with Volvo-spec AW-1 fluid, solenoid checks, and supported transmission adaptation.'),
     ],
     specializedServices: [
       'Full-System Computer Scans & Module Diagnostics',
@@ -2013,30 +1195,12 @@ const baseBrandsData: Omit<BrandItem, 'seo'>[] = [
     ],
     pricingRange: 'PKR 6,000 - PKR 320,000',
     faqs: [
-      {
-        question: 'Do you use computerized diagnostic software for Volvo models in Islamabad?',
-        answer: 'Yes. We use multi-brand computerized diagnostic platforms with compatible interfaces for fault isolation and system diagnostics.',
-      },
-      {
-        question: 'Can you service Volvo Drive-E 2.0L Turbo and Twin-Engine T8 Plug-in Hybrid powertrains?',
-        answer: 'We service turbocharged and supercharged Drive-E petrol engines, Aisin 8-speed transmissions, Four-C air suspension, brakes, 12V electrical systems, and general OBD fault-code scanning on T8 Recharge models. HyperTune Garage does not inspect, test, or repair high-voltage batteries, ERAD electric rear axles, or hybrid cooling systems, which require a qualified specialist.',
-      },
-      {
-        question: 'How do you diagnose Volvo XC90 and XC60 air suspension compressor and valve block faults?',
-        answer: 'We test air compressor duty cycle and pneumatic valve block seals using computerized diagnostics, replacing leaky air bellows and performing height-sensor fault scans.',
-      },
-      {
-        question: 'Can you scan Volvo warning lights or calibrate IntelliSafe, City Safety, and Pilot Assist?',
-        answer: 'We perform general OBD fault-code scanning to read stored warning codes alongside mechanical, brake, suspension, and computerized wheel alignment services. HyperTune Garage does not perform IntelliSafe, City Safety, or Pilot Assist radar and windscreen camera calibration, which requires specialist dealer or ADAS equipment.',
-      },
-      {
-        question: 'How often should Volvo Aisin 8-speed automatic transmission fluid be serviced?',
-        answer: 'We recommend flushing Volvo Aisin 8-speed transmissions around every 50,000 km with Volvo-spec ATF fluid to preserve shift quality.',
-      },
-      {
-        question: 'Do you source Volvo-spec brake pads, pollen filters, and engine cooling pumps?',
-        answer: 'Yes. We source Volvo-spec service kits, cabin pollen filters, brake pads, and engine cooling pumps.',
-      },
+      qa('Do you use computerized diagnostic software for Volvo models in Islamabad?', 'Yes. We use multi-brand computerized diagnostic platforms with compatible interfaces for fault isolation and system diagnostics.'),
+      qa('Can you service Volvo Drive-E 2.0L Turbo and Twin-Engine T8 Plug-in Hybrid powertrains?', 'We service turbocharged and supercharged Drive-E petrol engines, Aisin 8-speed transmissions, Four-C air suspension, brakes, 12V electrical systems, and general OBD fault-code scanning on T8 Recharge models. HyperTune Garage does not inspect, test, or repair high-voltage batteries, ERAD electric rear axles, or hybrid cooling systems, which require a qualified specialist.'),
+      qa('How do you diagnose Volvo XC90 and XC60 air suspension compressor and valve block faults?', 'We test air compressor duty cycle and pneumatic valve block seals using computerized diagnostics, replacing leaky air bellows and performing height-sensor fault scans.'),
+      qa('Can you scan Volvo warning lights or calibrate IntelliSafe, City Safety, and Pilot Assist?', 'We perform general OBD fault-code scanning to read stored warning codes alongside mechanical, brake, suspension, and computerized wheel alignment services. HyperTune Garage does not perform IntelliSafe, City Safety, or Pilot Assist radar and windscreen camera calibration, which requires specialist dealer or ADAS equipment.'),
+      qa('How often should Volvo Aisin 8-speed automatic transmission fluid be serviced?', 'We recommend flushing Volvo Aisin 8-speed transmissions around every 50,000 km with Volvo-spec ATF fluid to preserve shift quality.'),
+      qa('Do you source Volvo-spec brake pads, pollen filters, and engine cooling pumps?', 'Yes. We source Volvo-spec service kits, cabin pollen filters, brake pads, and engine cooling pumps.'),
     ],
   },
 ];

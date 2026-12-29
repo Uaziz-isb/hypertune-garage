@@ -283,6 +283,35 @@ export const trackContactFormPrepare = (source: string = 'contact_page') => {
   });
 };
 
+export interface GalleryVideoEventParams {
+  videoId: string;
+  platform: string;
+  category: string;
+  location: 'homepage' | 'gallery_page';
+  title: string;
+}
+
+const emitGalleryEvent = (name: string, p: GalleryVideoEventParams) =>
+  trackEvent(name, {
+    event_category: 'Video Gallery',
+    video_id: p.videoId,
+    video_platform: p.platform,
+    video_category: p.category,
+    gallery_location: p.location,
+    video_title: p.title,
+  });
+
+export const trackGalleryVideoClick = (p: GalleryVideoEventParams) => emitGalleryEvent('gallery_video_click', p);
+export const trackGalleryVideoPlay = (p: GalleryVideoEventParams) => emitGalleryEvent('gallery_video_play', p);
+export const trackGalleryVideoError = (p: GalleryVideoEventParams) => emitGalleryEvent('gallery_video_error', p);
+
+export const trackGallerySocialFollow = (platform: string, location: 'homepage' | 'gallery_page' = 'gallery_page') =>
+  trackEvent('gallery_social_follow', {
+    event_category: 'Video Gallery',
+    video_platform: platform,
+    gallery_location: location,
+  });
+
 /**
  * Track Web Vitals & Real-User Performance Metrics to GA
  */

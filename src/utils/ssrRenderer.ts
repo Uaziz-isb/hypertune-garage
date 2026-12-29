@@ -7,6 +7,7 @@ import { locationsData } from '../data/locationsData';
 import { blogData } from '../data/blogData';
 import { serviceGuideMap, serviceShortLabels } from '../data/guideData';
 import { HYPERTUNE_GOOGLE_MAPS_URL } from './googleReviewsSelection';
+import { SOCIAL_PROFILES } from './socialVideo';
 import { faqData } from '../data/faqData';
 import { getRouteMetadata } from '../data/metadataRegistry';
 import { normalizeCanonicalUrl, toAbsoluteImageUrl } from './canonical';
@@ -41,6 +42,7 @@ export interface RouteMetaInfo {
   ogImageAlt: string;
   schemas: object[];
   isNotFound?: boolean;
+  robots?: string;
 }
 
 const BASE_BUSINESS_SCHEMA = (ogImage: string, baseUrl: string = 'https://hypertunegarage.pk') =>
@@ -87,16 +89,23 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
   const sub = pathParts[1] || '';
   const hasExtraSegments = pathParts.length > 2;
   const isDetailRoot = root === 'services' || root === 'brands' || root === 'locations' || root === 'blog';
+  const isAdminGallery = root === 'admin' && sub === 'gallery' && !hasExtraSegments;
 
   let title = 'HyperTune Garage - Independent Automotive Workshop in Islamabad';
   let description = 'HyperTune Garage is an independent automotive workshop in Islamabad serving Islamabad and Rawalpindi. Engine overhauls, maintenance, diagnostics, and PPF.';
   let keywords = 'car workshop islamabad, auto repair rawalpindi, toyota repair islamabad, honda service rawalpindi, suzuki garage, haval specialist, byd ev service, car diagnostics, engine overhaul islamabad';
   let schemas: object[] = [BASE_BUSINESS_SCHEMA(ogImage, baseUrl)];
   let isNotFound = false;
+  let robots: string | undefined;
   let resolvedBreadcrumbs: BreadcrumbItem[] = [];
   let customDetailSchemas: object[] | null = null;
 
-  if (hasExtraSegments || (sub && !isDetailRoot)) {
+  if (isAdminGallery) {
+    title = 'Gallery Manager | HyperTune Garage';
+    description = 'Private administrative interface for HyperTune Garage.';
+    robots = 'noindex, nofollow';
+    isNotFound = false;
+  } else if (hasExtraSegments || (sub && !isDetailRoot)) {
     isNotFound = true;
     title = '404 - Page Not Found | HyperTune Garage Islamabad';
     description = 'The requested page could not be found. Explore HyperTune Garage automotive services, brand specialists, and workshop locations in Islamabad & Rawalpindi.';
@@ -259,9 +268,14 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     description = 'Review HyperTune Garage warranty coverage, service terms and protection details for automotive repairs, maintenance and selected vehicle services.';
     resolvedBreadcrumbs = getCoreBreadcrumbs('/warranty-specs/');
   } else if (root === 'gallery') {
-    title = 'Workshop Gallery & Work Portfolio | HyperTune Garage';
-    description = 'Browse high-resolution before & after photos of PPF installations, ceramic coating finishes, engine rebuilds, and luxury repairs.';
+    title = 'Automotive Workshop Videos & Projects | HyperTune Garage';
+    description = 'Explore real PPF installations, car detailing, diagnostics, repairs and workshop projects at HyperTune Garage in Islamabad and Rawalpindi.';
     resolvedBreadcrumbs = getCoreBreadcrumbs('/gallery/');
+  } else if (root === 'admin' && sub === 'gallery') {
+    title = 'Gallery Manager | HyperTune Garage';
+    description = 'Private administrative interface for HyperTune Garage.';
+    robots = 'noindex, nofollow';
+    isNotFound = false;
   } else if (root === 'sitemap') {
     title = 'HTML Sitemap & Complete Site Index | HyperTune Garage';
     description = `Explore the complete directory of HyperTune Garage pages, specialized services, ${brandsDataSSR.length} vehicle brand specialist hubs, workshop locations, and technical blog guides.`;
@@ -279,7 +293,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     description = registryMeta.description;
   }
 
-  if (isNotFound) {
+  if (isNotFound || isAdminGallery) {
     schemas.length = 0;
   } else if (customDetailSchemas) {
     schemas = customDetailSchemas;
@@ -310,6 +324,7 @@ export function getRouteMetadataAndSchema(rawPath: string, baseUrl: string): Rou
     ogImageAlt: resolvedOg.alt,
     schemas,
     isNotFound,
+    robots,
   };
 }
 
@@ -408,7 +423,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <div class="pt-2 flex flex-col items-start gap-3 text-xs font-semibold">
           <div class="flex items-center gap-2">
             <span class="text-slate-300">Customer Feedback:</span>
-            <a href="/testimonials/" class="text-cyan-400 hover:text-cyan-300 transition-colors">Read Customer Testimonials &rarr;</a>
+            <a href="/testimonials/" class="inline-flex items-center gap-2 text-xs font-extrabold text-white hover:text-cyan-400 transition-colors" aria-label="Google Reviews — Read Customer Testimonials"><div class="inline-flex items-center gap-2 text-xs font-extrabold text-white hover:text-cyan-400 transition-colors"><svg viewBox="0 0 24 24" class="w-5 h-5" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span>Google Reviews</span></div></a>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-slate-300">Social Links:</span>
@@ -466,7 +481,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     </div>
     <div class="bg-[#030509] border-t border-slate-900 py-6 px-4">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-        <p class="text-center sm:text-left leading-relaxed"><a href="https://hypertunegarage.pk/" class="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2026-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:text-cyan-400 no-underline transition-colors align-middle"><span>Gridlockit.com</span><img src="/images/gridlock_it_logo.webp" alt="Gridlock IT" width="111" height="21" loading="lazy" decoding="async" class="h-[21px] w-auto block shrink-0" /></a></p>
+        <p class="text-center sm:text-left leading-relaxed"><a href="https://hypertunegarage.pk/" class="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2026-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
         <div class="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
           <a href="/sitemap/" class="text-cyan-400 font-semibold">Site Map</a>
           <span>•</span>
@@ -919,8 +934,8 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     mainContentHtml = `
     <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
       ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/services/'))}
-      <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
-        Automotive Services &amp; Maintenance Packages
+      <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 text-center mb-3">
+        Automotive Services &amp; Specializations
       </h1>
       <p style="font-size:16px;color:#94a3b8;text-align:center;max-width:800px;margin:0 auto 40px;line-height:1.6;">
         HyperTune Garage delivers PPF, Ceramic Coating, Car Detailing, Vehicle Diagnostics, Engine Tune-up, Auto Repair &amp; Maintenance Services across Islamabad &amp; Rawalpindi. Experienced technicians handle every job with multi-system diagnostics and vehicle-matched parts.
@@ -947,6 +962,53 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
         `).join('')}
       </div>
+
+      <!-- Interactive Cost Estimator -->
+      ${(() => {
+        const defaultService = servicesDataSSR.find((s) => s.slug === 'engine-services') || servicesDataSSR[0];
+        return `
+      <section style="margin-top:48px;">
+        <div class="bg-[#0b121e] border border-cyan-500/20 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-white">Instant Repair &amp; Maintenance Cost Estimator</h2>
+            <p class="text-xs text-slate-400">Select your vehicle make and service to check estimated repair costs.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 space-y-4">
+              <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">1. Select Vehicle Make</p>
+              <p class="text-xs text-slate-400 leading-relaxed">${brandsDataSSR.map((b) => escapeHtml(getBrandDisplayName(b.name))).join(', ')}</p>
+              <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">2. Select Required Service</p>
+              <ul class="space-y-1 text-xs text-slate-300">
+                ${servicesDataSSR.map((s) => `<li class="flex items-center justify-between"><span>${escapeHtml(s.title)}</span><span class="text-cyan-400">${escapeHtml(s.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div class="lg:col-span-6 bg-[#070c14] border border-cyan-500/20 rounded-2xl p-6 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-widest">Estimated Repair Cost</span>
+                  <p class="text-lg font-black text-white">${escapeHtml(defaultService.title)}</p>
+                  <p class="text-xs text-cyan-400 font-semibold">Vehicle: Toyota</p>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs text-slate-400 block">Indicative Price Range</span>
+                  <span class="text-lg md:text-xl font-black text-cyan-400">${escapeHtml(defaultService.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span>
+                </div>
+              </div>
+              <p class="text-xs text-slate-300">Estimated Time Required: <strong class="text-white">${escapeHtml(defaultService.estimatedTime)}</strong></p>
+              <p class="text-xs text-slate-300">Service Terms: <strong class="text-white">Confirmed in writing per job</strong></p>
+              <p class="text-xs text-slate-300">Parts &amp; Materials: <strong class="text-white">Options confirmed on final quote</strong></p>
+              ${defaultService.subServicePrices && defaultService.subServicePrices.length > 0 ? `
+              <div class="pt-3 border-t border-slate-800 space-y-1.5">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Sub-Service Price List:</span>
+                ${defaultService.subServicePrices.map((sub) => `<div class="flex items-center justify-between text-[11px] bg-[#0b121e] px-2.5 py-1 rounded-lg border border-slate-800"><span class="text-slate-300 font-semibold">${escapeHtml(sub.name)}</span><span class="text-cyan-400 font-bold">${escapeHtml(sub.price)}</span></div>`).join('')}
+              </div>` : ''}
+              <a href="/book-appointment/" class="inline-block py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs">Book Service Appointment for this Estimate</a>
+              <p class="text-[11px] text-slate-400 text-center italic pt-2 border-t border-slate-800">* Indicative price range only — final estimate depends on vehicle size, selected coverage and workshop inspection.</p>
+            </div>
+          </div>
+        </div>
+      </section>`;
+      })()}
     </main>`;
   } else if (root === 'brands') {
     mainContentHtml = `
@@ -1318,18 +1380,37 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     </main>`;
   } else if (root === 'gallery') {
     mainContentHtml = `
-    <main style="max-width:1280px;margin:32px auto;padding:0 16px;">
-      ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/gallery/'))}
-      <h1 style="font-size:36px;font-weight:900;color:#ffffff;text-align:center;margin-bottom:12px;">
-        HyperTune Garage Workshop Gallery
-      </h1>
-      <p style="font-size:16px;color:#94a3b8;text-align:center;max-width:800px;margin:0 auto 40px;">
-        Visual examples representing PPF, detailing, mechanical overhaul, transmission, suspension, and refinishing scopes offered at HyperTune Garage.
-      </p>
-      <div style="background:#0b121e;border:1px solid #1e293b;border-radius:16px;padding:32px;text-align:center;">
-        <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:12px;">Explore Our Work on Instagram</h2>
-        <p style="color:#94a3b8;font-size:14px;margin-bottom:20px;">Follow workshop updates and service highlights on Instagram.</p>
-        <a href="https://www.instagram.com/hyper.tunegarage" target="_blank" rel="noopener noreferrer" style="background:#06b6d4;color:#030712;padding:12px 24px;border-radius:8px;font-weight:800;text-decoration:none;display:inline-block;">View Instagram Gallery</a>
+    <main class="pt-28 sm:pt-32 md:pt-36 pb-16 space-y-10">
+      <section class="bg-[#05080e] border-b border-slate-800 py-16 px-4 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-transparent to-blue-500/10 opacity-50 pointer-events-none"></div>
+        <div class="max-w-7xl mx-auto relative z-10 mb-6 flex justify-start">
+          ${renderSSRBreadcrumbHtml(getCoreBreadcrumbs('/gallery/'))}
+        </div>
+        <div class="max-w-7xl mx-auto space-y-4 text-center relative z-10">
+          <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">
+            Illustrative Service Showcase
+          </span>
+          <h1 class="text-4xl md:text-5xl font-black text-white">
+            HyperTune Garage <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500">Workshop Gallery</span>
+          </h1>
+          <p class="text-slate-300 text-sm md:text-base max-w-3xl mx-auto leading-relaxed">
+            Visual examples representing PPF, detailing, mechanical overhaul, transmission, suspension, and refinishing scopes offered at HyperTune Garage.
+          </p>
+        </div>
+      </section>
+      <div id="gallery-categories" class="max-w-7xl mx-auto px-3 sm:px-4 space-y-10">
+        <div class="bg-[#0b121e] border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
+          <div class="space-y-1 text-center md:text-left">
+            <h2 class="text-2xl font-black text-white">Follow HyperTune Garage</h2>
+            <p class="text-sm text-slate-400">Performance • Protection • Perfection</p>
+            <div class="pt-2">
+              <a href="/admin/gallery/" rel="nofollow" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#05080e] border border-cyan-500/30 text-[11px] font-bold text-slate-300 hover:text-cyan-400 hover:border-cyan-400/70 transition-colors">Gallery Admin</a>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-2">
+            ${SOCIAL_PROFILES.map((p) => `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5">${escapeHtml(p.label)}<span class="text-cyan-400">${escapeHtml(p.handle)}</span></a>`).join('')}
+          </div>
+        </div>
       </div>
     </main>`;
   } else if (root === 'testimonials') {
@@ -1768,51 +1849,8 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </div>
       </section>
 
-      <!-- Interactive Cost Estimator -->
-      ${(() => {
-        const defaultService = servicesData.find((s) => s.id === 'engine-services') || servicesData[0];
-        return `
+      <!-- Dedicated Brand Specialist Hubs -->
       <section class="max-w-7xl mx-auto px-4 space-y-6">
-        <div class="bg-[#0b121e] border border-cyan-500/20 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6">
-          <div>
-            <h2 class="text-xl font-bold text-white">Instant Repair &amp; Maintenance Cost Estimator</h2>
-            <p class="text-xs text-slate-400">Select your vehicle make and service to check estimated repair costs.</p>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-6 space-y-4">
-              <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">1. Select Vehicle Make</p>
-              <p class="text-xs text-slate-400 leading-relaxed">${brandsData.map((b) => escapeHtml(getBrandDisplayName(b.name))).join(', ')}</p>
-              <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">2. Select Required Service</p>
-              <ul class="space-y-1 text-xs text-slate-300">
-                ${servicesData.map((s) => `<li class="flex items-center justify-between"><span>${escapeHtml(s.title)}</span><span class="text-cyan-400">${escapeHtml(s.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span></li>`).join('')}
-              </ul>
-            </div>
-            <div class="lg:col-span-6 bg-[#070c14] border border-cyan-500/20 rounded-2xl p-6 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div>
-                  <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-widest">Estimated Repair Cost</span>
-                  <p class="text-lg font-black text-white">${escapeHtml(defaultService.title)}</p>
-                  <p class="text-xs text-cyan-400 font-semibold">Vehicle: Toyota</p>
-                </div>
-                <div class="text-right">
-                  <span class="text-xs text-slate-400 block">Indicative Price Range</span>
-                  <span class="text-lg md:text-xl font-black text-cyan-400">${escapeHtml(defaultService.priceRange.replace(/\s*-\s*PKR\s*/i, '–'))}</span>
-                </div>
-              </div>
-              <p class="text-xs text-slate-300">Estimated Time Required: <strong class="text-white">${escapeHtml(defaultService.estimatedTime)}</strong></p>
-              <p class="text-xs text-slate-300">Service Terms: <strong class="text-white">Confirmed in writing per job</strong></p>
-              <p class="text-xs text-slate-300">Parts &amp; Materials: <strong class="text-white">Options confirmed on final quote</strong></p>
-              ${defaultService.subServicePrices && defaultService.subServicePrices.length > 0 ? `
-              <div class="pt-3 border-t border-slate-800 space-y-1.5">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Sub-Service Price List:</span>
-                ${defaultService.subServicePrices.map((sub) => `<div class="flex items-center justify-between text-[11px] bg-[#0b121e] px-2.5 py-1 rounded-lg border border-slate-800"><span class="text-slate-300 font-semibold">${escapeHtml(sub.name)}</span><span class="text-cyan-400 font-bold">${escapeHtml(sub.price)}</span></div>`).join('')}
-              </div>` : ''}
-              <a href="/book-appointment/" class="inline-block py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs">Book Service Appointment for this Estimate</a>
-              <p class="text-[11px] text-slate-400 text-center italic pt-2 border-t border-slate-800">* Indicative price range only — final estimate depends on vehicle size, selected coverage and workshop inspection.</p>
-            </div>
-          </div>
-        </div>
-
         <div class="bg-[#0b121e] border border-slate-800/90 rounded-2xl p-5 md:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-bold text-slate-300 uppercase tracking-wider">Dedicated Brand Specialist Hubs (${brandsData.length} Makes)</p>
@@ -1822,8 +1860,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
             ${brandsData.map((b) => `<a href="/brands/${b.slug}/" class="px-3 py-1.5 rounded-xl bg-[#070c14] border border-slate-800 hover:border-cyan-500/40 text-xs font-semibold text-slate-300 hover:text-cyan-400 transition-colors">${escapeHtml(getBrandDisplayName(b.name))}</a>`).join('')}
           </div>
         </div>
-      </section>`;
-      })()}
+      </section>
 
       <!-- Before & After Repair Restorations -->
       <section class="max-w-7xl mx-auto px-4 space-y-8">
@@ -2037,11 +2074,12 @@ export function injectSSRHtml(
     }
   );
 
-  // Robots & Canonical tags: If 404 / Not Found, inject noindex, follow and omit self-referencing canonical
-  if (isNotFoundPage) {
+  // Robots & Canonical tags: 404 or private admin routes omit canonical and set noindex
+  if (isNotFoundPage || metaInfo.robots) {
+    const robotsValue = metaInfo.robots || 'noindex, follow';
     updatedHtml = updatedHtml.replace(
       /<meta\s+name=["']robots["'][^>]*>/i,
-      '<meta name="robots" content="noindex, follow" />'
+      `<meta name="robots" content="${robotsValue}" />`
     );
     updatedHtml = updatedHtml.replace(/<link\s+rel=["']canonical["'][^>]*>\s*/i, '');
   } else {

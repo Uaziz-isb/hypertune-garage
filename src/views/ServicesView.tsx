@@ -4,6 +4,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { getCoreBreadcrumbs } from '../utils/breadcrumbs';
 import { servicesData } from '../data/servicesData';
 import { images } from '../data/images';
+import { CostEstimator } from '../components/CostEstimator';
 import {
   Wrench,
   Clock,
@@ -81,7 +82,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
             <ShieldCheck className="w-4 h-4 text-cyan-400" />
             <span>Automotive Service Categories • Multi-Brand Workshop Standards</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-black text-white">
+          <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500">
             Automotive Services & Specializations
           </h1>
           <p className="text-slate-300 text-sm md:text-base max-w-3xl mx-auto leading-relaxed">
@@ -160,30 +161,19 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
                       <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
                         Sub-Service Price Ranges:
                       </span>
-                      {service.subServicePrices ? (
-                        service.subServicePrices.map((sub, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-[11px] gap-2">
-                            <span className="font-semibold text-slate-300 flex items-center gap-1.5 truncate">
-                              <CheckCircle2 className="w-3 h-3 text-cyan-400 shrink-0" />
-                              <span className="truncate">{sub.name}</span>
-                            </span>
+                      {(service.subServicePrices || service.subServices.map((name) => ({ name, price: '' }))).map((sub, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-[11px] gap-2">
+                          <span className="font-semibold text-slate-300 flex items-center gap-1.5 truncate">
+                            <CheckCircle2 className="w-3 h-3 text-cyan-400 shrink-0" />
+                            <span className="truncate">{sub.name}</span>
+                          </span>
+                          {sub.price && (
                             <span className="font-extrabold text-cyan-400 shrink-0 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-500/20">
-                              {service.id === 'maintenance-servicing'
-                                ? sub.price.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–')
-                                : sub.price}
+                              {service.id === 'maintenance-servicing' ? sub.price.replace(/\s*(?:-|to)\s*(?:PKR\s*)?/i, '–') : sub.price}
                             </span>
-                          </div>
-                        ))
-                      ) : (
-                        service.subServices.map((sub, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-[11px] gap-2">
-                            <span className="font-semibold text-slate-300 flex items-center gap-1.5 truncate">
-                              <CheckCircle2 className="w-3 h-3 text-cyan-400 shrink-0" />
-                              <span className="truncate">{sub}</span>
-                            </span>
-                          </div>
-                        ))
-                      )}
+                          )}
+                        </div>
+                      ))}
                     </div>
 
                     {/* 40-60 Words SEO Description */}
@@ -226,6 +216,11 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onNavigate, onOpenBo
             );
           })}
         </div>
+      </section>
+
+      {/* Interactive Cost Estimator */}
+      <section className="max-w-7xl mx-auto px-4">
+        <CostEstimator onBookService={(serviceId) => onOpenBooking(serviceId)} />
       </section>
     </div>
   );

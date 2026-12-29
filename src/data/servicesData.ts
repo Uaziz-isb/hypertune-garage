@@ -7,6 +7,9 @@ const PARTS_WARRANTY_BADGE =
 const PARTS_WARRANTY_ANSWER =
   "Eligible replacement parts may carry a written warranty of up to 12 months, subject to the individual manufacturer's or supplier's warranty terms, component eligibility and applicable conditions. Exact coverage is confirmed on the service estimate and final invoice. Labour, consumables and unrelated components are not automatically covered.";
 
+const qa = (question: string, answer: string) => ({ question, answer });
+const ps = (title: string, desc: string) => ({ title, desc });
+
 const baseServicesData: ServiceItem[] = [
   {
     id: 'paint-protection-film-ppf',
@@ -49,41 +52,20 @@ const baseServicesData: ServiceItem[] = [
       'Coverage scope, film line, turnaround, and written warranty terms confirmed upfront',
     ],
     processSteps: [
-      { title: 'Paint Audit & Consultation', desc: 'Inspect clear-coat health, review vehicle size and panel list, and confirm film line and cost.' },
-      { title: 'Wash & Decontamination', desc: 'Remove road tar, iron fallout, and bonded grit so film adhesive bonds evenly.' },
-      { title: 'Surface Polishing (As Needed)', desc: 'Polish light swirls or haze so defects are not sealed beneath clear film.' },
-      { title: 'Indoor Fitment & Edge Work', desc: 'Apply panels indoors away from dust with tucked or neatly trimmed edges.' },
-      { title: 'Inspection & Care Guide', desc: 'Inspect seams under workshop lighting and confirm curing window and wash care.' },
+      ps('Paint Audit & Consultation', 'Inspect clear-coat health, review vehicle size and panel list, and confirm film line and cost.'),
+      ps('Wash & Decontamination', 'Remove road tar, iron fallout, and bonded grit so film adhesive bonds evenly.'),
+      ps('Surface Polishing (As Needed)', 'Polish light swirls or haze so defects are not sealed beneath clear film.'),
+      ps('Indoor Fitment & Edge Work', 'Apply panels indoors away from dust with tucked or neatly trimmed edges.'),
+      ps('Inspection & Care Guide', 'Inspect seams under workshop lighting and confirm curing window and wash care.'),
     ],
     faqs: [
-      {
-        question: 'What does Paint Protection Film (PPF) protect against—and what are its limits?',
-        answer: 'PPF is a clear urethane barrier that absorbs light gravel chips, bug splatter, and minor scuffs. It lowers everyday wear on highway commutes, though it cannot make a car scratch-proof or prevent heavy dents.',
-      },
-      {
-        question: 'Should I choose Full-Body PPF or Partial Front-End Coverage?',
-        answer: 'Partial coverage protects the front bumper, bonnet, front fenders, and side mirrors where gravel hits hardest. Full-body PPF adds doors, quarter panels, and rear bumpers for tight twin-city parking and uniform gloss.',
-      },
-      {
-        question: 'How does PPF differ from Ceramic Coating and Colour-Change Vehicle Wrap?',
-        answer: 'PPF is a clear physical impact film. Ceramic coating is a liquid layer for gloss and easier washing without chip protection, while vinyl Vehicle Wrap changes exterior colour and style rather than shielding gravel.',
-      },
-      {
-        question: 'What factors determine PPF installation cost in Islamabad & Rawalpindi?',
-        answer: 'Cost within PKR 10,000 to 250,000 depends on vehicle size, full-body versus partial panel count, selected film line and warranty terms, and whether clear coat needs decontamination or polishing beforehand.',
-      },
-      {
-        question: 'Can PPF be installed over stone-chipped or repainted panels?',
-        answer: 'We inspect paint before booking. Existing chips remain visible under clear film, and freshly repainted panels must cure fully first so adhesive does not disturb weak clear coat during fitment or later removal.',
-      },
-      {
-        question: 'What should I share when booking a PPF consultation at Sector O-9?',
-        answer: 'Share your vehicle make, model, year, whether paint is factory or repainted, and whether you want partial front or full-body coverage. We inspect panels indoors and confirm film specs and 2 to 4 day scheduling.',
-      },
-      {
-        question: 'How should I wash and maintain my car after PPF installation?',
-        answer: 'Wait out the advised curing window before washing, then use pH-neutral shampoo with soft microfiber mitts. Never hold high-pressure washer nozzles directly against film seams or trimmed edges.',
-      },
+      qa('What does Paint Protection Film (PPF) protect against—and what are its limits?', 'PPF is a clear urethane barrier that absorbs light gravel chips, bug splatter, and minor scuffs. It lowers everyday wear on highway commutes, though it cannot make a car scratch-proof or prevent heavy dents.'),
+      qa('Should I choose Full-Body PPF or Partial Front-End Coverage?', 'Partial coverage protects the front bumper, bonnet, front fenders, and side mirrors where gravel hits hardest. Full-body PPF adds doors, quarter panels, and rear bumpers for tight twin-city parking and uniform gloss.'),
+      qa('How does PPF differ from Ceramic Coating and Colour-Change Vehicle Wrap?', 'PPF is a clear physical impact film. Ceramic coating is a liquid layer for gloss and easier washing without chip protection, while vinyl Vehicle Wrap changes exterior colour and style rather than shielding gravel.'),
+      qa('What factors determine PPF installation cost in Islamabad & Rawalpindi?', 'Cost within PKR 10,000 to 250,000 depends on vehicle size, full-body versus partial panel count, selected film line and warranty terms, and whether clear coat needs decontamination or polishing beforehand.'),
+      qa('Can PPF be installed over stone-chipped or repainted panels?', 'We inspect paint before booking. Existing chips remain visible under clear film, and freshly repainted panels must cure fully first so adhesive does not disturb weak clear coat during fitment or later removal.'),
+      qa('What should I share when booking a PPF consultation at Sector O-9?', 'Share your vehicle make, model, year, whether paint is factory or repainted, and whether you want partial front or full-body coverage. We inspect panels indoors and confirm film specs and 2 to 4 day scheduling.'),
+      qa('How should I wash and maintain my car after PPF installation?', 'Wait out the advised curing window before washing, then use pH-neutral shampoo with soft microfiber mitts. Never hold high-pressure washer nozzles directly against film seams or trimmed edges.'),
     ],
     headings: [
       'PPF Installation Pricing & Coverage Options',
@@ -143,41 +125,20 @@ const baseServicesData: ServiceItem[] = [
       'Final price, coating selection, and turnaround confirmed before work begins',
     ],
     processSteps: [
-      { title: 'Paint & Cabin Assessment', desc: 'Inspect upholstery stains and clear-coat defects under studio lighting to set scope.' },
-      { title: 'Wash & Decontamination', desc: 'Clean wheels, arches, and panels, then remove tar, iron fallout, and bonded grit.' },
-      { title: 'Polishing or Correction', desc: 'Machine-polish paint to lift haze or reduce deeper swirls based on clear-coat condition.' },
-      { title: 'Interior Deep Cleaning', desc: 'Clean upholstery, carpets, vents, and dash, then condition leather and matte trim.' },
-      { title: 'Coating & Care Guide', desc: 'Apply selected ceramic coating, cure indoors, and review safe wash practices.' },
+      ps('Paint & Cabin Assessment', 'Inspect upholstery stains and clear-coat defects under studio lighting to set scope.'),
+      ps('Wash & Decontamination', 'Clean wheels, arches, and panels, then remove tar, iron fallout, and bonded grit.'),
+      ps('Polishing or Correction', 'Machine-polish paint to lift haze or reduce deeper swirls based on clear-coat condition.'),
+      ps('Interior Deep Cleaning', 'Clean upholstery, carpets, vents, and dash, then condition leather and matte trim.'),
+      ps('Coating & Care Guide', 'Apply selected ceramic coating, cure indoors, and review safe wash practices.'),
     ],
     faqs: [
-      {
-        question: 'How do cleaning, decontamination, paint enhancement, and paint correction differ?',
-        answer: 'Cleaning washes away loose dirt; decontamination removes bonded tar and fallout; paint enhancement uses light polishing to restore gloss; and paint correction uses multi-stage polishing to reduce deeper swirls and oxidation.',
-      },
-      {
-        question: 'What does interior deep cleaning cover across fabric and leather cabins?',
-        answer: 'We vacuum crevices, safely extract or clean stained upholstery and carpets, detail vents and switch trim, and clean and condition leather surfaces without leaving greasy residue.',
-      },
-      {
-        question: 'When does paint correction help versus Body Repair & Paint?',
-        answer: 'Paint correction polishes defects within the clear coat, such as swirl marks and oxidation. Deep scratches catching a fingernail, exposed metal, dents, or peeling clear coat require Body Repair & Paint instead.',
-      },
-      {
-        question: 'What does ceramic coating do—and how does it compare with wax and PPF?',
-        answer: 'Ceramic coating bonds to prepped clear coat to boost gloss, UV resistance, and wash ease for longer than wax or sealants. Unlike Paint Protection Film (PPF), it does not stop stone chips or make paint scratch-proof.',
-      },
-      {
-        question: 'What affects car detailing and ceramic coating cost in Islamabad & Rawalpindi?',
-        answer: 'Pricing from PKR 10,000 to 45,000 depends on vehicle size (hatchback, sedan, or SUV), cabin staining severity, paint defect depth requiring correction, and whether ceramic coating is added.',
-      },
-      {
-        question: 'What should I mention when booking car detailing at HyperTune Garage?',
-        answer: 'Share your vehicle model, paint condition (swirls, water spots, or repainted panels), cabin stain or odor concerns, and whether you prefer interior/exterior detailing, paint correction, or ceramic coating.',
-      },
-      {
-        question: 'How should I care for detailed or ceramic-coated paint in twin-city conditions?',
-        answer: 'Respect the advised curing window before washing, use pH-neutral shampoo and clean microfiber towels, dry Islamabad and Rawalpindi hard water quickly, and avoid dusty roadside wipe-downs.',
-      },
+      qa('How do cleaning, decontamination, paint enhancement, and paint correction differ?', 'Cleaning washes away loose dirt; decontamination removes bonded tar and fallout; paint enhancement uses light polishing to restore gloss; and paint correction uses multi-stage polishing to reduce deeper swirls and oxidation.'),
+      qa('What does interior deep cleaning cover across fabric and leather cabins?', 'We vacuum crevices, safely extract or clean stained upholstery and carpets, detail vents and switch trim, and clean and condition leather surfaces without leaving greasy residue.'),
+      qa('When does paint correction help versus Body Repair & Paint?', 'Paint correction polishes defects within the clear coat, such as swirl marks and oxidation. Deep scratches catching a fingernail, exposed metal, dents, or peeling clear coat require Body Repair & Paint instead.'),
+      qa('What does ceramic coating do—and how does it compare with wax and PPF?', 'Ceramic coating bonds to prepped clear coat to boost gloss, UV resistance, and wash ease for longer than wax or sealants. Unlike Paint Protection Film (PPF), it does not stop stone chips or make paint scratch-proof.'),
+      qa('What affects car detailing and ceramic coating cost in Islamabad & Rawalpindi?', 'Pricing from PKR 10,000 to 45,000 depends on vehicle size (hatchback, sedan, or SUV), cabin staining severity, paint defect depth requiring correction, and whether ceramic coating is added.'),
+      qa('What should I mention when booking car detailing at HyperTune Garage?', 'Share your vehicle model, paint condition (swirls, water spots, or repainted panels), cabin stain or odor concerns, and whether you prefer interior/exterior detailing, paint correction, or ceramic coating.'),
+      qa('How should I care for detailed or ceramic-coated paint in twin-city conditions?', 'Respect the advised curing window before washing, use pH-neutral shampoo and clean microfiber towels, dry Islamabad and Rawalpindi hard water quickly, and avoid dusty roadside wipe-downs.'),
     ],
     headings: [
       'Car Detailing & Ceramic Coating Cost',
@@ -242,33 +203,18 @@ const baseServicesData: ServiceItem[] = [
       'Post-repair fluid, leak, temperature, and road checks before vehicle delivery',
     ],
     processSteps: [
-      { title: 'Symptom & Fault Assessment', desc: 'Review driving symptoms, warning lights, oil condition, and service history.' },
-      { title: 'Compression & System Testing', desc: 'Run compression, cooling, and leak checks to separate external faults from internal wear.' },
-      { title: 'Repair vs Overhaul Estimate', desc: 'Present clear repair or overhaul options with itemized parts for your approval.' },
-      { title: 'Engine Repair or Rebuild', desc: 'Complete targeted gasket, timing, or cylinder head work—or full overhaul to spec.' },
-      { title: 'Post-Repair Verification', desc: 'Verify idle stability, oil and coolant levels, leaks, and road behavior before handover.' },
+      ps('Symptom & Fault Assessment', 'Review driving symptoms, warning lights, oil condition, and service history.'),
+      ps('Compression & System Testing', 'Run compression, cooling, and leak checks to separate external faults from internal wear.'),
+      ps('Repair vs Overhaul Estimate', 'Present clear repair or overhaul options with itemized parts for your approval.'),
+      ps('Engine Repair or Rebuild', 'Complete targeted gasket, timing, or cylinder head work—or full overhaul to spec.'),
+      ps('Post-Repair Verification', 'Verify idle stability, oil and coolant levels, leaks, and road behavior before handover.'),
     ],
     faqs: [
-      {
-        question: 'How do I know if my engine needs targeted repair or a full overhaul?',
-        answer: 'Not every engine fault needs a full overhaul. If compression and bearings remain sound, replacing a leaking gasket, timing kit, or external component resolves the issue. A full overhaul is recommended only when compression, piston rings, cylinder walls, or bearings show significant internal wear.',
-      },
-      {
-        question: 'What inspection takes place before you recommend opening an engine?',
-        answer: 'We start with fault-code scanning, fluid inspection, leak checks, and compression or leak-down assessment where appropriate. Reviewing mechanical test findings first helps avoid unnecessary teardown.',
-      },
-      {
-        question: 'What is included in a complete engine overhaul versus cylinder head repair?',
-        answer: 'Cylinder head repair focuses on head gaskets, valves, seals, and surface condition. A complete overhaul addresses the full engine assembly, including pistons, rings, bearings, timing components, gaskets, and related wear items confirmed on your estimate.',
-      },
-      {
-        question: 'Why do cooling and lubrication issues lead to serious engine damage?',
-        answer: 'Overheating warps cylinder heads and weakens head gaskets, while degraded or low engine oil accelerates bearing and timing wear. We inspect both systems during repair work to help protect the repaired engine.',
-      },
-      {
-        question: 'What affects engine repair cost and estimated turnaround time?',
-        answer: 'Cost and duration depend on engine layout (petrol, hybrid, turbo, or diesel), whether external repairs or full machining are needed, and parts availability for your specific vehicle.',
-      },
+      qa('How do I know if my engine needs targeted repair or a full overhaul?', 'Not every engine fault needs a full overhaul. If compression and bearings remain sound, replacing a leaking gasket, timing kit, or external component resolves the issue. A full overhaul is recommended only when compression, piston rings, cylinder walls, or bearings show significant internal wear.'),
+      qa('What inspection takes place before you recommend opening an engine?', 'We start with fault-code scanning, fluid inspection, leak checks, and compression or leak-down assessment where appropriate. Reviewing mechanical test findings first helps avoid unnecessary teardown.'),
+      qa('What is included in a complete engine overhaul versus cylinder head repair?', 'Cylinder head repair focuses on head gaskets, valves, seals, and surface condition. A complete overhaul addresses the full engine assembly, including pistons, rings, bearings, timing components, gaskets, and related wear items confirmed on your estimate.'),
+      qa('Why do cooling and lubrication issues lead to serious engine damage?', 'Overheating warps cylinder heads and weakens head gaskets, while degraded or low engine oil accelerates bearing and timing wear. We inspect both systems during repair work to help protect the repaired engine.'),
+      qa('What affects engine repair cost and estimated turnaround time?', 'Cost and duration depend on engine layout (petrol, hybrid, turbo, or diesel), whether external repairs or full machining are needed, and parts availability for your specific vehicle.'),
       {
         question: 'What warranty applies to replacement engine parts?',
         answer: PARTS_WARRANTY_ANSWER,
@@ -333,41 +279,20 @@ const baseServicesData: ServiceItem[] = [
       'Targeted testing when you provide make, model, warning lights, and symptom triggers',
     ],
     processSteps: [
-      { title: 'Vehicle & Symptom Intake', desc: 'Log make, model, year, active warning lights, symptom triggers, and service history.' },
-      { title: 'Electronic OBD Scan', desc: 'Scan engine, gearbox, ABS, and body modules for stored codes and live data.' },
-      { title: 'Root-Cause Verification', desc: 'Check wiring, hoses, and live behavior so faulty parts are confirmed before quoting.' },
-      { title: 'Physical & Pre-Purchase Check', desc: 'Inspect undercarriage leaks, suspension play, brakes, chassis rails, and paint depth.' },
-      { title: 'Findings & Next Steps', desc: 'Review confirmed faults, scope limits, urgent repairs, or Maintenance & Servicing.' },
+      ps('Vehicle & Symptom Intake', 'Log make, model, year, active warning lights, symptom triggers, and service history.'),
+      ps('Electronic OBD Scan', 'Scan engine, gearbox, ABS, and body modules for stored codes and live data.'),
+      ps('Root-Cause Verification', 'Check wiring, hoses, and live behavior so faulty parts are confirmed before quoting.'),
+      ps('Physical & Pre-Purchase Check', 'Inspect undercarriage leaks, suspension play, brakes, chassis rails, and paint depth.'),
+      ps('Findings & Next Steps', 'Review confirmed faults, scope limits, urgent repairs, or Maintenance & Servicing.'),
     ],
     faqs: [
-      {
-        question: 'Why does an OBD fault code guide inspection rather than proving a failed part?',
-        answer: 'A fault code shows which circuit or value went out of range, not why it happened. For example, a sensor code can stem from a cracked vacuum hose, corroded connector, or exhaust leak rather than a bad sensor.',
-      },
-      {
-        question: 'How do initial OBD scan fees differ from deeper diagnostic tracing or pre-purchase fees?',
-        answer: 'Standard Car Diagnostics (PKR 1,500 to 2,500) covers OBD fault scanning and initial live-data checks. Pre-Purchase Car Inspection (PKR 2,000 to 10,000) scales by vehicle complexity, while deep intermittent electrical tracing is quoted separately.',
-      },
-      {
-        question: 'What does electronic diagnostics check compared with physical undercarriage inspection?',
-        answer: 'Electronic diagnostics reads control modules and live sensor telemetry, whereas physical inspection checks fluid seepage, suspension bushings, brakes, frame condition, and paint thickness that scanners cannot see.',
-      },
-      {
-        question: 'What is excluded from OBD diagnostics and pre-purchase car inspections?',
-        answer: 'Inspections exclude high-voltage hybrid/EV traction battery load testing, battery-pack SOH certification, high-voltage inverter repair, and ADAS radar or camera calibration. We also do not dismantle engines without owner consent.',
-      },
-      {
-        question: 'What details should I provide when booking diagnostics or bringing a used car?',
-        answer: 'Share the make, model, year, warning lights, when symptoms happen (cold start, idle, or highway), and prior repair work. For pre-purchase checks, confirm seller arrival time in Sector O-9 before booking.',
-      },
-      {
-        question: 'Why do dashboard warning lights come back after someone clears the codes?',
-        answer: 'Erasing codes only resets warning memory temporarily. Once the vehicle drives through a self-test cycle and sees the same underlying wiring, sensor, or mechanical fault, the warning light turns back on.',
-      },
-      {
-        question: 'Should I book Inspection & Diagnostics or Maintenance & Servicing?',
-        answer: 'Choose Inspection & Diagnostics for active warning lights, drivability faults, or pre-purchase evaluations. Choose Maintenance & Servicing when a healthy vehicle needs routine oil, filters, and preventive checks.',
-      },
+      qa('Why does an OBD fault code guide inspection rather than proving a failed part?', 'A fault code shows which circuit or value went out of range, not why it happened. For example, a sensor code can stem from a cracked vacuum hose, corroded connector, or exhaust leak rather than a bad sensor.'),
+      qa('How do initial OBD scan fees differ from deeper diagnostic tracing or pre-purchase fees?', 'Standard Car Diagnostics (PKR 1,500 to 2,500) covers OBD fault scanning and initial live-data checks. Pre-Purchase Car Inspection (PKR 2,000 to 10,000) scales by vehicle complexity, while deep intermittent electrical tracing is quoted separately.'),
+      qa('What does electronic diagnostics check compared with physical undercarriage inspection?', 'Electronic diagnostics reads control modules and live sensor telemetry, whereas physical inspection checks fluid seepage, suspension bushings, brakes, frame condition, and paint thickness that scanners cannot see.'),
+      qa('What is excluded from OBD diagnostics and pre-purchase car inspections?', 'Inspections exclude high-voltage hybrid/EV traction battery load testing, battery-pack SOH certification, high-voltage inverter repair, and ADAS radar or camera calibration. We also do not dismantle engines without owner consent.'),
+      qa('What details should I provide when booking diagnostics or bringing a used car?', 'Share the make, model, year, warning lights, when symptoms happen (cold start, idle, or highway), and prior repair work. For pre-purchase checks, confirm seller arrival time in Sector O-9 before booking.'),
+      qa('Why do dashboard warning lights come back after someone clears the codes?', 'Erasing codes only resets warning memory temporarily. Once the vehicle drives through a self-test cycle and sees the same underlying wiring, sensor, or mechanical fault, the warning light turns back on.'),
+      qa('Should I book Inspection & Diagnostics or Maintenance & Servicing?', 'Choose Inspection & Diagnostics for active warning lights, drivability faults, or pre-purchase evaluations. Choose Maintenance & Servicing when a healthy vehicle needs routine oil, filters, and preventive checks.'),
     ],
     headings: [
       'Diagnostics & Pre-Purchase Inspection Fees',
@@ -431,41 +356,20 @@ const baseServicesData: ServiceItem[] = [
       'Clear separation between scheduled maintenance, mechanical repairs, and Inspection & Diagnostics; extra findings are quoted before added work begins',
     ],
     processSteps: [
-      { title: 'Vehicle & Oil Spec Check', desc: 'Log make, model, year, engine type, odometer reading, requested scope, and oil compatibility or brand availability.' },
-      { title: 'Oil, Filter & Tune-Up Service', desc: 'Confirm package estimate and service engine oil, oil, air, cabin, and fuel filters, spark plugs, and related items as required.' },
-      { title: 'Fluids, Battery & Cooling', desc: 'Check coolant, brake fluid, drive belts, cooling hoses, and battery health.' },
-      { title: 'Brake & Tyre Inspection', desc: 'Check brake pad wear, disc condition, tyre tread, and underbody seepage.' },
-      { title: 'Summary & Reminder Reset', desc: 'Reset supported reminders and confirm any wear items needing repair or diagnostics.' },
+      ps('Vehicle & Oil Spec Check', 'Log make, model, year, engine type, odometer reading, requested scope, and oil compatibility or brand availability.'),
+      ps('Oil, Filter & Tune-Up Service', 'Confirm package estimate and service engine oil, oil, air, cabin, and fuel filters, spark plugs, and related items as required.'),
+      ps('Fluids, Battery & Cooling', 'Check coolant, brake fluid, drive belts, cooling hoses, and battery health.'),
+      ps('Brake & Tyre Inspection', 'Check brake pad wear, disc condition, tyre tread, and underbody seepage.'),
+      ps('Summary & Reminder Reset', 'Reset supported reminders and confirm any wear items needing repair or diagnostics.'),
     ],
     faqs: [
-      {
-        question: 'What does a scheduled oil change, tune-up, and preventive visit include?',
-        answer: 'Maintenance package scope covers engine oil, oil, air, cabin, and fuel filters, spark plugs, and related maintenance items, plus coolant, brake fluid, brake, tyre, battery, hose, and belt checks and supported reminder resets. Exact items serviced depend on your selected package, vehicle requirements, inspection findings, and confirmed estimate—not every item is automatically replaced on every visit.',
-      },
-      {
-        question: 'Can you arrange a preferred engine oil brand, and how do you match oil specifications?',
-        answer: 'Yes. Market-available engine oil brands can be arranged on request, subject to vehicle manufacturer requirements, appropriate oil specification, compatibility, and supplier availability. We confirm oil grade and brand availability before your appointment rather than using one universal viscosity for all petrol, hybrid, turbocharged, and diesel engines.',
-      },
-      {
-        question: 'What does Basic Maintenance vs Oil Change & Periodic Maintenance cost (PKR 1,000 to PKR 20,000)?',
-        answer: 'Basic Maintenance starts from PKR 1,000, Oil Change & Periodic Maintenance ranges from PKR 6,000 to PKR 18,000, and Overall Preventive Car Maintenance spans PKR 1,000 to PKR 20,000. Final pricing depends on the selected package, vehicle requirements, engine oil capacity and specification, and your confirmed service scope.',
-      },
-      {
-        question: 'How does routine Maintenance & Servicing differ from Inspection & Diagnostics or repair?',
-        answer: 'Maintenance handles preventive upkeep on a normally running car. Repair fixes worn parts, while Inspection & Diagnostics investigates active check-engine lights, misfires, or unknown faults before repairs.',
-      },
-      {
-        question: 'What happens if worn brakes, spark plugs, or fluid leaks show up during routine servicing?',
-        answer: 'Any worn components, cracked hoses, or leaks spotted during inspection are explained separately with an estimate—we never add unapproved repairs onto a routine booking.',
-      },
-      {
-        question: 'What details should I share when booking car maintenance at Sector O-9?',
-        answer: 'Provide your make, model, year, engine type (petrol, hybrid, turbo, or diesel), optional odometer reading, preferred engine oil or spec if known, and any filter, spark plug, or dashboard check requests.',
-      },
-      {
-        question: 'Why do Islamabad and Rawalpindi traffic and dust demand regular preventive checks?',
-        answer: 'Stop-and-go twin-city heat stresses oil and cooling systems, while fine construction and roadside dust clogs air and cabin filters faster—making timely oil, filter, ignition, fluid, and cooling checks essential.',
-      },
+      qa('What does a scheduled oil change, tune-up, and preventive visit include?', 'Maintenance package scope covers engine oil, oil, air, cabin, and fuel filters, spark plugs, and related maintenance items, plus coolant, brake fluid, brake, tyre, battery, hose, and belt checks and supported reminder resets. Exact items serviced depend on your selected package, vehicle requirements, inspection findings, and confirmed estimate—not every item is automatically replaced on every visit.'),
+      qa('Can you arrange a preferred engine oil brand, and how do you match oil specifications?', 'Yes. Market-available engine oil brands can be arranged on request, subject to vehicle manufacturer requirements, appropriate oil specification, compatibility, and supplier availability. We confirm oil grade and brand availability before your appointment rather than using one universal viscosity for all petrol, hybrid, turbocharged, and diesel engines.'),
+      qa('What does Basic Maintenance vs Oil Change & Periodic Maintenance cost (PKR 1,000 to PKR 20,000)?', 'Basic Maintenance starts from PKR 1,000, Oil Change & Periodic Maintenance ranges from PKR 6,000 to PKR 18,000, and Overall Preventive Car Maintenance spans PKR 1,000 to PKR 20,000. Final pricing depends on the selected package, vehicle requirements, engine oil capacity and specification, and your confirmed service scope.'),
+      qa('How does routine Maintenance & Servicing differ from Inspection & Diagnostics or repair?', 'Maintenance handles preventive upkeep on a normally running car. Repair fixes worn parts, while Inspection & Diagnostics investigates active check-engine lights, misfires, or unknown faults before repairs.'),
+      qa('What happens if worn brakes, spark plugs, or fluid leaks show up during routine servicing?', 'Any worn components, cracked hoses, or leaks spotted during inspection are explained separately with an estimate—we never add unapproved repairs onto a routine booking.'),
+      qa('What details should I share when booking car maintenance at Sector O-9?', 'Provide your make, model, year, engine type (petrol, hybrid, turbo, or diesel), optional odometer reading, preferred engine oil or spec if known, and any filter, spark plug, or dashboard check requests.'),
+      qa('Why do Islamabad and Rawalpindi traffic and dust demand regular preventive checks?', 'Stop-and-go twin-city heat stresses oil and cooling systems, while fine construction and roadside dust clogs air and cabin filters faster—making timely oil, filter, ignition, fluid, and cooling checks essential.'),
     ],
     headings: [
       'Car Oil Change & Maintenance Pricing',
@@ -530,37 +434,19 @@ const baseServicesData: ServiceItem[] = [
       'Post-repair alignment verification and brake/steering check before handover',
     ],
     processSteps: [
-      { title: 'Brake & Undercarriage Audit', desc: 'Inspect pads, rotors, brake fluid, shocks, bushings, and suspension joints.' },
-      { title: 'Steering & Alignment Check', desc: 'Check steering play, tie rods, rack seals, and tyre tread wear patterns.' },
-      { title: 'Itemized Repair Plan', desc: 'Confirm worn parts, air-suspension or coil-spring scope, and pricing upfront.' },
-      { title: 'Component & Brake Service', desc: 'Replace worn pads, discs, shocks, bushings, or steering parts as approved.' },
-      { title: 'Computerized Alignment & Check', desc: 'Complete computerized wheel alignment and verify silent, straight tracking.' },
+      ps('Brake & Undercarriage Audit', 'Inspect pads, rotors, brake fluid, shocks, bushings, and suspension joints.'),
+      ps('Steering & Alignment Check', 'Check steering play, tie rods, rack seals, and tyre tread wear patterns.'),
+      ps('Itemized Repair Plan', 'Confirm worn parts, air-suspension or coil-spring scope, and pricing upfront.'),
+      ps('Component & Brake Service', 'Replace worn pads, discs, shocks, bushings, or steering parts as approved.'),
+      ps('Computerized Alignment & Check', 'Complete computerized wheel alignment and verify silent, straight tracking.'),
     ],
     faqs: [
-      {
-        question: 'When should I book a brake, suspension, or steering inspection?',
-        answer: 'Book an inspection when you hear brake squealing or grinding, feel pedal or steering vibration, notice uneven tyre wear, hear knocks over speed breakers, or hit a severe pothole.',
-      },
-      {
-        question: 'How does computerized wheel alignment differ from suspension and steering repair?',
-        answer: 'Computerized wheel alignment resets camber, caster, and toe angles for straight tracking and even tyre wear. It cannot tighten worn bushings, ball joints, or loose tie rods—worn hardware must be repaired first.',
-      },
-      {
-        question: 'When do brake discs and brake fluid need service alongside brake pads?',
-        answer: 'We inspect rotor thickness, grooves, and heat cracks against minimum specs and check brake fluid for moisture contamination, helping preserve consistent hydraulic stopping power.',
-      },
-      {
-        question: 'Why does a car pull to one side or vibrate on Islamabad and Rawalpindi highways?',
-        answer: 'Highway pulling or vibration typically points to out-of-spec alignment angles, worn tie-rod ends or control-arm bushings, unbalanced tyres, or bent rims. We check suspension play and alignment together.',
-      },
-      {
-        question: 'How do you inspect suspension knocks and sagging air suspension?',
-        answer: 'Technicians inspect shocks, strut mounts, sway-bar links, bushings, and air-spring lines during undercarriage checks—alongside height-sensor fault scans where applicable—to pinpoint the source.',
-      },
-      {
-        question: 'What affects brake, suspension, and steering repair cost (PKR 1,000 to PKR 50,000)?',
-        answer: 'Estimates depend on which axle or corners need work (Brake PKR 1,000–5,000; Suspension PKR 4,000–50,000; Steering PKR 3,500–25,000), whether discs or bushings need replacement, coil versus air suspension, and vehicle make.',
-      },
+      qa('When should I book a brake, suspension, or steering inspection?', 'Book an inspection when you hear brake squealing or grinding, feel pedal or steering vibration, notice uneven tyre wear, hear knocks over speed breakers, or hit a severe pothole.'),
+      qa('How does computerized wheel alignment differ from suspension and steering repair?', 'Computerized wheel alignment resets camber, caster, and toe angles for straight tracking and even tyre wear. It cannot tighten worn bushings, ball joints, or loose tie rods—worn hardware must be repaired first.'),
+      qa('When do brake discs and brake fluid need service alongside brake pads?', 'We inspect rotor thickness, grooves, and heat cracks against minimum specs and check brake fluid for moisture contamination, helping preserve consistent hydraulic stopping power.'),
+      qa('Why does a car pull to one side or vibrate on Islamabad and Rawalpindi highways?', 'Highway pulling or vibration typically points to out-of-spec alignment angles, worn tie-rod ends or control-arm bushings, unbalanced tyres, or bent rims. We check suspension play and alignment together.'),
+      qa('How do you inspect suspension knocks and sagging air suspension?', 'Technicians inspect shocks, strut mounts, sway-bar links, bushings, and air-spring lines during undercarriage checks—alongside height-sensor fault scans where applicable—to pinpoint the source.'),
+      qa('What affects brake, suspension, and steering repair cost (PKR 1,000 to PKR 50,000)?', 'Estimates depend on which axle or corners need work (Brake PKR 1,000–5,000; Suspension PKR 4,000–50,000; Steering PKR 3,500–25,000), whether discs or bushings need replacement, coil versus air suspension, and vehicle make.'),
       {
         question: 'What warranty applies to replacement brake, suspension, and steering parts?',
         answer: PARTS_WARRANTY_ANSWER,
@@ -627,33 +513,18 @@ const baseServicesData: ServiceItem[] = [
       'Post-repair adaptation checks and road testing under operating load',
     ],
     processSteps: [
-      { title: 'Symptom & Drive Intake', desc: 'Log shifting complaints, cold-versus-warm behavior, warning messages, and service history.' },
-      { title: 'TCU Scan & Fluid Check', desc: 'Read transmission fault codes, live pressure/temperature data, and fluid condition.' },
-      { title: 'Drivetrain & Leak Inspection', desc: 'Inspect gearbox seals, cooler lines, mounts, differentials, and transfer case components.' },
-      { title: 'Targeted Service or Rebuild', desc: 'Perform vehicle-specific fluid service, valve-body/mechatronic work, or clutch rebuild as approved.' },
-      { title: 'Adaptation & Road Check', desc: 'Run supported electronic adaptations and verify shift behavior during road testing.' },
+      ps('Symptom & Drive Intake', 'Log shifting complaints, cold-versus-warm behavior, warning messages, and service history.'),
+      ps('TCU Scan & Fluid Check', 'Read transmission fault codes, live pressure/temperature data, and fluid condition.'),
+      ps('Drivetrain & Leak Inspection', 'Inspect gearbox seals, cooler lines, mounts, differentials, and transfer case components.'),
+      ps('Targeted Service or Rebuild', 'Perform vehicle-specific fluid service, valve-body/mechatronic work, or clutch rebuild as approved.'),
+      ps('Adaptation & Road Check', 'Run supported electronic adaptations and verify shift behavior during road testing.'),
     ],
     faqs: [
-      {
-        question: 'What symptoms show a transmission or drivetrain needs diagnostic inspection?',
-        answer: 'Delayed gear engagement, slipping RPMs, harsh shifts, low-speed shudder, warning lights, whining noises, or fluid leaks all warrant early diagnostic inspection before minor faults worsen internal wear.',
-      },
-      {
-        question: 'Do automatic, CVT, and DSG/DCT transmissions use the same fluid and service procedure?',
-        answer: 'No. Conventional automatics, belt/chain CVTs, and dry or wet dual-clutch (DSG/DCT) units require completely different fluid chemistries, fill levels, temperature procedures, and service intervals matched to the vehicle.',
-      },
-      {
-        question: 'When is a transmission fluid service enough versus mechanical or mechatronic repair?',
-        answer: 'If degraded fluid causes mild shift hesitation without worn clutches or hydraulic failures, a proper fluid and filter service may help. Slipping gears, actuator faults, or solenoid damage require mechanical or mechatronic repair.',
-      },
-      {
-        question: 'Why do dual-clutch (DSG/DCT) transmissions shudder in twin-city traffic?',
-        answer: 'Stop-and-go heat in Islamabad and Rawalpindi accelerates clutch wear, actuator fluid degradation, and mechatronic pressure drop. We scan clutch engagement data and inspect actuator/mechatronic components first.',
-      },
-      {
-        question: 'What factors affect transmission repair cost and turnaround time?',
-        answer: 'Pricing and timeframe depend on gearbox type, whether the fault is external, fluid-related, electronic, or internal, and component availability for your make and model.',
-      },
+      qa('What symptoms show a transmission or drivetrain needs diagnostic inspection?', 'Delayed gear engagement, slipping RPMs, harsh shifts, low-speed shudder, warning lights, whining noises, or fluid leaks all warrant early diagnostic inspection before minor faults worsen internal wear.'),
+      qa('Do automatic, CVT, and DSG/DCT transmissions use the same fluid and service procedure?', 'No. Conventional automatics, belt/chain CVTs, and dry or wet dual-clutch (DSG/DCT) units require completely different fluid chemistries, fill levels, temperature procedures, and service intervals matched to the vehicle.'),
+      qa('When is a transmission fluid service enough versus mechanical or mechatronic repair?', 'If degraded fluid causes mild shift hesitation without worn clutches or hydraulic failures, a proper fluid and filter service may help. Slipping gears, actuator faults, or solenoid damage require mechanical or mechatronic repair.'),
+      qa('Why do dual-clutch (DSG/DCT) transmissions shudder in twin-city traffic?', 'Stop-and-go heat in Islamabad and Rawalpindi accelerates clutch wear, actuator fluid degradation, and mechatronic pressure drop. We scan clutch engagement data and inspect actuator/mechatronic components first.'),
+      qa('What factors affect transmission repair cost and turnaround time?', 'Pricing and timeframe depend on gearbox type, whether the fault is external, fluid-related, electronic, or internal, and component availability for your make and model.'),
       {
         question: 'What warranty applies to replacement transmission parts?',
         answer: PARTS_WARRANTY_ANSWER,
@@ -715,37 +586,19 @@ const baseServicesData: ServiceItem[] = [
       'Written scope, material selection, and pricing confirmed before installation',
     ],
     processSteps: [
-      { title: 'Paint & Wrap Consultation', desc: 'Inspect existing paint condition, confirm finish selection, and agree full or partial scope.' },
-      { title: 'Wash & Surface Prep', desc: 'Clean panels thoroughly, remove bonded contamination, and prep trim and edges.' },
-      { title: 'Panel-by-Panel Application', desc: 'Apply selected vinyl film smoothly across panels without trapped air or distortion.' },
-      { title: 'Edge & Seam Finishing', desc: 'Trim and finish panel edges, recesses, and reinstalled trim neatly.' },
-      { title: 'Final Audit & Aftercare', desc: 'Inspect seams under workshop lighting and review gentle washing and shade care.' },
+      ps('Paint & Wrap Consultation', 'Inspect existing paint condition, confirm finish selection, and agree full or partial scope.'),
+      ps('Wash & Surface Prep', 'Clean panels thoroughly, remove bonded contamination, and prep trim and edges.'),
+      ps('Panel-by-Panel Application', 'Apply selected vinyl film smoothly across panels without trapped air or distortion.'),
+      ps('Edge & Seam Finishing', 'Trim and finish panel edges, recesses, and reinstalled trim neatly.'),
+      ps('Final Audit & Aftercare', 'Inspect seams under workshop lighting and review gentle washing and shade care.'),
     ],
     faqs: [
-      {
-        question: 'How does a car vinyl wrap differ from Paint Protection Film (PPF) and ceramic coating?',
-        answer: 'Vinyl wrap changes exterior color and finish (gloss, satin, matte, or accent trim). PPF is a clear protective film built to cushion light stone chips, while ceramic coating is a liquid layer for gloss and easier washing.',
-      },
-      {
-        question: 'Can any vehicle paint be wrapped, or does paint condition matter?',
-        answer: 'Paint condition matters. Sound factory clear coat wraps well, whereas peeling clear coat, rust, heavy rock chips, or freshly cured repaint work can fail to hold vinyl evenly or lift during removal.',
-      },
-      {
-        question: 'Can a vinyl wrap be removed later without affecting the paint underneath?',
-        answer: 'When applied over healthy factory paint and removed carefully, vinyl usually peels off cleanly. However, aged film, sun exposure, or underlying repainted/weak clear coat can increase the risk of paint or adhesive lift.',
-      },
-      {
-        question: 'Should I choose a full color-change wrap or partial roof and chrome-delete wraps?',
-        answer: 'Full wraps transform the entire car color, while partial wraps target roofs, mirrors, or window chrome for lower cost and faster turnaround. We inspect your car and review options in person.',
-      },
-      {
-        question: 'How should I clean and care for a vinyl-wrapped vehicle?',
-        answer: 'Hand-wash with pH-neutral car shampoo and soft microfiber mitts, dry water spots promptly, and keep high-pressure washer nozzles away from film edges and seams.',
-      },
-      {
-        question: 'What factors affect vinyl wrap pricing and completion time?',
-        answer: 'Total cost and turnaround depend on vehicle size, body-line complexity, full versus partial coverage, chosen finish material, and any surface preparation needed beforehand.',
-      },
+      qa('How does a car vinyl wrap differ from Paint Protection Film (PPF) and ceramic coating?', 'Vinyl wrap changes exterior color and finish (gloss, satin, matte, or accent trim). PPF is a clear protective film built to cushion light stone chips, while ceramic coating is a liquid layer for gloss and easier washing.'),
+      qa('Can any vehicle paint be wrapped, or does paint condition matter?', 'Paint condition matters. Sound factory clear coat wraps well, whereas peeling clear coat, rust, heavy rock chips, or freshly cured repaint work can fail to hold vinyl evenly or lift during removal.'),
+      qa('Can a vinyl wrap be removed later without affecting the paint underneath?', 'When applied over healthy factory paint and removed carefully, vinyl usually peels off cleanly. However, aged film, sun exposure, or underlying repainted/weak clear coat can increase the risk of paint or adhesive lift.'),
+      qa('Should I choose a full color-change wrap or partial roof and chrome-delete wraps?', 'Full wraps transform the entire car color, while partial wraps target roofs, mirrors, or window chrome for lower cost and faster turnaround. We inspect your car and review options in person.'),
+      qa('How should I clean and care for a vinyl-wrapped vehicle?', 'Hand-wash with pH-neutral car shampoo and soft microfiber mitts, dry water spots promptly, and keep high-pressure washer nozzles away from film edges and seams.'),
+      qa('What factors affect vinyl wrap pricing and completion time?', 'Total cost and turnaround depend on vehicle size, body-line complexity, full versus partial coverage, chosen finish material, and any surface preparation needed beforehand.'),
     ],
     seo: {
       seoTitle: '',
@@ -804,41 +657,20 @@ const baseServicesData: ServiceItem[] = [
       'Seamless follow-up options for cured paint with Car Detailing or clear PPF',
     ],
     processSteps: [
-      { title: 'In-Person Damage Inspection', desc: 'Check panel creases, bumper clips, hidden rust, and paint fade to confirm scope.' },
-      { title: 'Quote & Blending Approval', desc: 'Agree panel count, repair vs replacement, blending needs, and turnaround.' },
-      { title: 'Denting & Surface Prep', desc: 'Reshape sheet metal or bumper mounting points, treat rust, prime, and block-sand.' },
-      { title: 'Color Match & Refinishing', desc: 'Mix matched color code, spray basecoat and clear coat, and blend adjacent panels if needed.' },
-      { title: 'Curing & Finish Check', desc: 'Inspect cured gloss, color tone, and panel alignment before handing over care steps.' },
+      ps('In-Person Damage Inspection', 'Check panel creases, bumper clips, hidden rust, and paint fade to confirm scope.'),
+      ps('Quote & Blending Approval', 'Agree panel count, repair vs replacement, blending needs, and turnaround.'),
+      ps('Denting & Surface Prep', 'Reshape sheet metal or bumper mounting points, treat rust, prime, and block-sand.'),
+      ps('Color Match & Refinishing', 'Mix matched color code, spray basecoat and clear coat, and blend adjacent panels if needed.'),
+      ps('Curing & Finish Check', 'Inspect cured gloss, color tone, and panel alignment before handing over care steps.'),
     ],
     faqs: [
-      {
-        question: 'Why is an in-person inspection required before a final body repair and paint quote?',
-        answer: 'Photos rarely show stretched sheet metal along sharp body lines, broken inner bumper clips, sensor brackets, or hidden rust under loose paint. Checking the car at Sector O-9 lets us confirm an accurate estimate first.',
-      },
-      {
-        question: 'When can dented panels or cracked bumpers be repaired instead of replaced?',
-        answer: 'Moderate dents, creases without torn metal, and repairable bumper scuffs or tab cracks can often be reshaped and refinished. Severely crushed panels, crumpled impact zones, or shattered bumpers require replacement.',
-      },
-      {
-        question: 'How do you treat surface rust and prepare panels before painting?',
-        answer: 'We strip failing clear coat, clean surface rust down to sound metal, reshape dents, apply protective primer, and block-sand filler smooth so topcoat adheres evenly without early bubbling.',
-      },
-      {
-        question: 'How does paint matching handle sun fade, metallic, and pearl finishes?',
-        answer: 'We mix from the vehicle paint code and test-check against existing paintwork. Because Islamabad sun and age shift clear coat over time, blending into adjacent panels may be recommended on metallic or pearl colors.',
-      },
-      {
-        question: 'What determines body repair and paint cost (PKR 5,000 to PKR 100,000) and turnaround?',
-        answer: 'Cost and 2 to 5 day turnaround depend on damaged panel count, dent complexity, bumper bracket or sensor reassembly, solid versus metallic/pearl paint, rust treatment, and curing time.',
-      },
-      {
-        question: 'When should I book Body Repair & Paint vs Car Detailing or Vehicle Wrap?',
-        answer: 'Book Body Repair & Paint for dents, bare-metal scratches, or peeling clear coat—detailing polishes only sound clear coat, and vinyl wrap needs stable paint underneath to adhere properly.',
-      },
-      {
-        question: 'What details should I bring when booking bodywork—and how do I care for fresh paint?',
-        answer: 'Share your vehicle make, model, year, paint color/code, and affected panels when booking. After delivery, let fresh clear coat cure fully before machine polishing or installing PPF.',
-      },
+      qa('Why is an in-person inspection required before a final body repair and paint quote?', 'Photos rarely show stretched sheet metal along sharp body lines, broken inner bumper clips, sensor brackets, or hidden rust under loose paint. Checking the car at Sector O-9 lets us confirm an accurate estimate first.'),
+      qa('When can dented panels or cracked bumpers be repaired instead of replaced?', 'Moderate dents, creases without torn metal, and repairable bumper scuffs or tab cracks can often be reshaped and refinished. Severely crushed panels, crumpled impact zones, or shattered bumpers require replacement.'),
+      qa('How do you treat surface rust and prepare panels before painting?', 'We strip failing clear coat, clean surface rust down to sound metal, reshape dents, apply protective primer, and block-sand filler smooth so topcoat adheres evenly without early bubbling.'),
+      qa('How does paint matching handle sun fade, metallic, and pearl finishes?', 'We mix from the vehicle paint code and test-check against existing paintwork. Because Islamabad sun and age shift clear coat over time, blending into adjacent panels may be recommended on metallic or pearl colors.'),
+      qa('What determines body repair and paint cost (PKR 5,000 to PKR 100,000) and turnaround?', 'Cost and 2 to 5 day turnaround depend on damaged panel count, dent complexity, bumper bracket or sensor reassembly, solid versus metallic/pearl paint, rust treatment, and curing time.'),
+      qa('When should I book Body Repair & Paint vs Car Detailing or Vehicle Wrap?', 'Book Body Repair & Paint for dents, bare-metal scratches, or peeling clear coat—detailing polishes only sound clear coat, and vinyl wrap needs stable paint underneath to adhere properly.'),
+      qa('What details should I bring when booking bodywork—and how do I care for fresh paint?', 'Share your vehicle make, model, year, paint color/code, and affected panels when booking. After delivery, let fresh clear coat cure fully before machine polishing or installing PPF.'),
     ],
     headings: [
       'Car Denting, Bodywork & Paint Pricing',
@@ -899,37 +731,19 @@ const baseServicesData: ServiceItem[] = [
       'Post-installation fastening, alignment, and sensor check prior to handover',
     ],
     processSteps: [
-      { title: 'Compatibility & Clearance Review', desc: 'Inspect vehicle trim, aftermarket part quality, sensor locations, and ground clearance.' },
-      { title: 'Dry Test-Fitment Check', desc: 'Mock-fit body-kit components against factory panels to check gaps and brackets.' },
-      { title: 'Trimming & Surface Prep', desc: 'Adjust mounting edges where needed and prepare paintable surfaces cleanly.' },
-      { title: 'Paint & Secure Mounting', desc: 'Color-match paintable parts if required and mount using appropriate fasteners.' },
-      { title: 'Sensor & Finish Inspection', desc: 'Check panel alignment, fastener security, and parking-sensor operation on delivery.' },
+      ps('Compatibility & Clearance Review', 'Inspect vehicle trim, aftermarket part quality, sensor locations, and ground clearance.'),
+      ps('Dry Test-Fitment Check', 'Mock-fit body-kit components against factory panels to check gaps and brackets.'),
+      ps('Trimming & Surface Prep', 'Adjust mounting edges where needed and prepare paintable surfaces cleanly.'),
+      ps('Paint & Secure Mounting', 'Color-match paintable parts if required and mount using appropriate fasteners.'),
+      ps('Sensor & Finish Inspection', 'Check panel alignment, fastener security, and parking-sensor operation on delivery.'),
     ],
     faqs: [
-      {
-        question: 'What exterior and interior vehicle modifications do you handle?',
-        answer: 'We focus on visual and styling upgrades such as body kits, front lips, side skirts, rear diffusers, spoilers, grille swaps, and interior or exterior trim enhancements—planned around your specific vehicle model.',
-      },
-      {
-        question: 'Do aftermarket body kits fit every vehicle trim without adjustments?',
-        answer: 'No. Aftermarket fiberglass, ABS, and composite parts vary in molding accuracy and trim compatibility (such as facelift bumpers or sensor cutouts). We test-fit parts first before painting or permanent mounting.',
-      },
-      {
-        question: 'How do speed breakers and ground clearance affect front lips and body kits?',
-        answer: 'Low front splitters and side skirts reduce approach clearance over steep ramps and Islamabad/Rawalpindi speed breakers. We discuss clearance trade-offs before installation so you can choose a practical profile.',
-      },
-      {
-        question: 'Are all vehicle modifications street-legal in Islamabad and Rawalpindi?',
-        answer: 'Not every modification is permitted for public road use. Exterior width changes, lighting alterations, or color changes may be subject to local traffic and excise/registration rules, which owners should verify beforehand.',
-      },
-      {
-        question: 'Can body-kit pieces be painted to match my vehicle before installation?',
-        answer: 'Yes. Unpainted ABS or fiberglass pieces can be prepped, primed, and painted to match your car color before final mounting, or finished in gloss black or trim accents as requested.',
-      },
-      {
-        question: 'What factors affect vehicle modification cost and turnaround time?',
-        answer: 'Cost and timeframe depend on part material, how much trimming or bracket work test-fitting reveals, whether painting is needed, and sensor or trim reassembly.',
-      },
+      qa('What exterior and interior vehicle modifications do you handle?', 'We focus on visual and styling upgrades such as body kits, front lips, side skirts, rear diffusers, spoilers, grille swaps, and interior or exterior trim enhancements—planned around your specific vehicle model.'),
+      qa('Do aftermarket body kits fit every vehicle trim without adjustments?', 'No. Aftermarket fiberglass, ABS, and composite parts vary in molding accuracy and trim compatibility (such as facelift bumpers or sensor cutouts). We test-fit parts first before painting or permanent mounting.'),
+      qa('How do speed breakers and ground clearance affect front lips and body kits?', 'Low front splitters and side skirts reduce approach clearance over steep ramps and Islamabad/Rawalpindi speed breakers. We discuss clearance trade-offs before installation so you can choose a practical profile.'),
+      qa('Are all vehicle modifications street-legal in Islamabad and Rawalpindi?', 'Not every modification is permitted for public road use. Exterior width changes, lighting alterations, or color changes may be subject to local traffic and excise/registration rules, which owners should verify beforehand.'),
+      qa('Can body-kit pieces be painted to match my vehicle before installation?', 'Yes. Unpainted ABS or fiberglass pieces can be prepped, primed, and painted to match your car color before final mounting, or finished in gloss black or trim accents as requested.'),
+      qa('What factors affect vehicle modification cost and turnaround time?', 'Cost and timeframe depend on part material, how much trimming or bracket work test-fitting reveals, whether painting is needed, and sensor or trim reassembly.'),
     ],
     seo: {
       seoTitle: '',
@@ -994,37 +808,19 @@ const baseServicesData: ServiceItem[] = [
       'Post-repair vent cooling check, pressure verification, and load-tested charging output',
     ],
     processSteps: [
-      { title: 'Cooling & Electrical Intake', desc: 'Log idle vs highway cooling, prior gas refills, clutch noise, battery drain, and alerts.' },
-      { title: 'Leak & Circuit Testing', desc: 'Check system pressures, condenser airflow, leaks, parasitic draw, and wiring faults.' },
-      { title: 'Spec & Estimate Review', desc: 'Confirm vehicle refrigerant spec, dashboard or part access needs, and approved cost.' },
-      { title: 'AC or Electrical Repair', desc: 'Repair leaks, replace conventional compressor/cooling coil, or fix alternator/wiring faults.' },
-      { title: 'Cooling & Charging Check', desc: 'Verify steady vent cooling, leak-free lines, and stable voltage under electrical load.' },
+      ps('Cooling & Electrical Intake', 'Log idle vs highway cooling, prior gas refills, clutch noise, battery drain, and alerts.'),
+      ps('Leak & Circuit Testing', 'Check system pressures, condenser airflow, leaks, parasitic draw, and wiring faults.'),
+      ps('Spec & Estimate Review', 'Confirm vehicle refrigerant spec, dashboard or part access needs, and approved cost.'),
+      ps('AC or Electrical Repair', 'Repair leaks, replace conventional compressor/cooling coil, or fix alternator/wiring faults.'),
+      ps('Cooling & Charging Check', 'Verify steady vent cooling, leak-free lines, and stable voltage under electrical load.'),
     ],
     faqs: [
-      {
-        question: 'Why does my car AC cool weakly in traffic or warm up soon after a gas refill?',
-        answer: 'Weak cooling at idle often involves condenser airflow, radiator fans, or compressor efficiency, while cooling that fades soon after a refill points to a refrigerant leak. Normal AC systems do not consume gas, so leaks must be fixed first.',
-      },
-      {
-        question: 'Why must pressure and leak testing happen before an AC gas recharge?',
-        answer: 'Adding gas into a leaking evaporator, condenser, hose, or compressor seal wastes refrigerant and risks moisture or compressor damage. Testing pressures and leaks first isolates what needs sealing or replacement.',
-      },
-      {
-        question: 'Which AC systems do you repair, and what hybrid/EV exclusions apply?',
-        answer: 'We service conventional belt-driven compressors, condensers, hoses, and dashboard cooling coils. We do NOT offer specialist high-voltage electric compressor repair or hybrid/EV high-voltage compressor servicing.',
-      },
-      {
-        question: 'Do all cars use the same AC refrigerant and compressor oil?',
-        answer: 'No. Refrigerant type and compressor lubricant depend on your vehicle manufacturer and under-hood label. We verify your exact specification before servicing so incompatible oils or gases are never mixed.',
-      },
-      {
-        question: 'How are radiator fans, alternators, batteries, and overnight drains tested with AC issues?',
-        answer: 'AC cooling relies directly on engine cooling fans and steady electrical voltage. We test battery health, alternator charging under AC load, fan relays, and sleep-mode current draw to locate drains or wiring faults.',
-      },
-      {
-        question: 'What affects AC and auto-electrical cost (PKR 5,000 to PKR 65,000) and turnaround?',
-        answer: 'Pricing spans leak audit & recharge (PKR 6,000–12,000), electrical tracing (PKR 5,000–25,000), conventional compressor/cooling-coil work (PKR 18,000–45,000), and alternator/electrical overhauls (PKR 15,000–65,000), depending on dashboard access and parts.',
-      },
+      qa('Why does my car AC cool weakly in traffic or warm up soon after a gas refill?', 'Weak cooling at idle often involves condenser airflow, radiator fans, or compressor efficiency, while cooling that fades soon after a refill points to a refrigerant leak. Normal AC systems do not consume gas, so leaks must be fixed first.'),
+      qa('Why must pressure and leak testing happen before an AC gas recharge?', 'Adding gas into a leaking evaporator, condenser, hose, or compressor seal wastes refrigerant and risks moisture or compressor damage. Testing pressures and leaks first isolates what needs sealing or replacement.'),
+      qa('Which AC systems do you repair, and what hybrid/EV exclusions apply?', 'We service conventional belt-driven compressors, condensers, hoses, and dashboard cooling coils. We do NOT offer specialist high-voltage electric compressor repair or hybrid/EV high-voltage compressor servicing.'),
+      qa('Do all cars use the same AC refrigerant and compressor oil?', 'No. Refrigerant type and compressor lubricant depend on your vehicle manufacturer and under-hood label. We verify your exact specification before servicing so incompatible oils or gases are never mixed.'),
+      qa('How are radiator fans, alternators, batteries, and overnight drains tested with AC issues?', 'AC cooling relies directly on engine cooling fans and steady electrical voltage. We test battery health, alternator charging under AC load, fan relays, and sleep-mode current draw to locate drains or wiring faults.'),
+      qa('What affects AC and auto-electrical cost (PKR 5,000 to PKR 65,000) and turnaround?', 'Pricing spans leak audit & recharge (PKR 6,000–12,000), electrical tracing (PKR 5,000–25,000), conventional compressor/cooling-coil work (PKR 18,000–45,000), and alternator/electrical overhauls (PKR 15,000–65,000), depending on dashboard access and parts.'),
       {
         question: 'What warranty applies to replacement AC and auto-electrical parts?',
         answer: PARTS_WARRANTY_ANSWER,
@@ -1091,37 +887,19 @@ const baseServicesData: ServiceItem[] = [
       'Post-repair leak, temperature, and road checks before handover',
     ],
     processSteps: [
-      { title: 'Symptom & System Intake', desc: 'Log overheating triggers, starting hesitation, exhaust noises, or warning lights.' },
-      { title: 'Cooling & Leak Inspection', desc: 'Inspect radiator, hoses, reservoir cap, thermostat operation, and fan engagement.' },
-      { title: 'Fuel & Exhaust Assessment', desc: 'Assess fuel delivery, injector flow behavior, catalytic converter restriction, and sensor readings.' },
-      { title: 'Cleaning, Flush or Repair', desc: 'Perform chemical radiator flushing, injector cleaning, catalytic converter cleaning, or targeted component repair.' },
-      { title: 'Temperature & Operation Check', desc: 'Bleed cooling circuits properly and verify operating temperature, leaks, and idle.' },
+      ps('Symptom & System Intake', 'Log overheating triggers, starting hesitation, exhaust noises, or warning lights.'),
+      ps('Cooling & Leak Inspection', 'Inspect radiator, hoses, reservoir cap, thermostat operation, and fan engagement.'),
+      ps('Fuel & Exhaust Assessment', 'Assess fuel delivery, injector flow behavior, catalytic converter restriction, and sensor readings.'),
+      ps('Cleaning, Flush or Repair', 'Perform chemical radiator flushing, injector cleaning, catalytic converter cleaning, or targeted component repair.'),
+      ps('Temperature & Operation Check', 'Bleed cooling circuits properly and verify operating temperature, leaks, and idle.'),
     ],
     faqs: [
-      {
-        question: 'What causes engine overheating or recurring coolant loss in Islamabad traffic?',
-        answer: 'Common causes include leaking hoses or radiator seams, a failing radiator cap, stuck thermostat, weak water pump, clogged radiator core, or cooling fan faults. Inspecting the whole circuit prevents repeat overheating.',
-      },
-      {
-        question: 'Why should proper automotive coolant be used instead of tap water?',
-        answer: 'Plain tap water promotes rust, mineral scale inside radiator tubes, and earlier boiling under load. Using proper vehicle-compatible coolant protects cooling passages and pump components.',
-      },
-      {
-        question: 'What symptoms suggest fuel pump, fuel filter, or injector issues?',
-        answer: 'Long cranking, hesitation during acceleration, rough idling, stalling under load, or fuel-trim fault codes can point to fuel-delivery restrictions or fouled injectors that need inspection.',
-      },
-      {
-        question: 'How do exhaust leaks or blocked catalytic converters affect a vehicle?',
-        answer: 'Exhaust leaks create cabin noise, fumes, and false oxygen-sensor readings, while a restricted catalytic converter chokes exhaust flow, reduces power, and triggers catalyst warning codes.',
-      },
-      {
-        question: 'When is cooling-system repair enough versus deeper engine repair?',
-        answer: 'If overheating is caught before cylinder-head gasket damage occurs, fixing the radiator, thermostat, fan, or leak solves it. Persistent pressure or coolant mixing in oil needs engine-level assessment.',
-      },
-      {
-        question: 'What affects the price and turnaround time for cooling, fuel, or exhaust work?',
-        answer: 'Costs and duration depend on which component failed, accessibility on your engine layout, whether cleaning or part replacement is needed, and coolant bleeding verification.',
-      },
+      qa('What causes engine overheating or recurring coolant loss in Islamabad traffic?', 'Common causes include leaking hoses or radiator seams, a failing radiator cap, stuck thermostat, weak water pump, clogged radiator core, or cooling fan faults. Inspecting the whole circuit prevents repeat overheating.'),
+      qa('Why should proper automotive coolant be used instead of tap water?', 'Plain tap water promotes rust, mineral scale inside radiator tubes, and earlier boiling under load. Using proper vehicle-compatible coolant protects cooling passages and pump components.'),
+      qa('What symptoms suggest fuel pump, fuel filter, or injector issues?', 'Long cranking, hesitation during acceleration, rough idling, stalling under load, or fuel-trim fault codes can point to fuel-delivery restrictions or fouled injectors that need inspection.'),
+      qa('How do exhaust leaks or blocked catalytic converters affect a vehicle?', 'Exhaust leaks create cabin noise, fumes, and false oxygen-sensor readings, while a restricted catalytic converter chokes exhaust flow, reduces power, and triggers catalyst warning codes.'),
+      qa('When is cooling-system repair enough versus deeper engine repair?', 'If overheating is caught before cylinder-head gasket damage occurs, fixing the radiator, thermostat, fan, or leak solves it. Persistent pressure or coolant mixing in oil needs engine-level assessment.'),
+      qa('What affects the price and turnaround time for cooling, fuel, or exhaust work?', 'Costs and duration depend on which component failed, accessibility on your engine layout, whether cleaning or part replacement is needed, and coolant bleeding verification.'),
     ],
     seo: {
       seoTitle: '',

@@ -1,6 +1,7 @@
 export const HYPERTUNE_GOOGLE_MAPS_URL = 'https://maps.google.com/?cid=17560337124718439273';
 export const HOMEPAGE_GOOGLE_REVIEWS_LIMIT = 6;
 export const MAX_PUBLIC_GOOGLE_REVIEWS = 25;
+export const TESTIMONIALS_GOOGLE_REVIEWS_LIMIT = 30;
 export const MIN_ELIGIBLE_REVIEW_WORDS = 15;
 export const MIN_ELIGIBLE_REVIEW_CHARS = 80;
 
@@ -162,10 +163,21 @@ const TOPIC_KEYWORD_GROUPS: ReadonlyArray<ReadonlyArray<string>> = [
   ],
 ];
 
-function parseTimestampMs(iso: string | undefined): number {
-  if (!iso) return 0;
+function parseOptionalTimestampMs(iso: string | undefined): number | null {
+  if (typeof iso !== 'string' || !iso.trim()) return null;
   const parsed = Date.parse(iso);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseTimestampMs(iso: string | undefined): number {
+  return parseOptionalTimestampMs(iso) ?? 0;
+}
+
+function compareOptionalTimestampsDesc(a: number | null, b: number | null): number {
+  if (a !== null && b === null) return -1;
+  if (a === null && b !== null) return 1;
+  if (a !== null && b !== null && b !== a) return b - a;
+  return 0;
 }
 
 function getReviewWords(text: string): string[] {
@@ -198,6 +210,22 @@ function hasTopicKeywordMatch(words: ReadonlyArray<string>): boolean {
 export function isBusinessOrOwnerAuthor(authorName: string | undefined): boolean {
   if (typeof authorName !== 'string') return false;
   return BUSINESS_AUTHOR_PATTERN.test(authorName);
+}
+
+export const HOMEPAGE_EXCLUDED_REVIEW_AUTHORS: ReadonlySet<string> = new Set([
+  'bilal muhammad',
+  'muhammad ali',
+  'muhammed abdullah umer',
+]);
+
+export function isExcludedFromHomepageReviews(authorName: string | undefined): boolean {
+  if (typeof authorName !== 'string') return false;
+  const normalized = authorName
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return HOMEPAGE_EXCLUDED_REVIEW_AUTHORS.has(normalized);
 }
 
 /**
@@ -299,13 +327,8 @@ export function scoreGoogleReviewForDetail(
   return score;
 }
 
-/**
- * Deduplicates by stable review ID (keeping the latest update or longer text)
- * and sorts deterministically by detail score without star-rating bias.
- */
-export function selectDetailedGoogleReviews(
-  reviews: ReadonlyArray<PublicGoogleReview>,
-  referenceNowMs: number
+function deduplicateEligibleGoogleReviews(
+  reviews: ReadonlyArray<PublicGoogleReview>
 ): PublicGoogleReview[] {
   const byId = new Map<string, PublicGoogleReview>();
 
@@ -329,7 +352,18 @@ export function selectDetailedGoogleReviews(
     }
   }
 
-  const eligible = Array.from(byId.values()).filter(isEligibleCustomerReview);
+  return Array.from(byId.values()).filter(isEligibleCustomerReview);
+}
+
+/**
+ * Deduplicates by stable review ID (keeping the latest update or longer text)
+ * and sorts deterministically by detail score without star-rating bias.
+ */
+export function selectDetailedGoogleReviews(
+  reviews: ReadonlyArray<PublicGoogleReview>,
+  referenceNowMs: number
+): PublicGoogleReview[] {
+  const eligible = deduplicateEligibleGoogleReviews(reviews);
   const scored = eligible.map((review) => ({
     review,
     score: scoreGoogleReviewForDetail(review, referenceNowMs),
@@ -345,4 +379,34 @@ export function selectDetailedGoogleReviews(
   });
 
   return scored.map((entry) => entry.review);
+}
+
+/**
+ * Deduplicates and filters using the shared eligibility rules, then sorts by
+ * original publication date (`createTime`) descending (newest first).
+ * Dated reviews always appear before missing or invalid dates.
+ */
+export function selectRecentEligibleGoogleReviews(
+  reviews: ReadonlyArray<PublicGoogleReview>,
+  limit: number = TESTIMONIALS_GOOGLE_REVIEWS_LIMIT
+): PublicGoogleReview[] {
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  if (safeLimit === 0) return [];
+
+  const eligible = deduplicateEligibleGoogleReviews(reviews);
+  const entries = eligible.map((review) => ({
+    review,
+    createTimeMs: parseOptionalTimestampMs(review.createTime),
+    updateTimeMs: parseOptionalTimestampMs(review.updateTime),
+  }));
+
+  entries.sort((a, b) => {
+    const createCmp = compareOptionalTimestampsDesc(a.createTimeMs, b.createTimeMs);
+    if (createCmp !== 0) return createCmp;
+    const updateCmp = compareOptionalTimestampsDesc(a.updateTimeMs, b.updateTimeMs);
+    if (updateCmp !== 0) return updateCmp;
+    return a.review.id.localeCompare(b.review.id);
+  });
+
+  return entries.slice(0, safeLimit).map((entry) => entry.review);
 }

@@ -5,9 +5,9 @@ import { brandDirectory, getBrandDisplayName } from '../data/brandDirectory';
 import { locationsData } from '../data/locationsData';
 import { images } from '../data/images';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
-import { CostEstimator } from '../components/CostEstimator';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
+import { FeaturedVideosSection } from '../components/VideoGallerySection';
 import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
 import {
   Wrench,
@@ -408,10 +408,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* INTERACTIVE COST ESTIMATOR */}
+      {/* BRAND SPECIALIST HUBS */}
       <section className="max-w-7xl mx-auto px-4 space-y-6">
-        <CostEstimator onBookService={(serviceId) => onOpenBooking(serviceId)} />
-
         <div className="bg-[#0b121e] border border-slate-800/90 rounded-2xl p-5 md:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold text-slate-300 uppercase tracking-wider">
@@ -480,6 +478,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           />
         </div>
       </section>
+
+      {/* FEATURED SOCIAL VIDEO GALLERY */}
+      <FeaturedVideosSection onNavigate={onNavigate} />
 
       {/* CUSTOMER REVIEWS & GOOGLE RATINGS + HYPERTUNE PERFORMANCE METRICS */}
       <section className="bg-[#070c14] border-y border-slate-800/80 py-16 px-4">

@@ -53,8 +53,8 @@ export function getSiteRoutes(): SiteRoute[] {
       path: '/gallery/',
       priority: '0.7',
       changefreq: 'monthly',
-      title: 'Auto Workshop & PPF Gallery | HyperTune Garage',
-      desc: 'View HyperTune Garage automotive work including PPF installations, detailing, repairs, diagnostics, bodywork and vehicle modifications in Islamabad.',
+      title: 'Automotive Workshop Videos & Projects | HyperTune Garage',
+      desc: 'Explore real PPF installations, car detailing, diagnostics, repairs and workshop projects at HyperTune Garage in Islamabad and Rawalpindi.',
     },
     {
       path: '/testimonials/',

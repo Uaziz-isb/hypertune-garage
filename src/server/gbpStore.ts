@@ -344,7 +344,7 @@ export function decryptTokenBundle(serialized: string): GbpTokenBundle {
   };
 }
 
-async function runRedisCommand(command: string[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
+export async function runRedisCommand(command: string[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
   const config = getUpstashConfigOrThrow();
 
   let resp: Response;

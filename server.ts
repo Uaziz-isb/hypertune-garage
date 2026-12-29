@@ -36,6 +36,25 @@ import {
   renderOAuthConnectHtml,
   runScheduledReviewsRefresh,
 } from "./src/server/gbpOAuth";
+import {
+  GalleryStoreError,
+  createGalleryVideo,
+  deleteGalleryVideo,
+  getFeaturedGalleryVideos,
+  getGalleryAdminToken,
+  getPublicGalleryPage,
+  getPublicGalleryVideos,
+  listAdminGalleryVideos,
+  logGalleryEvent,
+  refreshExpiringGalleryThumbnails,
+  refreshGalleryVideoThumbnail,
+  reorderGalleryCategories,
+  reorderGalleryVideos,
+  updateGalleryVideo,
+  verifySocialVideoUrlWithPlatform,
+} from "./src/server/galleryStore";
+import { getThumbnailFilePath } from "./src/server/galleryThumbnails";
+import { renderAdminGalleryHtml } from "./src/server/adminGalleryHtml";
 
 const app = express();
 app.disable("x-powered-by");
@@ -66,7 +85,7 @@ app.use((_req, res, next) => {
   res.setHeader("Strict-Transport-Security", "max-age=31536000");
   res.setHeader(
     "Content-Security-Policy-Report-Only",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://images.dmca.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.google.com https://*.googleapis.com https://images.dmca.com; connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://wa.me https://api.whatsapp.com; frame-src 'self' https://www.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://images.dmca.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.google.com https://*.googleapis.com https://images.dmca.com https://*.fbcdn.net https://*.cdninstagram.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; connect-src 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://wa.me https://api.whatsapp.com; frame-src 'self' https://www.google.com https://www.googletagmanager.com https://www.instagram.com https://www.tiktok.com https://www.facebook.com https://web.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com;"
   );
   next();
 });
@@ -112,6 +131,8 @@ const rateLimitStores: Record<string, Map<string, RateLimitEntry>> = {
   gbpCallback: new Map(),
   gbpPublic: new Map(),
   gbpCron: new Map(),
+  galleryPublic: new Map(),
+  galleryAdmin: new Map(),
 };
 
 type SharedRateLimitReason =
@@ -1825,6 +1846,257 @@ app.all(["/api/google-reviews/public", "/api/google-reviews/public/"], (_req, re
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Allow", "GET");
   return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+// ==================== SOCIAL VIDEO GALLERY API (PHASE 10) ====================
+const galleryPublicRateLimit = createRateLimiter("galleryPublic", 120, 60000);
+const galleryAdminRateLimit = createRateLimiter("galleryAdmin", 30, 60000);
+
+function requireGalleryAdminAuth(req: Request, res: Response, isWrite: boolean): boolean {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  const token = getGalleryAdminToken();
+  if (!token) {
+    res.status(503).json({
+      success: false,
+      code: "gallery_admin_not_configured",
+      error: "Gallery admin authentication is not configured. Set GALLERY_ADMIN_TOKEN or GBP_ADMIN_TOKEN on the server.",
+    });
+    return false;
+  }
+  if (!timingSafeBearerMatch(req.headers.authorization, token)) {
+    res.setHeader("WWW-Authenticate", "Bearer");
+    res.status(401).json({ success: false, code: "unauthorized", error: "Unauthorized." });
+    return false;
+  }
+  if (isWrite && req.headers.origin) {
+    if (!isSameOriginUrl(String(req.headers.origin), String(req.headers.host || ""))) {
+      res.status(403).json({ success: false, code: "origin_forbidden", error: "Cross-origin write request rejected." });
+      return false;
+    }
+  }
+  return true;
+}
+
+function sendGalleryError(res: Response, error: unknown, fallbackMessage: string) {
+  res.setHeader("Cache-Control", "no-store");
+  const status = error instanceof GalleryStoreError ? error.status : 500;
+  const code = error instanceof GalleryStoreError ? error.code : "gallery_error";
+  if (status >= 500) logGalleryEvent("error", "gallery_api_error", { code, status });
+  return res.status(status).json({
+    success: false,
+    code,
+    error: error instanceof GalleryStoreError ? error.message : fallbackMessage,
+  });
+}
+
+app.get(["/api/gallery/public", "/api/gallery/public/"], galleryPublicRateLimit, async (req, res) => {
+  try {
+    const qLimit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
+    const qCursor = typeof req.query.cursor === "string" ? req.query.cursor : undefined;
+    const qCategory = typeof req.query.category === "string" ? req.query.category : undefined;
+    const paginated = qLimit !== undefined || qCursor !== undefined || qCategory !== undefined;
+    const data = paginated
+      ? await getPublicGalleryPage({ category: qCategory, cursor: qCursor, limit: qLimit })
+      : await getPublicGalleryVideos().then((d) => ({ ...d, total: d.items.length, hasMore: false, nextCursor: null }));
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    return res.status(200).json({ success: true, ...data });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to load gallery videos right now.");
+  }
+});
+
+app.all(["/api/gallery/public", "/api/gallery/public/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.get(["/api/gallery/featured", "/api/gallery/featured/"], galleryPublicRateLimit, async (_req, res) => {
+  try {
+    const data = await getFeaturedGalleryVideos(6);
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    return res.status(200).json({ success: true, ...data });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to load featured videos right now.");
+  }
+});
+
+app.all(["/api/gallery/featured", "/api/gallery/featured/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Allow", "GET");
+  return res.status(405).json({ success: false, error: "Method not allowed. Use GET." });
+});
+
+app.post(["/api/gallery/admin/verify-url", "/api/gallery/admin/verify-url/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  const rawUrl = typeof req.body?.url === "string" ? req.body.url : "";
+  const platform =
+    req.body?.platform === "instagram" || req.body?.platform === "tiktok" || req.body?.platform === "facebook"
+      ? req.body.platform
+      : undefined;
+  try {
+    const checked = await verifySocialVideoUrlWithPlatform(rawUrl, platform);
+    return res.status(checked.validation.valid ? 200 : 400).json({
+      success: checked.validation.valid,
+      ...checked,
+    });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to verify video URL.");
+  }
+});
+
+app.post(["/api/gallery/admin/categories/reorder", "/api/gallery/admin/categories/reorder/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const categoryOrder = await reorderGalleryCategories(req.body?.categories);
+    return res.status(200).json({ success: true, categoryOrder });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to reorder gallery categories.");
+  }
+});
+
+app.post(["/api/gallery/admin/videos/reorder", "/api/gallery/admin/videos/reorder/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const items = await reorderGalleryVideos(req.body?.ids, req.body?.category);
+    return res.status(200).json({ success: true, items });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to reorder gallery videos.");
+  }
+});
+
+app.get(["/api/gallery/admin/videos", "/api/gallery/admin/videos/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, false)) return;
+  try {
+    const data = await listAdminGalleryVideos();
+    return res.status(200).json({ success: true, ...data });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to load admin gallery videos.");
+  }
+});
+
+app.post(["/api/gallery/admin/videos", "/api/gallery/admin/videos/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const created = await createGalleryVideo(req.body || {});
+    return res.status(201).json({ success: true, item: created });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to create gallery video.");
+  }
+});
+
+app.put(["/api/gallery/admin/videos/:id", "/api/gallery/admin/videos/:id/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const updated = await updateGalleryVideo(req.params.id, req.body || {});
+    return res.status(200).json({ success: true, item: updated });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to update gallery video.");
+  }
+});
+
+app.patch(["/api/gallery/admin/videos/:id", "/api/gallery/admin/videos/:id/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const patchBody: Record<string, unknown> = {};
+    if (typeof req.body?.active === "boolean") patchBody.active = req.body.active;
+    if (typeof req.body?.featured === "boolean") patchBody.featured = req.body.featured;
+    if (typeof req.body?.displayOrder === "number") patchBody.displayOrder = req.body.displayOrder;
+    if (req.body?.thumbnailUrl === null || typeof req.body?.thumbnailUrl === "string") {
+      patchBody.thumbnailUrl = req.body.thumbnailUrl;
+    }
+    if (typeof req.body?.usePlaceholderThumbnail === "boolean") {
+      patchBody.usePlaceholderThumbnail = req.body.usePlaceholderThumbnail;
+    }
+    if (Array.isArray(req.body?.thumbnailCandidates)) {
+      patchBody.thumbnailCandidates = req.body.thumbnailCandidates;
+    }
+    if (Object.keys(patchBody).length === 0) {
+      return res.status(400).json({ success: false, code: "empty_patch", error: "No valid fields provided." });
+    }
+    const updated = await updateGalleryVideo(req.params.id, patchBody);
+    return res.status(200).json({ success: true, item: updated });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to update gallery video status.");
+  }
+});
+
+app.post(["/api/gallery/admin/videos/:id/refresh-thumbnail", "/api/gallery/admin/videos/:id/refresh-thumbnail/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const updated = await refreshGalleryVideoThumbnail(req.params.id);
+    return res.status(200).json({ success: true, item: updated });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to refresh video thumbnail.");
+  }
+});
+
+app.post(["/api/gallery/admin/refresh-expiring-thumbnails", "/api/gallery/admin/refresh-expiring-thumbnails/"], galleryAdminRateLimit, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    const windowHours = typeof req.body?.windowHours === "number" ? req.body.windowHours : undefined;
+    const maxRecords = typeof req.body?.maxRecords === "number" ? req.body.maxRecords : undefined;
+    const summary = await refreshExpiringGalleryThumbnails({ windowHours, maxRecords });
+    return res.status(200).json({ success: true, ...summary });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to refresh expiring video thumbnails.");
+  }
+});
+
+app.all(
+  [
+    "/api/gallery/admin/upload-thumbnail",
+    "/api/gallery/admin/upload-thumbnail/",
+    "/api/gallery/admin/extract-frames",
+    "/api/gallery/admin/extract-frames/",
+  ],
+  galleryAdminRateLimit,
+  (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!requireGalleryAdminAuth(req, res, true)) return;
+    return res.status(410).json({
+      success: false,
+      code: "endpoint_disabled",
+      error: "Local-disk thumbnail upload and frame extraction are disabled on stateless deployments. Use automatic provider thumbnail refresh instead.",
+    });
+  }
+);
+
+app.get("/api/gallery/thumbnails/:filename", (req, res) => {
+  const filePath = getThumbnailFilePath(req.params.filename);
+  if (!filePath) return res.status(404).end();
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  return res.sendFile(filePath);
+});
+
+app.delete(["/api/gallery/admin/videos/:id", "/api/gallery/admin/videos/:id/"], galleryAdminRateLimit, async (req, res) => {
+  if (!requireGalleryAdminAuth(req, res, true)) return;
+  try {
+    await deleteGalleryVideo(req.params.id);
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    return sendGalleryError(res, error, "Unable to delete gallery video.");
+  }
+});
+
+app.get(["/admin/gallery", "/admin/gallery/"], (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Referrer-Policy", "same-origin");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; frame-src https://www.instagram.com https://instagram.com https://www.tiktok.com https://www.facebook.com https://web.facebook.com; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+  );
+  return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(renderAdminGalleryHtml());
+});
+
+app.use("/admin", (_req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "no-store");
+  next();
 });
 
 app.post(

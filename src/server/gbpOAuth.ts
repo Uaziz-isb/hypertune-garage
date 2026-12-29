@@ -21,8 +21,10 @@ import {
 import {
   HOMEPAGE_GOOGLE_REVIEWS_LIMIT,
   HYPERTUNE_GOOGLE_MAPS_URL,
-  MAX_PUBLIC_GOOGLE_REVIEWS,
+  TESTIMONIALS_GOOGLE_REVIEWS_LIMIT,
+  isExcludedFromHomepageReviews,
   selectDetailedGoogleReviews,
+  selectRecentEligibleGoogleReviews,
   type PublicGoogleReview,
   type PublicGoogleReviewsResponse,
 } from "../utils/googleReviewsSelection";
@@ -2423,8 +2425,13 @@ export async function getPublicGoogleReviews(
 
   const referenceMs = Date.parse(data.retrievedAt || cached.entry.cachedAt) || nowMs;
   const ranked = selectDetailedGoogleReviews(normalizedPublicReviews, referenceMs);
-  const publicReviews = ranked.slice(0, MAX_PUBLIC_GOOGLE_REVIEWS);
-  const homepageReviews = publicReviews.slice(0, HOMEPAGE_GOOGLE_REVIEWS_LIMIT);
+  const publicReviews = selectRecentEligibleGoogleReviews(
+    normalizedPublicReviews,
+    TESTIMONIALS_GOOGLE_REVIEWS_LIMIT
+  );
+  const homepageReviews = ranked
+    .filter((review) => !isExcludedFromHomepageReviews(review.authorName))
+    .slice(0, HOMEPAGE_GOOGLE_REVIEWS_LIMIT);
 
   const avg = data.summary?.averageRating;
   const count = data.summary?.reviewCount;
