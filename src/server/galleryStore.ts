@@ -713,7 +713,10 @@ export async function verifySocialVideoUrlWithPlatform(
       fetchMetaThumbnailMetadata("facebook", resolvedVideoUrl!),
     ]);
 
-    const defaultThumb = meta.candidates[0]?.url;
+    const defaultThumb = meta.candidates.find((c) => {
+      const exp = getThumbnailExpiryInfo(c.url);
+      return !exp || !exp.isExpired;
+    })?.url;
 
     if (embedCheck.blocked) {
       const reason = embedCheck.reason || "Facebook blocks embedding for this video.";
@@ -899,6 +902,16 @@ function summarizeCategories(
   };
 }
 
+function toValidatedPublicVideo(record: GalleryVideoRecord, nowMs: number): PublicGalleryVideo {
+  const pub = toPublicGalleryVideo(record);
+  if (pub.isPlaceholderThumbnail || !pub.thumbnailUrl) return pub;
+  const exp = getThumbnailExpiryInfo(pub.thumbnailUrl, nowMs);
+  if (exp?.isExpired) {
+    return { ...pub, thumbnailUrl: null, isPlaceholderThumbnail: true };
+  }
+  return pub;
+}
+
 export async function getPublicGalleryVideos(): Promise<{
   items: PublicGalleryVideo[];
   categories: GalleryVideoCategory[];
@@ -907,9 +920,14 @@ export async function getPublicGalleryVideos(): Promise<{
 }> {
   const now = Date.now();
   if (cachedPublicEnvelope && cachedPublicEnvelope.expiresAt > now) {
+    const freshItems = cachedPublicEnvelope.items.map((item) => {
+      if (item.isPlaceholderThumbnail || !item.thumbnailUrl) return item;
+      const exp = getThumbnailExpiryInfo(item.thumbnailUrl, now);
+      return exp?.isExpired ? { ...item, thumbnailUrl: null, isPlaceholderThumbnail: true } : item;
+    });
     return {
-      items: cachedPublicEnvelope.items,
-      ...summarizeCategories(cachedPublicEnvelope.items, cachedPublicEnvelope.categoryOrder),
+      items: freshItems,
+      ...summarizeCategories(freshItems, cachedPublicEnvelope.categoryOrder),
       updatedAt: cachedPublicEnvelope.updatedAt,
     };
   }
@@ -920,7 +938,7 @@ export async function getPublicGalleryVideos(): Promise<{
   ]);
   const publicItems = sortRecords(envelope.items)
     .filter((item) => item.active && Boolean(item.embedUrl))
-    .map(toPublicGalleryVideo);
+    .map((item) => toValidatedPublicVideo(item, now));
 
   cachedPublicEnvelope = {
     expiresAt: now + PUBLIC_CACHE_TTL_MS,
@@ -1100,10 +1118,18 @@ export async function createGalleryVideo(input: GalleryVideoInput): Promise<Gall
 
   const suppliedCandidates = sanitizeThumbnailCandidates(input.thumbnailCandidates);
   const mergedCandidates = sanitizeThumbnailCandidates([...retrievedCandidates, ...suppliedCandidates]);
+  const nowCreateMs = Date.now();
+  const rawInputThumb = typeof input.thumbnailUrl === "string" ? input.thumbnailUrl.trim() : "";
+  const rawInputExpired = rawInputThumb ? Boolean(getThumbnailExpiryInfo(rawInputThumb, nowCreateMs)?.isExpired) : false;
+  const firstValidCandidate =
+    mergedCandidates.find((c) => {
+      const exp = getThumbnailExpiryInfo(c.url, nowCreateMs);
+      return !exp || !exp.isExpired;
+    })?.url || null;
 
   const effectiveThumbInput =
-    !input.usePlaceholderThumbnail && (!input.thumbnailUrl || !String(input.thumbnailUrl).trim())
-      ? mergedCandidates[0]?.url || null
+    !input.usePlaceholderThumbnail && (!rawInputThumb || rawInputExpired)
+      ? firstValidCandidate
       : input.thumbnailUrl;
 
   const { thumbnailUrl, isPlaceholderThumbnail } = normalizeThumbnail(
@@ -1535,14 +1561,31 @@ export async function refreshGalleryVideoThumbnail(id: string): Promise<GalleryV
     const preservedCustom = (cur.thumbnailCandidates || []).filter(
       (c) => c.source === "manual_upload" || c.source === "video_frame" || c.source === "custom_url"
     );
-    const merged = sanitizeThumbnailCandidates([...freshCandidates, ...preservedCustom]);
+    const currentCandidate = (cur.thumbnailCandidates || []).find((c) => c.url === cur.thumbnailUrl);
+    const currentIsCustom = Boolean(
+      currentCandidate &&
+        (currentCandidate.source === "manual_upload" ||
+          currentCandidate.source === "video_frame" ||
+          currentCandidate.source === "custom_url")
+    );
+    const currentExp = getThumbnailExpiryInfo(cur.thumbnailUrl, nowMs);
+    const keepCurrentCustom = Boolean(
+      currentIsCustom &&
+        !cur.isPlaceholderThumbnail &&
+        isValidThumbnailUrl(cur.thumbnailUrl) &&
+        (!currentExp || !currentExp.isExpired)
+    );
+    const effectiveNextUrl = keepCurrentCustom ? cur.thumbnailUrl! : nextUrl;
+    const merged = sanitizeThumbnailCandidates(
+      keepCurrentCustom ? [...preservedCustom, ...freshCandidates] : [...freshCandidates, ...preservedCustom]
+    );
     // Explicitly preserve description, id, originalUrl, resolved_video_url, category, active, featured, and displayOrder.
     // Sync embed verification status/reason from the fresh platform check so stale status does not linger.
     const nextEmbedBlockReason = verified.embedStatus === "embed_blocked" ? (verified.embedBlockReason ?? null) : null;
     const nextVerificationNote = verified.verificationNote;
     const updated: GalleryVideoRecord = {
       ...cur,
-      thumbnailUrl: nextUrl,
+      thumbnailUrl: effectiveNextUrl,
       isPlaceholderThumbnail: false,
       thumbnailCandidates: merged,
       embedStatus: verified.embedStatus,

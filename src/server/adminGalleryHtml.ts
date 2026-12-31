@@ -195,7 +195,6 @@ export function renderAdminGalleryHtml(): string {
         </div>
         <label class="full">Description (auto-filled from original post when available)<textarea id="fDesc" rows="3" maxlength="2000" placeholder="Original social media caption appears here automatically when available"></textarea></label>
         <div class="full checks">
-          <label><input id="fPlace" type="checkbox" /> Use Workshop Cover Placeholder</label>
           <label><input id="fFeat" type="checkbox" /> Feature on Homepage</label>
           <label><input id="fActive" type="checkbox" checked /> Published (visible publicly)</label>
         </div>
@@ -231,7 +230,8 @@ let token='',items=[],categoryOrder=[...DEFAULT_CATEGORIES],collapsed=new Set(),
 
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function padSeq(idx){return String(idx+1).padStart(2,'0');}
-function safeThumb(u,ph){if(ph||!u)return PLACEHOLDER;if((u.startsWith('/images/')&&!u.includes('..')&&/\\.(webp|svg)$/i.test(u))||/^\\/api\\/gallery\\/thumbnails\\/thumb_[a-f0-9]{16}\\.(webp|jpg|png)$/i.test(u))return u;try{return new URL(u).protocol==='https:'?u:PLACEHOLDER}catch{return PLACEHOLDER}}
+function thumbExp(u){if(!u||!u.startsWith('https://'))return null;try{const oe=new URL(u).searchParams.get('oe');if(!oe||!/^[0-9a-f]{6,12}$/i.test(oe))return null;const sec=parseInt(oe,16);if(!Number.isFinite(sec)||sec<1500000000||sec>4000000000)return null;const ms=sec*1000;return{ms,iso:new Date(ms).toISOString(),expired:ms<=Date.now()}}catch{return null}}
+function safeThumb(u,ph){if(ph||!u)return PLACEHOLDER;const ex=thumbExp(u);if(ex&&ex.expired)return PLACEHOLDER;if((u.startsWith('/images/')&&!u.includes('..')&&/\\.(webp|svg)$/i.test(u))||/^\\/api\\/gallery\\/thumbnails\\/thumb_[a-f0-9]{16}\\.(webp|jpg|png)$/i.test(u))return u;try{return new URL(u).protocol==='https:'?u:PLACEHOLDER}catch{return PLACEHOLDER}}
 function detect(u){try{const h=new URL(u).hostname.toLowerCase().replace(/^(www|m|web)\\./,'');if(h==='instagram.com')return'instagram';if(h==='tiktok.com'||h==='vm.tiktok.com'||h==='vt.tiktok.com')return'tiktok';if(h==='facebook.com'||h==='fb.watch'||h==='fb.com')return'facebook'}catch{}return null}
 function note(kind,txt){const n=$('notice');if(!txt){n.className='notice hide';return}n.className='notice '+kind;n.textContent=txt}
 function setVerifyNote(kind,txt){const vn=$('verifyNote');if(!txt){vn.className='vnote hide';vn.textContent='';return}vn.className='vnote '+kind;vn.textContent=txt}
@@ -244,17 +244,9 @@ async function api(path,opts={},tok){
 }
 
 function renderThumbPicker(){
-  const ph=$('fPlace').checked;
   const grid=$('thumbGrid'),empty=$('thumbEmpty'),st=$('thumbStatus');
   grid.replaceChildren();
   const list=formCandidates.slice(0,6);
-  if(ph){
-    st.textContent='Workshop Cover Placeholder selected.';
-    grid.classList.add('hide');
-    empty.textContent='Using the Workshop Cover Placeholder image.';
-    empty.classList.remove('hide');
-    return;
-  }
   if(!list.length&&!selectedThumb){
     st.textContent='Uses the original platform thumbnail or Workshop Cover Placeholder automatically.';
     grid.classList.add('hide');
@@ -266,7 +258,8 @@ function renderThumbPicker(){
   if(!selectedThumb||!shown.some(c=>c.url===selectedThumb))selectedThumb=shown[0].url;
   empty.classList.add('hide');
   grid.classList.remove('hide');
-  st.textContent=shown.length===1?'1 thumbnail available (selected).':shown.length+' thumbnails available — click to choose.';
+  const selExp=thumbExp(selectedThumb);
+  st.textContent=selExp&&selExp.expired?'Saved thumbnail URL expired ('+selExp.iso.slice(0,10)+') — click Refresh Thumbnail to retrieve a fresh original cover.':shown.length===1?'1 thumbnail available (selected).':shown.length+' thumbnails available — click to choose.';
   shown.forEach(c=>{
     const active=c.url===selectedThumb;
     const b=el('button','thumb-opt'+(active?' sel':''));
@@ -275,7 +268,7 @@ function renderThumbPicker(){
     im.onerror=()=>{im.src=PLACEHOLDER};
     b.append(im,el('span','',c.label||'Thumbnail'));
     if(active)b.append(el('span','sel-badge','SELECTED'));
-    b.onclick=()=>{selectedThumb=c.url;$('fPlace').checked=false;renderThumbPicker()};
+    b.onclick=()=>{selectedThumb=c.url;renderThumbPicker()};
     grid.append(b);
   });
 }
@@ -433,6 +426,9 @@ function render(){
         const badges=el('div','badges');
         badges.append(el('span','b',it.platform),el('span','b '+(it.active?'pub':'dr'),it.active?'Published':'Draft / Unpublished'));
         if(it.featured)badges.append(el('span','b ft','Featured'));
+        const tExp=thumbExp(it.thumbnailUrl);
+        if(it.isPlaceholderThumbnail||!it.thumbnailUrl)badges.append(el('span','b dr','Thumb Unavailable'));
+        else if(tExp&&tExp.expired)badges.append(el('span','b bl','Thumb Expired'));
         if(it.embedStatus==='embed_blocked')badges.append(el('span','b bl','Embed Blocked'));
         else if(it.embedStatus==='unverified')badges.append(el('span','b dr','Unverified'));
         const displayTitle=(it.title&&it.title.trim())||(it.description&&it.description.trim().slice(0,90))||'Untitled Video';
@@ -538,7 +534,6 @@ function openAdd(){
   $('fOrder').value='';
   $('fActive').checked=true;
   $('fFeat').checked=false;
-  $('fPlace').checked=false;
   $('refreshThumbBtn').classList.add('hide');
   $('formPreviewBtn').classList.add('hide');
   setVerifyNote('','');
@@ -558,7 +553,7 @@ function openEdit(it){
   $('fUrl').value=it.originalUrl;$('fTitle').value=it.title;$('fCat').value=it.category;$('fPlat').value=it.platform;
   $('fOrder').value=String(it.displayOrder);
   $('fDesc').value=it.description||'';
-  $('fPlace').checked=!!it.isPlaceholderThumbnail;$('fFeat').checked=!!it.featured;$('fActive').checked=!!it.active;
+  $('fFeat').checked=!!it.featured;$('fActive').checked=!!it.active;
   $('refreshThumbBtn').classList.remove('hide');
   $('formPreviewBtn').classList.remove('hide');
   setVerifyNote(it.embedStatus==='embed_blocked'?'vwarn':'',it.embedBlockReason||it.verificationNote||'');
@@ -578,7 +573,6 @@ async function refreshThumbInEdit(){
     if(updated){
       formCandidates=Array.isArray(updated.thumbnailCandidates)?updated.thumbnailCandidates.map(c=>({...c})):[];
       selectedThumb=updated.isPlaceholderThumbnail?null:(updated.thumbnailUrl||null);
-      $('fPlace').checked=!!updated.isPlaceholderThumbnail;
       renderThumbPicker();
     }
     const count=formCandidates.length;
@@ -619,7 +613,6 @@ $('loginForm').onsubmit=async e=>{
 $('lockBtn').onclick=()=>{token='';items=[];categoryOrder=[...DEFAULT_CATEGORIES];collapsed.clear();busyIds.clear();flashCat='';flashVid='';saving=false;$('app').classList.add('hide');$('loginForm').classList.remove('hide')};
 $('addBtn').onclick=openAdd;
 $('closeFormBtn').onclick=$('cancelBtn').onclick=()=>{if(!saving)$('videoForm').classList.add('hide')};
-$('fPlace').onchange=renderThumbPicker;
 $('fUrl').oninput=()=>{const p=detect($('fUrl').value.trim());if(p)$('fPlat').value=p};
 $('refreshThumbBtn').onclick=refreshThumbInEdit;
 $('formPreviewBtn').onclick=()=>{const cur=items.find(x=>x.id===editingId);if(cur)showPreview(cur)};
@@ -639,8 +632,8 @@ $('verifyBtn').onclick=async()=>{
     const fetched=Array.isArray(d.thumbnailCandidates)?d.thumbnailCandidates:[];
     formCandidates=[...fetched];
     kept.forEach(k=>{if(!formCandidates.some(c=>c.url===k.url))formCandidates.push(k)});
-    if(d.suggestedThumbnailUrl&&!$('fPlace').checked&&!kept.length)selectedThumb=d.suggestedThumbnailUrl;
-    else if(!selectedThumb&&formCandidates.length&&!$('fPlace').checked)selectedThumb=formCandidates[0].url;
+    if(d.suggestedThumbnailUrl&&!kept.length)selectedThumb=d.suggestedThumbnailUrl;
+    else if(!selectedThumb&&formCandidates.length)selectedThumb=formCandidates[0].url;
     renderThumbPicker();
     const parts=[];
     if(d.resolutionStatus==='resolved')parts.push('Resolution: SUCCEEDED → '+d.resolved_video_url);
@@ -665,17 +658,14 @@ $('videoForm').onsubmit=async e=>{
   const u=$('fUrl').value.trim();
   const ttl=$('fTitle').value.trim();
   if(!u||!ttl){note('err','Both a valid video URL and title are required.');return}
-  const usePh=$('fPlace').checked;
-  const chosen=usePh?null:(selectedThumb||null);
   const body={
     url:u,
     title:ttl,
     description:$('fDesc').value.trim(),
     platform:$('fPlat').value,
     category:$('fCat').value,
-    thumbnailUrl:chosen,
+    thumbnailUrl:selectedThumb||null,
     thumbnailCandidates:formCandidates.slice(0,6),
-    usePlaceholderThumbnail:usePh,
     featured:$('fFeat').checked,
     active:$('fActive').checked
   };

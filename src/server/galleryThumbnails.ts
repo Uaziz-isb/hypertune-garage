@@ -168,23 +168,97 @@ function isApprovedThumbHost(urlStr: string, platform: SocialVideoPlatform): boo
   }
 }
 
+function extractFbVideoIdFromUrl(urlStr: string | null | undefined): string | null {
+  if (!urlStr) return null;
+  try {
+    const u = new URL(urlStr);
+    if (!isApprovedFacebookHost(u.hostname)) return null;
+    const p = u.pathname;
+    const reel = p.match(/^\/reel\/(\d{6,25})\/?$/i);
+    if (reel) return reel[1];
+    const vid = p.match(/^\/(?:[A-Za-z0-9._-]+\/)?videos\/(?:[^/]+\/)?(\d{6,25})\/?$/i);
+    if (vid) return vid[1];
+    const w = /^\/watch\/?$/i.test(p) ? u.searchParams.get("v") : null;
+    if (w && /^\d{6,25}$/.test(w)) return w;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isFacebookVideoThumbUrl(urlStr: string): boolean {
+  try {
+    const u = new URL(urlStr);
+    return /\/v\/t15\./i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function isFacebookProfileOrGenericImage(urlStr: string): boolean {
+  try {
+    const u = new URL(urlStr);
+    const h = u.hostname.toLowerCase();
+    const full = `${u.pathname}${u.search}`;
+    if (h === "static.xx.fbcdn.net" || /\/rsrc\.php/i.test(u.pathname)) return true;
+    if (/\/safe_image\.php/i.test(u.pathname)) return true;
+    if (isApprovedFacebookHost(h) && /^\/images\//i.test(u.pathname)) return true;
+    if (/fb_icon|facebook_logo|default_profile|profile_pic/i.test(full)) return true;
+    // Meta profile picture / static avatar asset classes (not video poster frames)
+    if (/\/v\/(?:t39\.30808-1|t1\.30497-1|t1\.0-1)\//i.test(u.pathname)) return true;
+    // Tiny square avatar thumbnails
+    if (/[?&]stp=[^&]*(?:p|s)(32|40|50|60|64|80|96|100|120)x\1\b/i.test(u.search)) return true;
+    if (/\/[ps](32|40|50|60|64|80|96|100|120)x\1\//i.test(u.pathname)) return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function isFacebookNonVideoMetaPage(urlStr: string | undefined): boolean {
+  if (!urlStr) return false;
+  try {
+    const u = new URL(urlStr);
+    if (!isApprovedFacebookHost(u.hostname)) return false;
+    const p = u.pathname.toLowerCase();
+    if (/^\/(login|recover|checkpoint|help|policies)(\/|$)/.test(p)) return true;
+    if (/^\/profile\.php$/.test(p) && !u.searchParams.has("story_fbid") && !u.searchParams.has("v")) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function pushUniqueCandidate(
   list: ThumbnailCandidate[],
   urlRaw: string | null | undefined,
   source: ThumbnailCandidate["source"],
   label: string,
-  platform: SocialVideoPlatform
+  platform: SocialVideoPlatform,
+  flags?: { sawExpired?: boolean; rejectedGeneric?: boolean }
 ): void {
-  if (list.length >= MAX_THUMBNAIL_CANDIDATES || !urlRaw) return;
+  if (!urlRaw) return;
   const decoded = decodeHtmlEntities(urlRaw).trim();
   if (!decoded || !isValidThumbnailUrl(decoded) || !isApprovedThumbHost(decoded, platform)) return;
+  if (platform === "facebook" && isFacebookProfileOrGenericImage(decoded)) {
+    if (flags) flags.rejectedGeneric = true;
+    return;
+  }
+  const exp = getThumbnailExpiryInfo(decoded);
+  if (exp?.isExpired) {
+    if (flags) flags.sawExpired = true;
+    return;
+  }
   if (list.some((c) => c.url === decoded)) return;
+  if (list.length >= MAX_THUMBNAIL_CANDIDATES) return;
   list.push({ url: decoded, source, label });
 }
 
 function extractMetaTagsFromHtml(html: string): {
   title?: string;
   description?: string;
+  ogUrl?: string;
+  canonicalUrl?: string;
   ogImages: string[];
   twitterImages: string[];
 } {
@@ -193,6 +267,7 @@ function extractMetaTagsFromHtml(html: string): {
   const ogImages: string[] = [];
   const twitterImages: string[] = [];
   const descRaw: string[] = [];
+  let ogUrl: string | undefined;
 
   for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
     const tag = m[0];
@@ -204,8 +279,22 @@ function extractMetaTagsFromHtml(html: string): {
       ogImages.push(content);
     } else if (name === "twitter:image" || name === "twitter:image:src") {
       twitterImages.push(content);
+    } else if (prop === "og:url" && !ogUrl) {
+      ogUrl = decodeHtmlEntities(content).trim();
     } else if (prop === "og:description" || name === "description" || name === "twitter:description") {
       descRaw.push(decodeHtmlEntitiesPreserveLines(content));
+    }
+  }
+
+  let canonicalUrl: string | undefined;
+  for (const m of head.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = m[0];
+    const rel = (tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1] || "").toLowerCase();
+    if (!/\bcanonical\b/.test(rel)) continue;
+    const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (href) {
+      canonicalUrl = decodeHtmlEntities(href).trim();
+      break;
     }
   }
 
@@ -235,7 +324,7 @@ function extractMetaTagsFromHtml(html: string): {
     allowOgTitleAsDesc ? ogTitleClean : undefined,
   ]);
 
-  return { title, description, ogImages, twitterImages };
+  return { title, description, ogUrl, canonicalUrl, ogImages, twitterImages };
 }
 
 async function readHeadLimited(resp: Response): Promise<string> {
@@ -339,6 +428,9 @@ export async function fetchMetaThumbnailMetadata(
   sourceNote?: string;
 }> {
   const candidates: ThumbnailCandidate[] = [];
+  const flags = { sawExpired: false, rejectedGeneric: false };
+  let mismatchRejected = false;
+  const requestedFbId = platform === "facebook" ? extractFbVideoIdFromUrl(canonicalUrl) : null;
   let suggestedTitle: string | undefined;
   let suggestedDescription: string | undefined;
 
@@ -347,7 +439,14 @@ export async function fetchMetaThumbnailMetadata(
   if (oembed.title) suggestedTitle = oembed.title;
   if (oembed.description) suggestedDescription = oembed.description;
   if (oembed.thumbnailUrl) {
-    pushUniqueCandidate(candidates, oembed.thumbnailUrl, "oembed", `${platform === "facebook" ? "Facebook" : "Instagram"} Official oEmbed`, platform);
+    pushUniqueCandidate(
+      candidates,
+      oembed.thumbnailUrl,
+      "oembed",
+      `${platform === "facebook" ? "Facebook" : "Instagram"} Official oEmbed`,
+      platform,
+      flags
+    );
   }
 
   // 2. Public Open Graph / Twitter Card metadata on the canonical HTTPS platform page
@@ -398,20 +497,50 @@ export async function fetchMetaThumbnailMetadata(
     try {
       const html = await readHeadLimited(resp);
       const parsedMeta = extractMetaTagsFromHtml(html);
+
+      if (platform === "facebook") {
+        const finalFbId = extractFbVideoIdFromUrl(current);
+        const ogFbId = extractFbVideoIdFromUrl(parsedMeta.ogUrl);
+        const canonFbId = extractFbVideoIdFromUrl(parsedMeta.canonicalUrl);
+        const idMismatch =
+          Boolean(requestedFbId) &&
+          ((finalFbId && finalFbId !== requestedFbId) ||
+            (ogFbId && ogFbId !== requestedFbId) ||
+            (canonFbId && canonFbId !== requestedFbId));
+        const nonVideoPage =
+          isFacebookNonVideoMetaPage(current) ||
+          isFacebookNonVideoMetaPage(parsedMeta.ogUrl) ||
+          isFacebookNonVideoMetaPage(parsedMeta.canonicalUrl);
+        if (idMismatch || nonVideoPage) {
+          mismatchRejected = true;
+          break;
+        }
+      }
+
       if (!suggestedTitle && parsedMeta.title) suggestedTitle = parsedMeta.title;
       suggestedDescription = pickBestOriginalDescription([suggestedDescription, parsedMeta.description]);
+      const collected: ThumbnailCandidate[] = [];
       parsedMeta.ogImages.forEach((img, idx) =>
         pushUniqueCandidate(
-          candidates,
+          collected,
           img,
           "og_image",
           parsedMeta.ogImages.length > 1 ? `Official Cover ${idx + 1}` : "Official Video Thumbnail",
-          platform
+          platform,
+          flags
         )
       );
       parsedMeta.twitterImages.forEach((img) =>
-        pushUniqueCandidate(candidates, img, "twitter_image", "Official Preview Image", platform)
+        pushUniqueCandidate(collected, img, "twitter_image", "Official Preview Image", platform, flags)
       );
+      if (platform === "facebook") {
+        // Prefer genuine Facebook video poster assets (t15.*) ahead of generic page/post images.
+        collected.sort((a, b) => Number(isFacebookVideoThumbUrl(b.url)) - Number(isFacebookVideoThumbUrl(a.url)));
+      }
+      for (const c of collected) {
+        if (candidates.length >= MAX_THUMBNAIL_CANDIDATES) break;
+        if (!candidates.some((x) => x.url === c.url)) candidates.push(c);
+      }
     } catch {
       // Ignore metadata parse failure
     }
@@ -420,10 +549,21 @@ export async function fetchMetaThumbnailMetadata(
 
   let sourceNote: string | undefined;
   if (candidates.length === 0) {
-    sourceNote =
-      platform === "instagram"
-        ? "Instagram did not return a public thumbnail automatically. Using the Workshop Cover Placeholder."
-        : "Facebook did not supply a public thumbnail automatically. Using the Workshop Cover Placeholder.";
+    if (mismatchRejected) {
+      sourceNote = "Facebook returned metadata for a different page or video, so its thumbnail was rejected as unverified.";
+    } else if (flags.sawExpired) {
+      sourceNote =
+        platform === "instagram"
+          ? "Instagram only returned an expired thumbnail URL. Using the Workshop Cover Placeholder until a fresh cover is available."
+          : "Facebook only returned an expired thumbnail URL. Using the Workshop Cover Placeholder until a fresh cover is available.";
+    } else if (flags.rejectedGeneric) {
+      sourceNote = "Facebook returned only a generic/profile image instead of this video's thumbnail, so it was rejected.";
+    } else {
+      sourceNote =
+        platform === "instagram"
+          ? "Instagram did not return a public thumbnail automatically. Using the Workshop Cover Placeholder."
+          : "Facebook did not supply a public thumbnail automatically. Using the Workshop Cover Placeholder.";
+    }
   }
 
   return { candidates, suggestedTitle, suggestedDescription, sourceNote };
