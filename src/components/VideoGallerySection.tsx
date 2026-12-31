@@ -397,7 +397,7 @@ export const SocialFollowBar: React.FC<{ galleryLocation?: Loc; showAdminLink?: 
             rel="nofollow"
             className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#05080e] border border-cyan-500/30 text-[11px] font-bold text-slate-300 hover:text-cyan-400 hover:border-cyan-400/70 transition-colors"
           >
-            Gallery Admin
+            Gallery Manager
           </a>
         </div>
       )}

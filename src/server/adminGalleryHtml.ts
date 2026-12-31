@@ -32,16 +32,19 @@ export function renderAdminGalleryHtml(): string {
   .full{grid-column:1/-1}
   label{display:block;font-size:12px;font-weight:700;color:#cbd5e1}
   input,select,textarea{width:100%;margin-top:4px;background:#020617;border:1px solid #334155;color:var(--fg);border-radius:10px;padding:9px 11px;font:inherit}
-  input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+  input:focus,select:focus,textarea:focus,button:focus-visible,.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
   input[type=checkbox]{width:auto;margin:0}
   .checks{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:6px}
   .checks label{display:flex;gap:7px;align-items:center;font-weight:600;cursor:pointer}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  button{cursor:pointer;border:1px solid #334155;background:#0f172a;color:var(--fg);border-radius:10px;padding:8px 14px;font:700 12px system-ui,sans-serif}
-  button:hover:not(:disabled){border-color:#475569;background:#1e293b}
+  .top-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1px solid #334155;background:#0f172a;color:var(--fg);border-radius:10px;padding:8px 14px;font:700 12px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+  button:hover:not(:disabled),.btn:hover{border-color:#475569;background:#1e293b}
   button:disabled{opacity:.5;cursor:not-allowed}
   .pri{background:var(--cyan2);color:#020617;border-color:var(--cyan2);font-weight:800}
   .pri:hover:not(:disabled){background:var(--cyan);border-color:var(--cyan)}
+  .btn-sec{background:#0b1f2c;border-color:rgba(34,211,238,.45);color:var(--cyan)}
+  .btn-sec:hover:not(:disabled){background:#113044;border-color:var(--cyan)}
   .url-row{display:flex;gap:10px;align-items:stretch;margin-top:5px}
   .url-row input{margin-top:0;flex:1;min-width:0}
   .verify-pri{background:linear-gradient(135deg,#22d3ee,#06b6d4);color:#020617;border:2px solid #67e8f9;font-size:13px;font-weight:900;padding:10px 22px;letter-spacing:.01em;box-shadow:0 0 18px rgba(34,211,238,.28);white-space:nowrap;flex-shrink:0}
@@ -52,6 +55,7 @@ export function renderAdminGalleryHtml(): string {
   .dan:hover:not(:disabled){background:#e11d48;border-color:#fb7185}
   .notice{padding:10px 14px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:14px;border:1px solid}
   .ok{background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.4);color:var(--ok)}
+  .notice.warn{background:rgba(245,158,11,.12);border-color:rgba(251,191,36,.45);color:var(--warn);margin-top:0}
   .err{background:rgba(244,63,94,.12);border-color:rgba(251,113,133,.4);color:var(--err)}
   .warn{color:var(--warn);font-size:12px;margin-top:6px}
   .vnote{margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#020617;font-size:12px;line-height:1.45;color:#e2e8f0}
@@ -108,6 +112,8 @@ export function renderAdminGalleryHtml(): string {
   .thumb-opt.sel{border-color:var(--cyan);background:rgba(34,211,238,.08)}
   .thumb-opt .sel-badge{position:absolute;top:10px;right:10px;background:var(--cyan);color:#020617;font-size:9px;font-weight:900;padding:2px 6px;border-radius:5px}
   @media(max-width:640px){
+    .top-acts{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .top-acts button,.top-acts .btn{width:100%;padding:10px 12px}
     .url-row{flex-direction:column}
     .verify-pri{width:100%;padding:12px 18px;font-size:14px}
     .seq{min-width:34px;height:34px;font-size:13px}
@@ -120,7 +126,7 @@ export function renderAdminGalleryHtml(): string {
 <body>
 <div class="wrap">
   <form id="loginForm" class="auth">
-    <h1 style="margin-bottom:16px">Gallery Admin</h1>
+    <h1 style="margin-bottom:16px">Gallery Manager</h1>
     <label>Admin Token<input id="tokInput" type="password" autocomplete="current-password" required /></label>
     <p id="authErr" class="warn hide" style="color:#fb7185"></p>
     <div style="margin-top:14px"><button id="signInBtn" class="pri" type="submit" style="width:100%;padding:11px">Sign In</button></div>
@@ -132,9 +138,10 @@ export function renderAdminGalleryHtml(): string {
         <h1>Gallery Manager</h1>
         <p class="sub" style="margin:0">Persistent social video collection — updates / and /gallery/ immediately without redeployment.</p>
       </div>
-      <div class="row">
-        <a href="/gallery/" target="_blank" rel="noopener" style="color:#22d3ee;font-size:12px;font-weight:700;text-decoration:none;margin-right:6px">View /gallery/</a>
+      <div class="top-acts">
         <button id="addBtn" class="pri" type="button">+ Add Video</button>
+        <button id="refreshAllBtn" class="btn-sec" type="button">Refresh All Videos</button>
+        <a id="viewGalleryBtn" href="/gallery/" target="_blank" rel="noopener" class="btn">View Gallery</a>
         <button id="lockBtn" type="button">Lock</button>
       </div>
     </div>
@@ -226,10 +233,12 @@ export function renderAdminGalleryHtml(): string {
 const PLACEHOLDER='/images/about_cleanroom_studio_1787241321616.webp';
 const DEFAULT_CATEGORIES=['Full Detailing','PPF & Wrapping','Full Tune-Up','Oil Change','Diagnostics & Repairs','Workshop Activities','Customer Deliveries'];
 const $=id=>document.getElementById(id);
-let token='',items=[],categoryOrder=[...DEFAULT_CATEGORIES],collapsed=new Set(),busyReorder=false,busyIds=new Set(),saving=false,loggingIn=false,flashCat='',flashVid='',flashTimer=0,editingId=null,pendingDel=null,formCandidates=[],selectedThumb=null,verifying=false;
+let token='',items=[],categoryOrder=[...DEFAULT_CATEGORIES],collapsed=new Set(),busyReorder=false,busyIds=new Set(),saving=false,loggingIn=false,refreshingAll=false,flashCat='',flashVid='',flashTimer=0,editingId=null,pendingDel=null,formCandidates=[],selectedThumb=null,verifying=false;
 
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function padSeq(idx){return String(idx+1).padStart(2,'0');}
+function isRefreshEligible(it){return!!(it&&/^vid_[a-f0-9]{16}$/.test(String(it.id||''))&&['facebook','instagram','tiktok'].includes(it.platform)&&String(it.resolved_video_url||it.originalUrl||'').trim());}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 function thumbExp(u){if(!u||!u.startsWith('https://'))return null;try{const oe=new URL(u).searchParams.get('oe');if(!oe||!/^[0-9a-f]{6,12}$/i.test(oe))return null;const sec=parseInt(oe,16);if(!Number.isFinite(sec)||sec<1500000000||sec>4000000000)return null;const ms=sec*1000;return{ms,iso:new Date(ms).toISOString(),expired:ms<=Date.now()}}catch{return null}}
 function safeThumb(u,ph){if(ph||!u)return PLACEHOLDER;const ex=thumbExp(u);if(ex&&ex.expired)return PLACEHOLDER;if((u.startsWith('/images/')&&!u.includes('..')&&/\\.(webp|svg)$/i.test(u))||/^\\/api\\/gallery\\/thumbnails\\/thumb_[a-f0-9]{16}\\.(webp|jpg|png)$/i.test(u))return u;try{return new URL(u).protocol==='https:'?u:PLACEHOLDER}catch{return PLACEHOLDER}}
 function detect(u){try{const h=new URL(u).hostname.toLowerCase().replace(/^(www|m|web)\\./,'');if(h==='instagram.com')return'instagram';if(h==='tiktok.com'||h==='vm.tiktok.com'||h==='vt.tiktok.com')return'tiktok';if(h==='facebook.com'||h==='fb.watch'||h==='fb.com')return'facebook'}catch{}return null}
@@ -239,7 +248,7 @@ function setVerifyNote(kind,txt){const vn=$('verifyNote');if(!txt){vn.className=
 async function api(path,opts={},tok){
   const r=await fetch(path,{...opts,headers:{Accept:'application/json',...(opts.body?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+(tok??token)}});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||('Request failed ('+r.status+')'));
+  if(!r.ok){const e=new Error(d.error||('Request failed ('+r.status+')'));e.status=r.status;e.code=d.code;e.retryAfter=Number(r.headers.get('Retry-After'))||0;throw e}
   return d;
 }
 
@@ -343,13 +352,88 @@ async function quickToggle(it,field,btn){
   }
 }
 async function quickRefreshThumb(it,btn){
+  if(refreshingAll||busyIds.has(it.id+':refresh'))return;
+  if(!isRefreshEligible(it)){note('warn','This video is not eligible for automatic refresh.');return}
+  busyIds.add(it.id+':refresh');
   if(btn){btn.disabled=true;btn.textContent='Refreshing...'}
   try{
     const d=await api('/api/gallery/admin/videos/'+it.id+'/refresh-thumbnail/',{method:'POST'});
     await refresh();
     const count=Array.isArray(d.item?.thumbnailCandidates)?d.item.thumbnailCandidates.length:0;
     note('ok',count?'Thumbnail refreshed for "'+it.title+'" ('+count+' option'+(count===1?'':'s')+').':'No new provider thumbnail returned; existing cover preserved.');
-  }catch(e){note('err',e.message)}finally{if(btn){btn.disabled=false;btn.textContent='Refresh'}}
+  }catch(e){note('err',e.message)}finally{busyIds.delete(it.id+':refresh');if(btn){btn.disabled=refreshingAll;btn.textContent='Refresh'}}
+}
+async function refreshAllVideos(){
+  if(refreshingAll||!token)return;
+  const snapshot=[...items];
+  const eligible=snapshot.filter(isRefreshEligible);
+  const skipped=snapshot.length-eligible.length;
+  if(!eligible.length){
+    note('warn',snapshot.length?'No eligible videos found to refresh ('+skipped+' skipped).':'No videos in the gallery yet.');
+    return;
+  }
+  const btn=$('refreshAllBtn');
+  const editRefBtn=$('refreshThumbBtn');
+  refreshingAll=true;
+  if(btn){btn.disabled=true;btn.textContent='Refreshing 0/'+eligible.length+'...'}
+  if(editRefBtn)editRefBtn.disabled=true;
+  render();
+  let refreshedCount=0;
+  const failures=[];
+  let aborted=false;
+  try{
+    for(let i=0;i<eligible.length;i++){
+      if(!token){aborted=true;break}
+      const it=eligible[i];
+      const label=(it.title&&it.title.trim())||it.id;
+      if(btn)btn.textContent='Refreshing '+(i+1)+'/'+eligible.length+'...';
+      note('ok','Refreshing video '+(i+1)+' of '+eligible.length+': "'+label+'"...');
+      let attempt=0;
+      while(true){
+        try{
+          const d=await api('/api/gallery/admin/videos/'+it.id+'/refresh-thumbnail/',{method:'POST'});
+          refreshedCount++;
+          if(editingId===it.id&&d.item){
+            formCandidates=Array.isArray(d.item.thumbnailCandidates)?d.item.thumbnailCandidates.map(c=>({...c})):[];
+            selectedThumb=d.item.isPlaceholderThumbnail?null:(d.item.thumbnailUrl||null);
+            renderThumbPicker();
+          }
+          break;
+        }catch(e){
+          if(e&&e.status===429&&attempt===0&&token){
+            attempt++;
+            const waitSec=Math.max(1,Math.min(65,Math.ceil(e.retryAfter||15)));
+            note('warn','Rate limit reached while refreshing ('+(i+1)+'/'+eligible.length+'). Pausing '+waitSec+'s before retrying "'+label+'"...');
+            await sleep(waitSec*1000);
+            if(!token){aborted=true;break}
+            continue;
+          }
+          failures.push({title:label,reason:(e&&e.message)||'Refresh failed'});
+          break;
+        }
+      }
+      if(aborted)break;
+    }
+    if(token&&!aborted){
+      await refresh();
+      const skipPart=skipped?' ('+skipped+' ineligible skipped)':'';
+      const detail=failures.length?' Failed: '+failures.slice(0,4).map(f=>f.title+' — '+f.reason).join('; ')+(failures.length>4?'; and '+(failures.length-4)+' more':'')+'.':'';
+      if(failures.length===0){
+        note('ok','Refreshed all '+refreshedCount+' eligible video'+(refreshedCount===1?'':'s')+skipPart+'. Original descriptions and manually configured settings were preserved.');
+      }else if(refreshedCount>0){
+        note('warn','Refreshed '+refreshedCount+' of '+eligible.length+' eligible videos; '+failures.length+' failed'+skipPart+'. Existing records were preserved for failed items.'+detail);
+      }else{
+        note('err','Failed to refresh all '+failures.length+' eligible video'+(failures.length===1?'':'s')+skipPart+'. Existing records were preserved.'+detail);
+      }
+    }
+  }catch(e){
+    if(token&&!aborted)note('err','Refresh completed with a reload error: '+e.message);
+  }finally{
+    refreshingAll=false;
+    if(btn){btn.disabled=false;btn.textContent='Refresh All Videos'}
+    if(editRefBtn)editRefBtn.disabled=false;
+    if(token)render();
+  }
 }
 
 function render(){
@@ -448,6 +532,7 @@ function render(){
         featBtn.disabled=busyIds.has(it.id+':featured');
         featBtn.onclick=()=>quickToggle(it,'featured',featBtn);
         const refBtn=el('button','mini-btn','Refresh');refBtn.type='button';refBtn.title='Refresh Thumbnail';
+        refBtn.disabled=refreshingAll||busyIds.has(it.id+':refresh')||!isRefreshEligible(it);
         refBtn.onclick=()=>quickRefreshThumb(it,refBtn);
         const editBtn=el('button','mini-btn','Edit');editBtn.type='button';
         editBtn.setAttribute('aria-label','Edit '+displayTitle);
@@ -564,7 +649,7 @@ function openEdit(it){
 }
 
 async function refreshThumbInEdit(){
-  if(!editingId)return;
+  if(!editingId||refreshingAll)return;
   const btn=$('refreshThumbBtn');btn.disabled=true;btn.textContent='Refreshing...';
   try{
     const d=await api('/api/gallery/admin/videos/'+editingId+'/refresh-thumbnail/',{method:'POST'});
@@ -577,7 +662,7 @@ async function refreshThumbInEdit(){
     }
     const count=formCandidates.length;
     note('ok',count?'Thumbnail refreshed ('+count+' option'+(count===1?'':'s')+' available). Existing description preserved.':'No new provider thumbnail returned; existing cover preserved.');
-  }catch(e){note('err',e.message)}finally{btn.disabled=false;btn.textContent='Refresh Thumbnail'}
+  }catch(e){note('err',e.message)}finally{btn.disabled=refreshingAll;btn.textContent='Refresh Thumbnail'}
 }
 
 async function del(id,btn,cancelBtn){
@@ -610,8 +695,9 @@ $('loginForm').onsubmit=async e=>{
   catch(err){$('authErr').textContent=err.message;$('authErr').classList.remove('hide')}
   finally{loggingIn=false;if(btn){btn.disabled=false;btn.textContent='Sign In'}}
 };
-$('lockBtn').onclick=()=>{token='';items=[];categoryOrder=[...DEFAULT_CATEGORIES];collapsed.clear();busyIds.clear();flashCat='';flashVid='';saving=false;$('app').classList.add('hide');$('loginForm').classList.remove('hide')};
+$('lockBtn').onclick=()=>{token='';items=[];categoryOrder=[...DEFAULT_CATEGORIES];collapsed.clear();busyIds.clear();refreshingAll=false;flashCat='';flashVid='';saving=false;const rb=$('refreshAllBtn');if(rb){rb.disabled=false;rb.textContent='Refresh All Videos'}$('app').classList.add('hide');$('loginForm').classList.remove('hide')};
 $('addBtn').onclick=openAdd;
+$('refreshAllBtn').onclick=refreshAllVideos;
 $('closeFormBtn').onclick=$('cancelBtn').onclick=()=>{if(!saving)$('videoForm').classList.add('hide')};
 $('fUrl').oninput=()=>{const p=detect($('fUrl').value.trim());if(p)$('fPlat').value=p};
 $('refreshThumbBtn').onclick=refreshThumbInEdit;
