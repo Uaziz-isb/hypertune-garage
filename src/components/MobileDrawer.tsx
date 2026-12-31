@@ -54,7 +54,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
   if (!isOpen) return null;
 
   const mainLinks: { id: PageId; label: string; icon: React.ElementType }[] = [
-    { id: 'gallery', label: 'Restoration Gallery', icon: Image },
+    { id: 'gallery', label: 'Gallery', icon: Image },
     { id: 'blog', label: 'Car Care Guides & Blog', icon: FileText },
     { id: 'faq', label: 'Frequently Asked Questions', icon: HelpCircle },
     { id: 'about', label: 'About HyperTune Garage', icon: Info },
