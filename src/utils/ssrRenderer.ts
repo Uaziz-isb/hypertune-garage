@@ -1403,9 +1403,6 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           <div class="space-y-1 text-center md:text-left">
             <h2 class="text-2xl font-black text-white">Follow HyperTune Garage</h2>
             <p class="text-sm text-slate-400">Performance • Protection • Perfection</p>
-            <div class="pt-2">
-              <a href="/admin/gallery/" rel="nofollow" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#05080e] border border-cyan-500/30 text-[11px] font-bold text-slate-300 hover:text-cyan-400 hover:border-cyan-400/70 transition-colors">Gallery Manager</a>
-            </div>
           </div>
           <div class="flex flex-wrap justify-center gap-2">
             ${SOCIAL_PROFILES.map((p) => `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5">${escapeHtml(p.label)}<span class="text-cyan-400">${escapeHtml(p.handle)}</span></a>`).join('')}

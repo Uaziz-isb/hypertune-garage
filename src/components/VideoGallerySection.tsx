@@ -382,25 +382,13 @@ export const VideoEmbedModal: React.FC<{
   );
 };
 
-export const SocialFollowBar: React.FC<{ galleryLocation?: Loc; showAdminLink?: boolean }> = ({
+export const SocialFollowBar: React.FC<{ galleryLocation?: Loc }> = ({
   galleryLocation,
-  showAdminLink = false,
 }) => (
   <div className={`${CARD} p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-5`}>
     <div className="space-y-1 text-center md:text-left">
       <h2 className="text-2xl font-black text-white">Follow HyperTune Garage</h2>
       <p className="text-sm text-slate-400">Performance • Protection • Perfection</p>
-      {showAdminLink && (
-        <div className="pt-2">
-          <a
-            href="/admin/gallery/"
-            rel="nofollow"
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#05080e] border border-cyan-500/30 text-[11px] font-bold text-slate-300 hover:text-cyan-400 hover:border-cyan-400/70 transition-colors"
-          >
-            Gallery Manager
-          </a>
-        </div>
-      )}
     </div>
     <SocialLinks loc={galleryLocation === 'homepage' ? 'homepage' : 'gallery_page'} />
   </div>

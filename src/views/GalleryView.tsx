@@ -459,7 +459,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ onNavigate }) => {
           ))
         )}
 
-        <SocialFollowBar galleryLocation="gallery_page" showAdminLink />
+        <SocialFollowBar galleryLocation="gallery_page" />
       </div>
 
       <VideoEmbedModal
