@@ -1880,25 +1880,6 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         </div>
       </section>
 
-      <!-- Before & After Repair Restorations -->
-      <section class="max-w-7xl mx-auto px-4 space-y-8">
-        <div class="text-center space-y-2 max-w-xl mx-auto">
-          <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest">Service Showcase</span>
-          <h2 class="text-3xl font-black text-white">Illustrative Finish &amp; Coating Examples</h2>
-          <p class="text-slate-400 text-sm">Drag the slider to compare visual examples representing paint preparation and studio finishing.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div class="space-y-3">
-            <h3 class="font-bold text-white text-base md:text-lg">Haval H6 GT Full Body Paint Protection Film (PPF)</h3>
-            <p class="text-xs text-slate-400">Before PPF: Factory Maroon Finish &bull; After PPF: Indoor PPF Finish</p>
-          </div>
-          <div class="space-y-3">
-            <h3 class="font-bold text-white text-base md:text-lg">Toyota Land Cruiser PPF &amp; Ceramic Coating</h3>
-            <p class="text-xs text-slate-400">Before PPF: Factory Metallic Grey &bull; After PPF: PPF &amp; Ceramic Gloss Finish</p>
-          </div>
-        </div>
-      </section>
-
       <!-- Customer Testimonials + Workshop Commitments -->
       <section class="bg-[#070c14] border-y border-slate-800/80 py-16 px-4">
         <div class="max-w-7xl mx-auto space-y-12">

@@ -5,7 +5,6 @@ import { brandDirectory, getBrandDisplayName } from '../data/brandDirectory';
 import { locationsData } from '../data/locationsData';
 import { images } from '../data/images';
 import { GoogleMapEmbed } from '../components/GoogleMapEmbed';
-import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
 import { FeaturedVideosSection } from '../components/VideoGallerySection';
 import { trackWhatsAppClick, trackPhoneClick } from '../utils/analytics';
@@ -441,41 +440,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </a>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* BEFORE & AFTER REPAIR RESTORATIONS */}
-      <section className="max-w-7xl mx-auto px-4 space-y-8">
-        <div className="text-center space-y-2 max-w-xl mx-auto">
-          <span className="text-cyan-400 font-bold text-xs uppercase tracking-widest">
-            Service Showcase
-          </span>
-          <h2 className="text-3xl font-black text-white">Illustrative Finish &amp; Coating Examples</h2>
-          <p className="text-slate-400 text-sm">
-            Drag the slider to compare visual examples representing paint preparation and studio finishing.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <BeforeAfterSlider
-            title="Haval H6 GT Full Body Paint Protection Film (PPF)"
-            beforeImage={images.havalStudioBefore}
-            afterImage={images.havalStudioAfter}
-            topBeforeTag="Before PPF"
-            topAfterTag="After PPF"
-            beforeLabel="Factory Maroon Finish"
-            afterLabel="Indoor PPF Finish"
-          />
-
-          <BeforeAfterSlider
-            title="Toyota Land Cruiser PPF & Ceramic Coating"
-            beforeImage={images.toyotaStudioBefore600w || images.toyotaStudioBefore}
-            afterImage={images.toyotaStudioAfter600w || images.toyotaStudioAfter}
-            topBeforeTag="Before PPF"
-            topAfterTag="After PPF"
-            beforeLabel="Factory Metallic Grey"
-            afterLabel="PPF & Ceramic Gloss Finish"
-          />
         </div>
       </section>
 
