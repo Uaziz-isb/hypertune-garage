@@ -501,7 +501,6 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     <div class="bg-[#030509] border-t border-slate-900 py-6 px-4">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
         <div class="space-y-1 text-center sm:text-left leading-relaxed">
-          <p>Business operating this website: <strong class="text-slate-300 font-semibold">HyperTune Garage</strong> — an independently operated automotive workshop in Islamabad, Pakistan.</p>
           <p><a href="https://hypertunegarage.pk/" class="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2027-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
         </div>
         <div class="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
