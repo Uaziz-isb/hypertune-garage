@@ -75,6 +75,13 @@ export function buildAutoRepairSchema(
     },
     '@id': `${cleanBase}/#business`,
     url: businessUrl,
+    sameAs: [
+      'https://www.facebook.com/profile.php?id=61589327521589',
+      'https://www.instagram.com/hyper.tunegarage',
+      'https://www.tiktok.com/@hypertune.garage',
+      'https://www.youtube.com/@HyperTuneGarage',
+      'https://www.google.com/maps?cid=17560337124718439273',
+    ],
     telephone: '+923330177717',
     priceRange: '$$$',
     areaServed: [

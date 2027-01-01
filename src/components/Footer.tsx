@@ -99,7 +99,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
             <Logo variant="dark" scale={1.05} />
           </a>
           <p className="text-slate-400 text-xs leading-relaxed max-w-sm text-justify">
-            HyperTune Garage is Pakistan's precision automotive workshop for Toyota, Honda, Suzuki, Hyundai, Kia, Changan, Haval, MG, BYD, Lexus, and Land Rover. We provide Paint Protection Film (PPF), engine rebuilding, ceramic detailing, diagnostics, and scheduled maintenance.
+            HyperTune Garage is an independent automotive workshop in Islamabad serving Toyota, Honda, Suzuki, Hyundai, Kia, Changan, Haval, MG, BYD, Lexus, and Land Rover vehicles. We provide Paint Protection Film (PPF), engine rebuilding, ceramic detailing, diagnostics, and scheduled maintenance.
           </p>
           <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold bg-[#09101d] border border-cyan-500/20 p-3 rounded-xl max-w-sm">
             <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0" />
@@ -336,7 +336,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenBooking }) => 
       {/* Bottom Bar & Copyright */}
       <div className="bg-[#030509] border-t border-slate-900 py-6 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p className="text-center sm:text-left leading-relaxed"><a href="https://hypertunegarage.pk/" className="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2027-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" className="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
+          <div className="space-y-1 text-center sm:text-left leading-relaxed">
+            <p>Business operating this website: <strong className="text-slate-300 font-semibold">HyperTune Garage</strong> — an independently operated automotive workshop in Islamabad, Pakistan.</p>
+            <p><a href="https://hypertunegarage.pk/" className="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2027-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" className="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
+          </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
             <a
               href="/sitemap/"

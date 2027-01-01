@@ -235,6 +235,15 @@ export function App() {
   // Modals state
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')?.trim();
+    if (q) {
+      setSearchQuery(q);
+      setIsSearchOpen(true);
+    }
+  }, []);
 
   // Navigate to separate page URL cleanly using HTML5 History
   const navigateTo = (page: PageId, slug?: string) => {
@@ -307,6 +316,10 @@ export function App() {
           onOpenBooking={() => handleOpenBooking()}
           onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}
           onOpenSearch={() => setIsSearchOpen(true)}
+          onSubmitSearch={(q) => {
+            setSearchQuery(q);
+            setIsSearchOpen(true);
+          }}
         />
       </div>
 
@@ -468,7 +481,20 @@ export function App() {
         {isSearchOpen && (
           <SearchModal
             isOpen={isSearchOpen}
-            onClose={() => setIsSearchOpen(false)}
+            initialQuery={searchQuery}
+            onClose={() => {
+              setIsSearchOpen(false);
+              if (window.location.search.includes('q=')) {
+                const params = new URLSearchParams(window.location.search);
+                params.delete('q');
+                const qs = params.toString();
+                window.history.replaceState(
+                  window.history.state,
+                  '',
+                  `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+                );
+              }
+            }}
             onNavigate={navigateTo}
           />
         )}

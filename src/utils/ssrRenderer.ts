@@ -350,6 +350,13 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
           </div>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <form role="search" action="/" method="get" class="hidden md:flex items-center gap-1 rounded-lg bg-slate-900/90 border border-slate-700/80 px-2 py-0.5 sm:py-1 md:mr-1 focus-within:border-cyan-400 transition-colors shrink-0">
+            <label for="header-site-search" class="sr-only">Search HyperTune Garage</label>
+            <input id="header-site-search" name="q" type="search" placeholder="Search services, FAQs..." aria-label="Search HyperTune Garage" class="w-36 lg:w-40 xl:w-44 bg-transparent text-[11px] leading-tight text-white placeholder-slate-400 focus:outline-none" />
+            <button type="submit" aria-label="Submit search" title="Search HyperTune Garage" class="p-0.5 text-slate-300 hover:text-cyan-400 transition-colors shrink-0 cursor-pointer">
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+          </form>
           <span class="hidden sm:inline text-[11px] text-slate-400 font-semibold mr-0.5">Follow us:</span>
         </div>
       </div>
@@ -357,7 +364,19 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     <nav class="bg-[#070b12]/95 backdrop-blur-sm border-b border-slate-800/80 py-2 sm:py-3 transition-all duration-300 relative z-30">
       <div class="max-w-7xl mx-auto px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <a href="/" class="flex items-center gap-2 sm:gap-2.5 group focus:outline-none">
+          <a href="/" class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none" title="HyperTune Garage Home">
+            <span class="relative flex items-center justify-center w-[37px] h-[37px] sm:w-[52px] sm:h-[52px] rounded-xl overflow-hidden border border-slate-700/80 shadow-md shadow-sky-500/10 shrink-0 bg-black p-0">
+              <img
+                src="/images/hypertune_logo_small.webp"
+                srcset="/images/hypertune_logo_small.webp 1x, /images/hypertune_logo.webp 2x"
+                alt="HyperTune Garage Official Logo"
+                width="48"
+                height="48"
+                loading="eager"
+                decoding="async"
+                class="w-full h-full object-cover object-center block rounded-[inherit]"
+              />
+            </span>
             <span class="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center">
               HYPER<span class="text-cyan-400">TUNE</span>
             </span>
@@ -481,7 +500,10 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
     </div>
     <div class="bg-[#030509] border-t border-slate-900 py-6 px-4">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-        <p class="text-center sm:text-left leading-relaxed"><a href="https://hypertunegarage.pk/" class="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2027-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
+        <div class="space-y-1 text-center sm:text-left leading-relaxed">
+          <p>Business operating this website: <strong class="text-slate-300 font-semibold">HyperTune Garage</strong> — an independently operated automotive workshop in Islamabad, Pakistan.</p>
+          <p><a href="https://hypertunegarage.pk/" class="hover:text-cyan-400 no-underline transition-colors">Hypertunegarage.pk</a> | All Rights Reserved © 2027-28 | Developed by Umair Aziz – <a href="https://gridlockit.com/" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 no-underline transition-colors">Gridlockit.com</a></p>
+        </div>
         <div class="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
           <a href="/sitemap/" class="text-cyan-400 font-semibold">Site Map</a>
           <span>•</span>
@@ -841,7 +863,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:20px;margin-bottom:32px;">
           <h3 style="font-size:16px;font-weight:700;color:#06b6d4;margin-bottom:8px;">Contact &amp; Bookings</h3>
           <p style="font-size:18px;font-weight:800;color:#ffffff;margin-bottom:8px;">📞 ${escapeHtml(location.phone || '+92 333 0177717')}</p>
-          <a href="https://wa.me/${location.whatsapp || '923330177717'}" style="color:#06b6d4;text-decoration:none;font-weight:700;">Chat on WhatsApp &rarr;</a>
+          <a href="https://wa.me/${location.whatsapp || '923330177717'}" target="_blank" rel="noopener noreferrer" style="color:#06b6d4;text-decoration:none;font-weight:700;">Chat on WhatsApp &rarr;</a>
         </div>
 
         <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:16px;">${location.isOperational ? 'Facility Specs &amp; Workshop Amenities' : 'Planned Specifications &amp; Capabilities'}</h2>
@@ -1369,7 +1391,7 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
         <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:24px;">
           <h2 style="font-size:18px;font-weight:800;color:#06b6d4;margin-bottom:12px;">📞 Phone &amp; WhatsApp</h2>
           <p style="color:#cbd5e1;line-height:1.6;font-size:14px;">Direct: <a href="tel:+923330177717" style="color:#06b6d4;text-decoration:none;font-weight:700;">+92 333 0177717</a></p>
-          <p style="color:#cbd5e1;line-height:1.6;font-size:14px;">WhatsApp: <a href="https://wa.me/923330177717" style="color:#06b6d4;text-decoration:none;font-weight:700;">Chat with Us</a></p>
+          <p style="color:#cbd5e1;line-height:1.6;font-size:14px;">WhatsApp: <a href="https://wa.me/923330177717" target="_blank" rel="noopener noreferrer" style="color:#06b6d4;text-decoration:none;font-weight:700;">Chat with Us</a></p>
         </div>
         <div style="background:#0b121e;border:1px solid #1e293b;border-radius:12px;padding:24px;">
           <h2 style="font-size:18px;font-weight:800;color:#06b6d4;margin-bottom:12px;">⏰ Operating Hours</h2>
@@ -2027,6 +2049,23 @@ export function renderSSRBody(rawPath: string, _baseUrl: string): string {
       ${mainContentHtml}
     </main>
     ${footerHtml}
+    <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))] z-40 flex flex-col items-end gap-3 pointer-events-none">
+      <button
+        type="button"
+        aria-label="Back to top"
+        title="Back to top"
+        aria-hidden="true"
+        tabindex="-1"
+        class="group relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#070b12] border-2 border-cyan-500/60 hover:border-cyan-400 shadow-xl shadow-cyan-500/20 hover:shadow-cyan-400/35 hover:scale-105 active:scale-95 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b12] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 opacity-0 translate-y-3 pointer-events-none motion-reduce:translate-y-0"
+      >
+        <span class="w-full h-full rounded-full overflow-hidden bg-black flex items-center justify-center">
+          <img src="/images/hypertune_logo_small.webp" srcset="/images/hypertune_logo_small.webp 1x, /images/hypertune_logo.webp 2x" alt="" aria-hidden="true" width="44" height="44" loading="lazy" decoding="async" class="w-full h-full rounded-full object-cover transition-transform group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+        </span>
+        <span aria-hidden="true" class="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 text-slate-950 border-2 border-[#070b12] shadow-md flex items-center justify-center transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+          <svg viewBox="0 0 24 24" class="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+        </span>
+      </button>
+    </div>
   </div>`;
 }
 

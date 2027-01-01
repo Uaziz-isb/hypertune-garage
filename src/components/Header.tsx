@@ -32,6 +32,7 @@ interface HeaderProps {
   onNavigate: (page: PageId, slug?: string) => void;
   onOpenBooking: () => void;
   onOpenSearch: () => void;
+  onSubmitSearch?: (query: string) => void;
   onOpenMobileMenu: () => void;
 }
 
@@ -40,9 +41,11 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onOpenBooking,
   onOpenSearch,
+  onSubmitSearch,
   onOpenMobileMenu,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState('');
   const [servicesDropdownOpen, setServicesDropdownOpen] = useState(false);
   const [brandsDropdownOpen, setBrandsDropdownOpen] = useState(false);
 
@@ -107,8 +110,43 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Right: Social Media Links */}
+          {/* Right: Search Bar + Social Media Links */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <form
+              role="search"
+              action="/"
+              method="get"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (onSubmitSearch) {
+                  onSubmitSearch(headerQuery);
+                } else {
+                  onOpenSearch();
+                }
+              }}
+              className="hidden md:flex items-center gap-1 rounded-lg bg-slate-900/90 border border-slate-700/80 px-2 py-0.5 sm:py-1 md:mr-1 focus-within:border-cyan-400 transition-colors shrink-0"
+            >
+              <label htmlFor="header-site-search" className="sr-only">Search HyperTune Garage</label>
+              <input
+                id="header-site-search"
+                name="q"
+                type="search"
+                value={headerQuery}
+                onChange={(e) => setHeaderQuery(e.target.value)}
+                placeholder="Search services, FAQs..."
+                aria-label="Search HyperTune Garage"
+                className="w-36 lg:w-40 xl:w-44 bg-transparent text-[11px] leading-tight text-white placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Submit search"
+                title="Search HyperTune Garage"
+                className="p-0.5 text-slate-300 hover:text-cyan-400 transition-colors shrink-0 cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+            </form>
+
             <span className="hidden sm:inline text-[11px] text-slate-400 font-semibold mr-0.5">Follow us:</span>
             <a
               href="https://www.facebook.com/profile.php?id=61589327521589"
@@ -408,12 +446,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right Side Header Action Buttons */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Search Trigger */}
+            {/* Search Trigger (Mobile only; desktop/tablet uses top-bar search form) */}
             <button
+              type="button"
               onClick={onOpenSearch}
-              className="p-2 sm:p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 transition-colors active:scale-95"
+              className="md:hidden p-2 sm:p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 transition-colors active:scale-95"
               title="Search Services, Brands & Advice"
-              aria-label="Search"
+              aria-label="Search HyperTune Garage"
             >
               <Search className="w-4 h-4" />
             </button>

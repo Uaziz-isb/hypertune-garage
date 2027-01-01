@@ -2300,6 +2300,7 @@ Sitemap: https://hypertunegarage.pk/sitemap.xml
 });
 
 const LEGACY_REDIRECTS: Record<string, string> = {
+  "/index.php": "/",
   "/booking": "/book-appointment/",
   "/booking/": "/book-appointment/",
   "/about-us": "/about/",

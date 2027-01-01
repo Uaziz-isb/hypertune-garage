@@ -158,6 +158,11 @@
   ],
   "redirects": [
     {
+      "source": "/index.php",
+      "destination": "https://hypertunegarage.pk/",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [
         {

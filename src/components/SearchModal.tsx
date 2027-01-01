@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Search, ChevronRight, Wrench, BookOpen, Award } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Search, ChevronRight, Wrench, BookOpen, Award, HelpCircle } from 'lucide-react';
 import { PageId } from '../types';
 import { servicesData } from '../data/servicesData';
 import { brandsData } from '../data/brandsData';
@@ -8,12 +8,26 @@ import { faqData } from '../data/faqData';
 
 interface SearchModalProps {
   isOpen: boolean;
+  initialQuery?: string;
   onClose: () => void;
   onNavigate: (page: PageId, slug?: string) => void;
 }
 
-export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNavigate }) => {
-  const [query, setQuery] = useState('');
+export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, initialQuery = '', onClose, onNavigate }) => {
+  const [query, setQuery] = useState(initialQuery);
+
+  useEffect(() => {
+    if (isOpen) setQuery(initialQuery);
+  }, [isOpen, initialQuery]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -52,10 +66,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16 bg-[#05080e]/90 backdrop-blur-md overflow-y-auto">
       <div className="relative w-full max-w-2xl bg-[#0b121e] border border-cyan-500/30 rounded-3xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200">
         {/* Search Bar Input */}
-        <div className="p-4 border-b border-cyan-500/20 flex items-center gap-3 bg-[#070c14]">
-          <Search className="w-5 h-5 text-cyan-400 shrink-0" />
+        <form
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+          className="p-4 border-b border-cyan-500/20 flex items-center gap-3 bg-[#070c14]"
+        >
+          <Search className="w-5 h-5 text-cyan-400 shrink-0" aria-hidden="true" />
+          <label htmlFor="modal-search-input" className="sr-only">Search HyperTune Garage</label>
           <input
-            type="text"
+            id="modal-search-input"
+            type="search"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -63,14 +83,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
             className="w-full bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="p-1 text-slate-400 hover:text-white">
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="p-1 text-slate-400 hover:text-white">
               <X className="w-4 h-4" />
             </button>
           )}
-          <button onClick={onClose} className="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white border border-slate-800 text-xs">
+          <button type="button" onClick={onClose} aria-label="Close search" className="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white border border-slate-800 text-xs">
             ESC
           </button>
-        </div>
+        </form>
 
         {/* Results Body */}
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
@@ -180,6 +200,37 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, onNav
                             {b.title}
                           </h5>
                           <p className="text-xs text-slate-400 line-clamp-1">{b.excerpt}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Matched FAQs */}
+              {matchedFaqs.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                    FAQs ({matchedFaqs.length})
+                  </h4>
+                  <div className="space-y-1.5">
+                    {matchedFaqs.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onNavigate('faq');
+                        }}
+                        className="w-full flex items-center justify-between p-3 rounded-xl bg-[#070c14] hover:bg-slate-900 border border-slate-800 text-left transition-colors group"
+                      >
+                        <div>
+                          <h5 className="font-bold text-sm text-white group-hover:text-cyan-400 transition-colors">
+                            {f.question}
+                          </h5>
+                          <p className="text-xs text-slate-400 line-clamp-1">{f.answer}</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white" />
                       </button>

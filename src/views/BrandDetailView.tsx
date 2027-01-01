@@ -82,7 +82,7 @@ export const BrandDetailView: React.FC<BrandDetailViewProps> = ({ slug, onNaviga
               <a
                 href={`https://wa.me/923330177717?text=${encodeURIComponent(`Hi HyperTune Garage, I need specialized service/diagnostics for my ${brand.name.split(' ')[0]}.`)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={() => trackWhatsAppClick('brand_detail_hero', brand.slug)}
                 className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold px-6 py-3 rounded-xl border border-slate-700 transition-colors"
               >

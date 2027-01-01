@@ -108,7 +108,7 @@ export const BrandsView: React.FC<BrandsViewProps> = ({ onNavigate }) => {
             <a
               href="https://wa.me/923330177717?text=Hi%20HyperTune%20Garage,%20I%20would%20like%20to%20book%20a%20brand-specific%20diagnostic%20scan."
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               onClick={() => trackWhatsAppClick('brands_directory_cta')}
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-lg shadow-emerald-900/30"
             >
